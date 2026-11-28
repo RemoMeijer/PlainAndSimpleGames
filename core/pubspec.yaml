@@ -11,7 +11,7 @@ environment:
 # Part of the pub workspace at the repo root: one shared pubspec.lock there.
 resolution: workspace
 
-# No dependencies on purpose: core imports only dart: libraries (PLAN.md §9).
+# No dependencies on purpose: core imports only dart: libraries (ARCHITECTURE.md §3).
 dependencies: {}
 
 dev_dependencies:

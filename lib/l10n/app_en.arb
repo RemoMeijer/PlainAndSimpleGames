@@ -1,23 +1,18 @@
 {
   "@@locale": "en",
 
-  "appTitle": "Plain & Simple Games",
-  "@appTitle": {
-    "description": "The app's name, shown in the title bar of the home screen and as the window/task title."
+  "shellAppTitle": "Plain & Simple Games",
+  "@shellAppTitle": {
+    "description": "The app's name, shown in the home screen's title bar and as the task title."
   },
 
-  "homeNoGames": "The first game is on its way.",
-  "@homeNoGames": {
-    "description": "Shown on the home screen while no game is available yet (development builds only)."
+  "shellNoGames": "The first game is on its way.",
+  "@shellNoGames": {
+    "description": "Shown on the home screen while no game is available yet."
   },
 
-  "homePromise": "No ads. No tracking. No network. Your progress stays on this device.",
-  "@homePromise": {
+  "shellPromise": "No ads. No tracking. No network. Your progress stays on this device.",
+  "@shellPromise": {
     "description": "One-line promise shown at the bottom of the home screen."
-  },
-
-  "gameKlondike": "Solitaire",
-  "@gameKlondike": {
-    "description": "Display name of the game Klondike solitaire (internal id: klondike)."
   }
 }

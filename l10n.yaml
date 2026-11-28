@@ -1,7 +1,9 @@
-# Flutter's built-in gen-l10n (PLAN §2.3). Generated files land next to the ARB files.
+# Flutter's built-in gen-l10n. The generated files land next to the ARB files and are committed.
 arb-dir: lib/l10n
 template-arb-file: app_en.arb
 output-localization-file: app_localizations.dart
 output-class: AppLocalizations
 # AppLocalizations.of(context) returns a non-null value.
 nullable-getter: false
+# Every key needs an "@key" entry with a description.
+required-resource-attributes: true

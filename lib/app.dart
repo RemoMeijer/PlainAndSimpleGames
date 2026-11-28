@@ -14,7 +14,7 @@ class PlainSimpleGamesApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      onGenerateTitle: (context) => AppLocalizations.of(context).appTitle,
+      onGenerateTitle: (context) => AppLocalizations.of(context).shellAppTitle,
       // Not AppLocalizations.localizationsDelegates: that generated list still
       // uses the deprecated flutter_localizations delegates. material_ui's list
       // has the same three (Material, Cupertino, Widgets), non-deprecated.
@@ -23,7 +23,7 @@ class PlainSimpleGamesApp extends StatelessWidget {
         ...GlobalMaterialLocalizations.delegates,
       ],
       supportedLocales: AppLocalizations.supportedLocales,
-      // A plain placeholder theme until the retro theme lands (M3).
+      // A plain placeholder theme until the retro theme (lib/retro/) exists.
       theme: ThemeData(colorSchemeSeed: const Color(0xFF2E7D32)),
       darkTheme: ThemeData(
         colorSchemeSeed: const Color(0xFF2E7D32),

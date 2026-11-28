@@ -3,7 +3,7 @@ import 'dart:io';
 
 import 'package:flutter/services.dart';
 
-/// The app's private folder, and the small JSON files inside it (PLAN §5).
+/// The app's private folder, and the small JSON files inside it (ARCHITECTURE.md §7).
 ///
 /// - Writes are atomic: the text goes to `<name>.tmp` first (flushed to disk),
 ///   which is then renamed over `<name>`. A crash mid-write leaves the old file.
@@ -22,7 +22,7 @@ class AppStorage {
   ///
   /// Android: `filesDir`. iOS: Application Support, excluded from backups.
   /// Both are implemented in a few lines of native code (MainActivity.kt,
-  /// AppDelegate.swift), so no plugin package is needed (PLAN §2.2, §5.4).
+  /// AppDelegate.swift), so no plugin package is needed.
   static Future<AppStorage> open() async {
     final path = await _channel.invokeMethod<String>('directory');
     if (path == null || path.isEmpty) {

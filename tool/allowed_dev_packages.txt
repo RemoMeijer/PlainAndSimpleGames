@@ -1,0 +1,7 @@
+# Direct dev dependencies of the app and core (pubspec.yaml, core/pubspec.yaml).
+# `tool/check.sh` fails on anything else: no mocking or code-generation packages.
+# Adding a line needs the maintainer's approval in an issue first (CONTRIBUTING.md).
+flutter_lints
+flutter_test
+lints
+test

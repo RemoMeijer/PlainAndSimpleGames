@@ -18,15 +18,13 @@ The exact Flutter version is in [`flutter-version`](flutter-version).
 
 ```bash
 flutter pub get        # app + core, one shared pubspec.lock
-flutter analyze
-flutter test           # app tests
-(cd core && dart test) # game-logic tests
-tool/check.sh          # dependency, network and permission checks
+tool/check.sh          # every check: rules, formatting, analysis, all tests
 flutter run
 ```
 
 The repo root is the Flutter app. The game logic lives in [`core/`](core/), a pure Dart
-package without Flutter.
+package without Flutter. How it fits together: [ARCHITECTURE.md](ARCHITECTURE.md). How to
+contribute: [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License
 

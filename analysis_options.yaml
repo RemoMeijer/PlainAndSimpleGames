@@ -19,3 +19,7 @@ linter:
     - prefer_const_constructors
     - prefer_final_locals
     - unawaited_futures
+    - discarded_futures
+    - avoid_catches_without_on_clauses
+    - avoid_catching_errors
+    - only_throw_errors

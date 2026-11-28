@@ -13,8 +13,8 @@ import UIKit
   func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
 
-    // Storage channel (PLAN §5.4): returns the app's private folder,
-    // excluded from iCloud and computer backups (PLAN §5.5).
+    // Storage channel (ARCHITECTURE.md §7): returns the app's private folder,
+    // excluded from iCloud and computer backups.
     let storage = FlutterMethodChannel(
       name: "plainsimplegames/storage",
       binaryMessenger: engineBridge.applicationRegistrar.messenger())

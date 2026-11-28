@@ -1,0 +1,107 @@
+# Every pull request and every push to main. The checks are tool/check.sh, the same script
+# contributors run locally (CONTRIBUTING.md).
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  # Superseded pull request runs are cancelled; runs on main always finish.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  # Official release archives for the version pinned in flutter-version.
+  FLUTTER_RELEASES: https://storage.googleapis.com/flutter_infra_release/releases/stable
+
+jobs:
+  checks:
+    name: Checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install the pinned Flutter
+        run: |
+          curl -fsSL "$FLUTTER_RELEASES/linux/flutter_linux_$(cat flutter-version)-stable.tar.xz" \
+            | tar -xJ -C "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+
+      - name: Resolve packages from the committed lock file
+        run: flutter pub get --enforce-lockfile
+
+      - name: Generated files are committed and up to date
+        run: |
+          git status --porcelain
+          test -z "$(git status --porcelain)"
+
+      - name: tool/check.sh
+        run: tool/check.sh
+
+  release-apk:
+    name: Release APKs
+    needs: checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Install the pinned Flutter
+        run: |
+          curl -fsSL "$FLUTTER_RELEASES/linux/flutter_linux_$(cat flutter-version)-stable.tar.xz" \
+            | tar -xJ -C "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+
+      - name: Resolve packages from the committed lock file
+        run: flutter pub get --enforce-lockfile
+
+      - name: tool/check.sh --apk
+        run: tool/check.sh --apk
+
+      - name: Size report
+        run: |
+          apk=build/app/outputs/flutter-apk/app-arm64-v8a-release.apk
+          libapp=$(unzip -lv "$apk" lib/arm64-v8a/libapp.so | awk 'NR == 4 { print $1 }')
+          {
+            echo "### Release sizes"
+            echo "| File | Bytes |"
+            echo "|------|------:|"
+            for f in build/app/outputs/flutter-apk/app-*-release.apk; do
+              echo "| $(basename "$f") | $(stat -c %s "$f") |"
+            done
+            echo "| libapp.so (arm64, our code) | $libapp |"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  ios-build:
+    # Compiles the Swift code (storage channel) without signing, so iOS mistakes show up
+    # before the next build on a Mac. Not a substitute for running on an iPhone.
+    name: iOS build
+    needs: checks
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install the pinned Flutter
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/flutter.zip" \
+            "$FLUTTER_RELEASES/macos/flutter_macos_arm64_$(cat flutter-version)-stable.zip"
+          unzip -q "$RUNNER_TEMP/flutter.zip" -d "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+
+      - name: Resolve packages from the committed lock file
+        run: flutter pub get --enforce-lockfile
+
+      - name: Build for iOS without signing
+        run: flutter build ios --debug --no-codesign

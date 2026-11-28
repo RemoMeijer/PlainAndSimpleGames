@@ -1,0 +1,8 @@
+# Line endings: LF everywhere, binaries untouched.
+* text=auto eol=lf
+*.png binary
+*.jar binary
+
+# Generated files: collapsed in GitHub's pull request diffs.
+lib/l10n/app_localizations*.dart linguist-generated=true
+pubspec.lock linguist-generated=true

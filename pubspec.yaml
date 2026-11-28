@@ -3,7 +3,8 @@ description: "Plain & Simple Games: classic, plain games. No ads, no tracking, n
 publish_to: 'none'
 
 # X.Y.Z+N: N is the build number. It only ever goes up, by 1 per release.
-# Android versionCodes are derived from N (see PLAN §11.2 / android/app/build.gradle.kts).
+# Android versionCodes: N*10 for the Play bundle; N*10+1 and N*10+2 for F-Droid's armeabi-v7a and
+# arm64-v8a APKs (built with -P force-version-code-ignoring-abi=true --build-number=<code>).
 version: 0.1.0+1
 
 environment:

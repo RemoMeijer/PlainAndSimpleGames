@@ -1,0 +1,254 @@
+# Architecture
+
+How Plain & Simple Games is built, and the rules that keep it that way. Read this before
+changing code. How to work on the repo (workflow, review, checks) is in
+[CONTRIBUTING.md](CONTRIBUTING.md).
+
+Rules marked **[checked]** are enforced by a test or script; breaking them fails CI.
+
+---
+
+## 1. Goals and hard rules
+
+A collection of plain, classic games that open instantly and play by their classic rules, for
+Android (F-Droid and Google Play) and iOS, from one Flutter codebase. Solitaire (Klondike) first,
+then one game per release.
+
+| # | Rule | In practice |
+|---|------|-------------|
+| R1 | No Google dependencies | No Play Services, Firebase, Play Core, ML Kit, AdMob, runtime font downloads. **[checked]**: package allowlist and a Google-library scan. F-Droid's scanner must also pass before a release (`tool/check.sh --apk` runs it when installed). |
+| R2 | No monetisation or tracking | No ads, analytics, crash reporting, accounts, purchases, notifications. |
+| R3 | No network | No networking code anywhere. The Android release build has no `INTERNET` permission. **[checked]** |
+| R4 | Plain games | Classic rules. No XP, unlocks, daily rewards or streak nagging. Undo, restart, stats and optional hints are fine. |
+| R5 | Small | Graphics are drawn in code by default. Images only where they clearly beat code (e.g. illustrated court cards), as small PNG/WebP files in `assets/images/`, approved in an issue; about 300 KB for all images together. No bundled fonts. Every package needs a reason. **[checked]** |
+| R6 | Light on CPU and battery | No game loop. Draw only when something changed. |
+| R7 | Deterministic | Same deal + same moves = same game, on every device and every version. **[checked]** by each game's replay test and golden saves. |
+
+Non-goals: online play, leaderboards, cloud sync, achievements, accounts, skins, sharing,
+tablet-first layouts.
+
+## 2. Repository layout
+
+```
+├── lib/                     the Flutter app: UI and platform only
+│   ├── main.dart            opens storage, then runApp
+│   ├── app.dart             MaterialApp: theme, localisation
+│   ├── registry.dart        GameEntry + the list of games (one line per game)
+│   ├── shell/               home screen, settings, stats, about
+│   ├── session/             SessionController (core's Session + saving + lifecycle), settings
+│   ├── games/<id>/          one folder per game: screen, layout, widgets, input
+│   ├── kits/<kit>/          UI shared by 2+ games (rule of two, §9)
+│   ├── retro/               theme tokens and shared painters
+│   ├── platform/            storage channel, files, lifecycle, sound channel
+│   └── l10n/                app_en.arb + generated app_localizations*.dart
+├── core/                    pure Dart package plainsimplegames_core: NO Flutter, I/O or text
+│   ├── lib/engine/          Rng, Fnv32, Rules, Session, SaveCodec, Clock, Stats
+│   ├── lib/games/<id>/      one folder per game: state, moves, deal, rules
+│   ├── lib/kits/<kit>/      logic shared by 2+ games (e.g. cards)
+│   └── test/
+├── test/                    app tests; test/repo_rules/ checks the rules of this document
+├── android/ ios/            native shells: storage (and later sound) channels only
+├── assets/                  sounds/ (short WAV effects), images/ (approved PNG/WebP only)
+├── tool/                    check.sh (every check), package allowlists
+└── flutter-version          the exact Flutter version
+```
+
+New top-level folders under `lib/` or `core/lib/` need a change to this document first: there
+is no `utils/`, `helpers/`, `common/` or `services/`. **[checked]**
+
+## 3. Layers and allowed imports
+
+Dependencies only point down: app → core, games and shell → session and kits → retro, platform,
+l10n; in core, games → kits → engine. In detail **[checked]** by `test/repo_rules/`:
+
+| Code in | May import (inside this repo) |
+|---------|-------------------------------|
+| `lib/main.dart`, `lib/app.dart`, `lib/registry.dart` | anything in `lib/` and `core/` |
+| `lib/shell/` | `lib/registry.dart`, `lib/session/`, `lib/kits/`, `lib/retro/`, `lib/platform/`, `lib/l10n/`, `core/lib/engine/` |
+| `lib/games/<id>/` | its own folder, `lib/session/`, `lib/kits/`, `lib/retro/`, `lib/platform/`, `lib/l10n/`, `core/lib/engine/`, `core/lib/kits/`, `core/lib/games/<id>/` |
+| `lib/kits/<kit>/` | its own folder, other `lib/kits/`, `lib/retro/`, `lib/platform/`, `lib/l10n/`, `core/lib/engine/`, `core/lib/kits/` |
+| `lib/session/` | `lib/platform/`, `core/lib/engine/` |
+| `lib/retro/` | `lib/l10n/` |
+| `lib/platform/`, `lib/l10n/` | nothing else in the repo |
+| `core/lib/engine/` | nothing outside `engine/` |
+| `core/lib/kits/<kit>/` | its own folder, other kits, `engine/` |
+| `core/lib/games/<id>/` | its own folder, `kits/`, `engine/` |
+
+The only files allowed directly in `lib/` are `main.dart`, `app.dart` and `registry.dart`; games
+and kits each live in their own subfolder. `core/lib/` has no files of its own (no barrel file):
+the app imports what it needs directly, e.g. `package:plainsimplegames_core/engine/rules.dart`.
+Only `lib/platform/` uses `dart:io` and platform channels. **[checked]**
+
+The two rules that matter most:
+
+- **A game never imports another game.** Shared code moves into a kit. This keeps every game
+  replaceable and makes single-game apps possible later.
+- **`core` is pure.** It has no package dependencies and imports only `dart:core`, `async`,
+  `collection`, `convert`, `math` and `typed_data` plus its own files: no Flutter, no `dart:io`,
+  no `DateTime.now()`, `Stopwatch` or `dart:math` `Random`, no user-facing text. It returns
+  enums and codes; the app turns them into words. **[checked]** by `core/test/purity_test.dart`.
+  (Inside the pub workspace other packages would resolve from `core`, so the compiler alone
+  doesn't stop them.)
+
+## 4. The game contract
+
+Every game implements one interface in `core/lib/engine/` (type parameters: **O** options,
+**D** deal, **S** state, **M** move):
+
+```dart
+enum Outcome { playing, won, lost }
+
+abstract interface class Rules<O, D, S, M> {
+  String get id;                  // stable forever, e.g. 'klondike'
+  int get rulesVersion;           // bump when a move's meaning changes on purpose
+
+  O get defaultOptions;
+  Object? encodeOptions(O o);     // JSON value
+  O decodeOptions(Object? json);  // throws FormatException on bad input
+  String statsKey(O o);           // one of a fixed set per game
+
+  D deal(O o, int seed);          // the ONLY random step; returns plain data
+  Object? encodeDeal(D d);
+  D decodeDeal(Object? json);     // throws FormatException on bad input
+  S start(O o, D deal);           // deterministic
+
+  int encodeMove(M m);
+  M? decodeMove(int code);        // null = not a valid move code
+  bool isLegal(S s, M m);         // total: never throws
+  S apply(S s, M m);              // pure: returns a new state, never mutates
+  Outcome outcome(S s);
+  int hash(S s);                  // uint32 FNV-1a over every field that affects legality
+}
+```
+
+Principles:
+
+- **One random step.** `deal` turns a seed into plain data (for Klondike: the deck order).
+  Everything after it is deterministic, and saves store the deal itself, so changing the
+  shuffle code never breaks a save.
+- **Immutable states.** `apply` returns a new state and reuses the parts a move didn't touch.
+  Undo is "go back one state"; a repaint check is `!identical(old, new)`.
+- **Moves are small values.** An extension type over `int`, with typed getters. Encoding is the
+  int itself; all values fit in 32 bits.
+- **Options vs preferences.** `start` copies into the state everything `apply` needs. Settings
+  the player can change mid-game (auto-move level, question marks) never change what a saved
+  move means: a move states its result, and the app decides which move a tap means.
+- **Total functions on untrusted input.** Saved data can be garbage. `decodeMove` returns null,
+  `isLegal` returns false, decoders throw `FormatException`; nothing else may throw.
+- Things that exist only when a second game needs them (rule of two, §9): hint and auto-play
+  interfaces, a deal that waits for the first move (Minesweeper), shared event types.
+
+## 5. The engine (`core/lib/engine/`)
+
+| Piece | Responsibility |
+|-------|----------------|
+| `Rng` | Our own PCG32. Test vectors freeze its raw output, `nextInt(n)` (rejection sampling) and the shuffle loop forever. Never `dart:math` `Random`: its output may change between SDK releases. |
+| `Fnv32` | FNV-1a 32-bit for `Rules.hash`, masked to 32 bits after every step. Never `hashCode`/`Object.hash`: not stable between runs. |
+| `Session` | Options, seed, deal, a list of **move groups** and one state per move. `play(List<M> group)` is all-or-nothing. One user action = one group (a move plus the auto-moves it triggers); undo removes a whole group. A `started` flag (set by the first move, kept by undo and restart) drives the lifecycle. `Session` never computes auto-moves: each game has its own pure functions for that, and the app passes them in. |
+| `SaveCodec` | Session ↔ small JSON. Loading replays every group through `Session.play` and checks the final hash. Never throws: anything off returns null. |
+| `Clock` | Immutable play-time value. "Now" is monotonic milliseconds passed in by the app. |
+| `Stats` | Counters per game and fixed stats key. "Played" and the result are recorded together when a game ends. |
+
+## 6. Game lifecycle
+
+| State | Meaning | Stats |
+|-------|---------|-------|
+| Fresh | Dealt, not started | Not counted. "New game" re-deals. |
+| Playing | Started, `outcome` is playing | Not recorded yet; the clock runs while on screen. |
+| Won / Lost | `outcome` says so | Played + result recorded, save deleted. |
+| Abandoned | New game or Give up while Playing | Recorded as played + lost, after a confirmation. |
+
+- "Restart" replays the same deal; it stays the same game and keeps `started`.
+- Auto-moves are added only to a player's action: never on undo, redo, restart or load, and
+  never before the first move.
+- A save of a finished game is dropped on load without touching stats.
+
+## 7. Saves and storage
+
+Files live in the app's private folder (`AppStorage`, `lib/platform/storage.dart`):
+
+| File | Contents |
+|------|----------|
+| `settings.json` | theme, animations, sound, default options per game (model: `lib/session/settings.dart`) |
+| `stats.json` | counters per game and stats key |
+| `saves/<gameId>.json` | the one in-progress game of that type |
+
+Total well under 50 KB; nothing grows over time.
+
+```json
+{ "format": 1, "game": "klondike", "rules": 1, "options": {"draw": 3},
+  "seed": 4711, "deal": [12, 40, 3, "...52 numbers..."], "started": true,
+  "groups": [[1203], [77, 301, 302]], "hash": 2849174433, "elapsedMs": 84210 }
+```
+
+- **Deal + moves, not the board**, so undo works after a resume. Auto-moves are saved as real
+  moves.
+- **Verified on load:** every move must be legal and the final hash must match; otherwise the
+  save is dropped quietly. A broken file counts as no file; the app never crashes on one.
+- **Written** after every move group, when a game ends and when the app is hidden. Writes are
+  atomic (`.tmp` + flush + rename) and run one at a time.
+- **Where:** a platform channel `plainsimplegames/storage` returns Android's `filesDir` or iOS's
+  Application Support folder. No storage plugin.
+- **Never leaves the device:** Android backup and device transfer are off
+  (`res/xml/data_extraction_rules.xml`); the iOS folder is excluded from backups.
+
+## 8. The app (`lib/`)
+
+- **Registry.** `lib/registry.dart` defines `GameEntry` and holds two lists: `games` (shipped)
+  and `debugGames` (shown only in debug builds, for games still being built). Adding a game = a
+  folder in `core/lib/games/`, a folder in `lib/games/`, one line in `debugGames` (with explicit
+  type arguments); when the game is done, that line moves to `games`. Games never import the registry. `GameEntry<O, D, S, M>` keeps
+  its typed fields private and exposes only non-generic members, because the list erases the
+  type arguments (reading a typed field through it throws at runtime).
+- **State.** `lib/session/` holds the `SessionController extends ChangeNotifier`: it wraps a
+  `Session`, saves after every move group and follows the app lifecycle. A game screen listens
+  only to it. No state-management package.
+- **Layout.** Card games use a pure function `layout(state, size, theme)` that returns every
+  card's position; it is unit-tested at several sizes and depends only on the size (Android
+  ignores orientation locks on large screens). One widget per card, keyed by the card; after a
+  move each card animates from its old to its new position.
+- **Input.** Tap = the best legal move, drag = an explicit move. No double-tap handlers (they
+  delay every single tap). Drags stay out of the system back-gesture zones.
+- **Events.** Each game has a pure `events(before, move, after)` function in its own core folder.
+  The app maps events to sounds and screen-reader announcements.
+- **Accessibility.** Every interactive element has a `Semantics` label from the ARB files.
+  UI text follows the system text scale; card indices do not.
+- **Grid games** draw the whole board with one `CustomPainter`, map taps to cells by arithmetic,
+  and expose cells through `semanticsBuilder`.
+
+## 9. Code rules
+
+- **Rule of two.** Kits, shared widgets, optional interfaces and abstractions appear only when a
+  second game needs the same thing. Until then the code lives inside the one game that uses it.
+- **No new packages** without the maintainer's approval in an issue first; the shipped set and
+  the direct dev dependencies are pinned in `tool/allowed_packages.txt` and
+  `tool/allowed_dev_packages.txt`. **[checked]** No code generation except gen-l10n.
+- **Every UI string goes through the ARB files** (`lib/l10n/app_en.arb`), including card letters,
+  which differ per language. Each key starts with its lane's prefix, has a description and is
+  used. **[checked]** (string literals: heuristic)
+- **Stable forever:** game ids, option keys, stats keys, move encodings, card numbering, the PRNG.
+  Changing a meaning requires bumping `rulesVersion`; golden saves and PRNG test vectors catch
+  accidental changes. **[checked]**
+- **Painting.** Lay out text once per size and colour and cache it; reuse `Paint` and `Path`
+  objects; `shouldRepaint` compares the state by identity *and* the theme colours.
+- **CPU.** No `Ticker` or timer while idle; the clock display is the only periodic widget and
+  ticks once per second only while the clock runs. Animations ≤ ~200 ms, only after a move, and
+  off when the system asks for reduced motion. Heavy work (solvers) runs in `Isolate.run`,
+  seeded.
+- **Size.** Drawn in code first; approved PNG/WebP images only in `assets/images/` (no SVG: it
+  needs a package); no bundled fonts; a few short WAV effects. Each game should add about 150 KB
+  at most.
+- **Hygiene [checked]:** source files have at most 400 lines; no `// ignore:` comments; no
+  `debugPrint` or `dart:developer`; no skipped tests; TODO/FIXME/HACK comments name their issue as
+  `TODO(#123): …`; no Markdown files beyond the documented ones; stricter lints (no catch without
+  `on`, no discarded futures, only `Exception`s thrown).
+
+## 10. Tests
+
+- `core` unit tests are the main safety net: rules per game, legality tables, edge cases.
+- Every game has a **replay test** (play, save, load, same hash), a **no-mutation test**
+  (`apply` leaves its input unchanged) and, from its first public release, **golden saves** that
+  must keep loading.
+- The app has `layout` tests at several sizes and widget tests for the shell flows.
+- `test/repo_rules/` and `core/test/purity_test.dart` enforce the structure rules above;
+  `tool/check.sh` runs everything. The iOS native code is compiled in CI (macOS job) and on a Mac.

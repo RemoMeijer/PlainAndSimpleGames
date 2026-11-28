@@ -2,39 +2,64 @@ import 'dart:io';
 
 import 'package:test/test.dart';
 
-/// PLAN §9.1: `core` stays pure. The compiler already rejects Flutter imports
-/// (this package does not depend on Flutter), but `dart:io`, `DateTime.now()`
-/// and `dart:math`'s `Random()` all compile fine. This test catches those.
-final _forbidden = <String, RegExp>{
-  'a Flutter import': RegExp(r'''import\s+['"]package:flutter'''),
-  'an I/O or platform library': RegExp(
-    r'''import\s+['"]dart:(io|ui|isolate|ffi|html|js_interop)['"]''',
-  ),
-  'the wall clock (DateTime.now)': RegExp(r'DateTime\s*\.\s*now\s*\('),
-  "dart:math's Random (use the engine's Rng)": RegExp(
-    r'\bRandom\s*(\.\s*secure\s*)?\(',
-  ),
+/// ARCHITECTURE.md §3: `core` is pure Dart. In the pub workspace every package of the app is
+/// importable from here (only a lint would complain), so this test allows a fixed set of
+/// imports instead of banning a few.
+const _allowedDartLibraries = {
+  'core',
+  'async',
+  'collection',
+  'convert',
+  'math',
+  'typed_data',
 };
 
-void main() {
-  test('core/lib uses no Flutter, I/O, wall clock or dart:math Random', () {
-    final files = Directory('lib')
-        .listSync(recursive: true)
-        .whereType<File>()
-        .where((f) => f.path.endsWith('.dart'))
-        .toList();
-    expect(files, isNotEmpty, reason: 'run `dart test` from core/');
+/// Time and randomness come in from outside: "now" is passed in, randomness is the engine's Rng.
+final _bannedApis = <String, RegExp>{
+  'the wall clock': RegExp(r'\bDateTime\s*\.\s*(now|timestamp)\s*\('),
+  'a Stopwatch': RegExp(r'\bStopwatch\s*\('),
+  "dart:math's Random": RegExp(r'\bRandom\s*(\.\s*secure\s*)?\('),
+};
 
+final _importLine = RegExp(
+  r'''^\s*(?:import|export|part)\s+['"]([^'"]+)['"]''',
+);
+
+void main() {
+  test('runs from the core package', () {
+    expect(
+      File('pubspec.yaml').readAsStringSync(),
+      contains('name: plainsimplegames_core'),
+      reason: 'run `dart test` from core/',
+    );
+  });
+
+  test('core has no package dependencies', () {
+    expect(
+      File('pubspec.yaml').readAsStringSync(),
+      contains('\ndependencies: {}\n'),
+    );
+  });
+
+  test('core/lib imports only allowed dart: libraries and its own files', () {
     final problems = <String>[];
-    for (final file in files) {
-      final lines = file.readAsLinesSync();
-      for (var i = 0; i < lines.length; i++) {
-        final line = lines[i].trimLeft();
-        if (line.startsWith('//') || line.startsWith('*')) {
-          continue; // comments may name the forbidden APIs
-        }
-        for (final MapEntry(key: what, value: pattern) in _forbidden.entries) {
-          if (pattern.hasMatch(line)) {
+    for (final file in _sources()) {
+      for (final (i, line) in file.readAsLinesSync().indexed) {
+        final uri = _importLine.firstMatch(line)?.group(1);
+        if (uri == null || _allowed(uri)) continue;
+        problems.add('${file.path}:${i + 1} imports $uri');
+      }
+    }
+    expect(problems, isEmpty);
+  });
+
+  test('core/lib uses no wall clock, Stopwatch or dart:math Random', () {
+    final problems = <String>[];
+    for (final file in _sources()) {
+      for (final (i, line) in file.readAsLinesSync().indexed) {
+        final code = line.split('//').first;
+        for (final MapEntry(key: what, value: pattern) in _bannedApis.entries) {
+          if (pattern.hasMatch(code)) {
             problems.add('${file.path}:${i + 1} uses $what');
           }
         }
@@ -42,4 +67,23 @@ void main() {
     }
     expect(problems, isEmpty);
   });
+}
+
+bool _allowed(String uri) {
+  if (uri.startsWith('dart:')) {
+    return _allowedDartLibraries.contains(uri.substring(5));
+  }
+  if (uri.startsWith('package:')) {
+    return uri.startsWith('package:plainsimplegames_core/');
+  }
+  return true; // a relative import stays inside core/lib
+}
+
+Iterable<File> _sources() {
+  final lib = Directory('lib');
+  if (!lib.existsSync()) return const [];
+  return lib
+      .listSync(recursive: true)
+      .whereType<File>()
+      .where((f) => f.path.endsWith('.dart'));
 }

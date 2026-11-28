@@ -94,29 +94,23 @@ abstract class AppLocalizations {
   /// A list of this localizations delegate's supported locales.
   static const List<Locale> supportedLocales = <Locale>[Locale('en')];
 
-  /// The app's name, shown in the title bar of the home screen and as the window/task title.
+  /// The app's name, shown in the home screen's title bar and as the task title.
   ///
   /// In en, this message translates to:
   /// **'Plain & Simple Games'**
-  String get appTitle;
+  String get shellAppTitle;
 
-  /// Shown on the home screen while no game is available yet (development builds only).
+  /// Shown on the home screen while no game is available yet.
   ///
   /// In en, this message translates to:
   /// **'The first game is on its way.'**
-  String get homeNoGames;
+  String get shellNoGames;
 
   /// One-line promise shown at the bottom of the home screen.
   ///
   /// In en, this message translates to:
   /// **'No ads. No tracking. No network. Your progress stays on this device.'**
-  String get homePromise;
-
-  /// Display name of the game Klondike solitaire (internal id: klondike).
-  ///
-  /// In en, this message translates to:
-  /// **'Solitaire'**
-  String get gameKlondike;
+  String get shellPromise;
 }
 
 class _AppLocalizationsDelegate

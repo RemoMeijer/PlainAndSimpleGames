@@ -10,15 +10,12 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
-  String get appTitle => 'Plain & Simple Games';
+  String get shellAppTitle => 'Plain & Simple Games';
 
   @override
-  String get homeNoGames => 'The first game is on its way.';
+  String get shellNoGames => 'The first game is on its way.';
 
   @override
-  String get homePromise =>
+  String get shellPromise =>
       'No ads. No tracking. No network. Your progress stays on this device.';
-
-  @override
-  String get gameKlondike => 'Solitaire';
 }

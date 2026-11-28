@@ -1,6 +1,6 @@
 # Every package that may ship in the app (dev-only packages are not listed).
 # `tool/check.sh` fails if `flutter pub deps --no-dev` shows anything else.
-# Adding a line here needs an entry in DECISIONS.md (PLAN §2.2).
+# Adding a line needs the maintainer's approval in an issue first (CONTRIBUTING.md).
 characters
 clock
 collection
