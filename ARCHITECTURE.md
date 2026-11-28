@@ -251,4 +251,4 @@ Total well under 50 KB; nothing grows over time.
   must keep loading.
 - The app has `layout` tests at several sizes and widget tests for the shell flows.
 - `test/repo_rules/` and `core/test/purity_test.dart` enforce the structure rules above;
-  `tool/check.sh` runs everything. The iOS native code is compiled in CI (macOS job) and on a Mac.
+  `tool/check.sh` runs everything. The iOS native code is compiled by the release workflow and on a Mac.

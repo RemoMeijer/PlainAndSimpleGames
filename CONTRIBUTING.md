@@ -12,8 +12,9 @@ flutter pub get        # app + core, one shared pubspec.lock
 tool/check.sh          # every check: rules, formatting, analysis, all tests
 ```
 
-`tool/check.sh` must pass before a pull request is opened. CI runs it again, plus
-`tool/check.sh --apk` (a release build whose APKs are inspected) and an iOS build. Format with
+`tool/check.sh` must pass before a pull request is opened. CI runs it again on every push and
+pull request. Release builds (`tool/check.sh --apk` plus an unsigned iOS build) run only for
+version tags or when started by hand. Format with
 `dart format lib test core`.
 
 ## One change = one issue = one branch = one pull request
