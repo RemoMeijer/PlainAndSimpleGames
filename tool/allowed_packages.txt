@@ -1,0 +1,18 @@
+# Every package that may ship in the app (dev-only packages are not listed).
+# `tool/check.sh` fails if `flutter pub deps --no-dev` shows anything else.
+# Adding a line here needs an entry in DECISIONS.md (PLAN §2.2).
+characters
+clock
+collection
+cupertino_ui
+flutter
+flutter_localizations
+intl
+listen
+material_color_utilities
+material_ui
+meta
+path
+plainsimplegames_core
+sky_engine
+vector_math

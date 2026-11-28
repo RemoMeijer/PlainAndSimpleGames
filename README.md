@@ -1,0 +1,37 @@
+# Plain & Simple Games
+
+Classic games, plain and simple: they open instantly and play by their classic rules.
+Solitaire comes first; more games follow, one per release.
+
+For Android and iOS, built with Flutter.
+
+## What it is not
+
+- **No ads, no tracking, no accounts, no purchases.**
+- **No network.** The Android app does not even request the internet permission.
+- **No cloud.** Your saves and statistics stay on your device, and are not included in
+  device backups.
+
+## Building
+
+The exact Flutter version is in [`flutter-version`](flutter-version).
+
+```bash
+flutter pub get        # app + core, one shared pubspec.lock
+flutter analyze
+flutter test           # app tests
+(cd core && dart test) # game-logic tests
+tool/check.sh          # dependency, network and permission checks
+flutter run
+```
+
+The repo root is the Flutter app. The game logic lives in [`core/`](core/), a pure Dart
+package without Flutter.
+
+## License
+
+Copyright © the Plain & Simple Games authors.
+
+This program is free software: you can redistribute it and/or modify it under the terms of the
+GNU General Public License as published by the Free Software Foundation, either version 3 of the
+License, or (at your option) any later version (**GPL-3.0-or-later**). See [`LICENSE`](LICENSE).

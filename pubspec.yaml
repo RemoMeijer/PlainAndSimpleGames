@@ -1,0 +1,36 @@
+name: plainsimplegames
+description: "Plain & Simple Games: classic, plain games. No ads, no tracking, no network."
+publish_to: 'none'
+
+# X.Y.Z+N: N is the build number. It only ever goes up, by 1 per release.
+# Android versionCodes are derived from N (see PLAN §11.2 / android/app/build.gradle.kts).
+version: 0.1.0+1
+
+environment:
+  sdk: ^3.14.0
+
+# Pub workspace: the app (this folder) and the pure-Dart core package share ONE
+# pubspec.lock, committed at the repo root.
+workspace:
+  - core
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  # Pinned by flutter_localizations; `any` lets the SDK choose the version.
+  intl: any
+  material_ui: ^1.1.0
+  plainsimplegames_core:
+    path: core
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true
+  # Runs gen-l10n: lib/l10n/*.arb -> lib/l10n/app_localizations*.dart
+  generate: true

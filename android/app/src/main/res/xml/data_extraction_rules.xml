@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 12+ (API 31+): saves and stats never leave the device (PLAN §5.5).
+     An empty or missing section means that kind of transfer is fully ON, so
+     both sections exclude every storage area explicitly:
+     root = the app's private folder (files, databases, shared prefs),
+     device_root = device-protected storage, external = app-specific external files. -->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="root" path="." />
+        <exclude domain="device_root" path="." />
+        <exclude domain="external" path="." />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="root" path="." />
+        <exclude domain="device_root" path="." />
+        <exclude domain="external" path="." />
+    </device-transfer>
+</data-extraction-rules>
