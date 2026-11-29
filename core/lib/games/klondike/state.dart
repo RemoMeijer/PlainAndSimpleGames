@@ -14,6 +14,13 @@ const firstColumnPile = 6;
 const pileCount = 13;
 const columnCount = 7;
 
+/// Whether [pile] is one of the four foundations, piles 2–5.
+bool isFoundation(int pile) =>
+    pile >= firstFoundationPile && pile < firstColumnPile;
+
+/// Whether [pile] is one of the seven columns, piles 6–12.
+bool isColumn(int pile) => pile >= firstColumnPile && pile < pileCount;
+
 /// A Klondike position (docs/games/klondike.md §3). Immutable.
 ///
 /// The constructor copies the outer pile list and [down] into unmodifiable lists, but keeps
