@@ -179,7 +179,7 @@ Total well under 50 KB; nothing grows over time.
 ```json
 { "format": 1, "game": "klondike", "rules": 1, "options": {"draw": 3},
   "seed": 4711, "deal": [12, 40, 3, "...52 numbers..."], "started": true,
-  "groups": [[1203], [77, 301, 302]], "hash": 2849174433, "elapsedMs": 84210 }
+  "groups": [[1], [1540, 1156], [1508]], "hash": 2849174433, "elapsedMs": 84210 }
 ```
 
 - **Deal + moves, not the board**, so undo works after a resume. Auto-moves are saved as real
