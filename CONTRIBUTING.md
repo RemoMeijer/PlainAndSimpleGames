@@ -117,6 +117,13 @@ The reviewer (never the author) checks, in this order:
 The reviewer reports findings with file and line; the author fixes them in the same pull
 request.
 
+## Licence of contributions
+
+The project is licensed under GPL-3.0-or-later with the additional permission in
+[`LICENSE-EXCEPTION`](LICENSE-EXCEPTION), which allows distribution through app stores such as
+Apple's App Store. By submitting a contribution you agree that it is licensed under the same
+terms, including that permission, so every part of the app can ship on every platform.
+
 ## Decisions and questions
 
 Design questions go into an issue *before* code is written. The maintainer decides; a decision
