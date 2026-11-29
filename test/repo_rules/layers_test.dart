@@ -115,7 +115,8 @@ void main() {
     final problems = [
       for (final path in repoFiles(['.'], {'.md'}))
         if (!allowed.contains(path) &&
-            !path.startsWith('.github/ISSUE_TEMPLATE/'))
+            !path.startsWith('.github/ISSUE_TEMPLATE/') &&
+            !RegExp(r'^docs/games/[a-z]+\.md$').hasMatch(path))
           path,
     ];
     expect(

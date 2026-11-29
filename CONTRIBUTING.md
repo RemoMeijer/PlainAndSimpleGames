@@ -44,7 +44,7 @@ one lane and stays inside it; each lane owns its code *and* its tests:
 | Lane | Owns |
 |------|------|
 | `engine` | `core/lib/engine/`, `core/test/engine/` |
-| `<game id>` (e.g. `klondike`) | `core/lib/games/<id>/`, `core/test/games/<id>/`, `lib/games/<id>/`, `test/games/<id>/` |
+| `<game id>` (e.g. `klondike`) | `core/lib/games/<id>/`, `core/test/games/<id>/`, `lib/games/<id>/`, `test/games/<id>/`; its design sheet `docs/games/<id>.md` only with the maintainer's approval |
 | `kits` | `core/lib/kits/`, `core/test/kits/`, `lib/kits/`, `test/kits/` |
 | `session` | `lib/session/`, `test/session/`, `lib/registry.dart` (the `GameEntry` type) |
 | `shell` | `lib/shell/`, `test/shell/`, `lib/app.dart` |

@@ -49,6 +49,7 @@ tablet-first layouts.
 ├── test/                    app tests; test/repo_rules/ checks the rules of this document
 ├── android/ ios/            native shells: storage (and later sound) channels only
 ├── assets/                  sounds/ (short WAV effects), images/ (approved PNG/WebP only)
+├── docs/games/<id>.md       one design sheet per game: the choices it makes within these rules
 ├── tool/                    check.sh (every check), package allowlists
 └── flutter-version          the exact Flutter version
 ```
@@ -144,7 +145,7 @@ Principles:
 |-------|----------------|
 | `Rng` | Our own PCG32. Test vectors freeze its raw output, `nextInt(n)` (rejection sampling) and the shuffle loop forever. Never `dart:math` `Random`: its output may change between SDK releases. |
 | `Fnv32` | FNV-1a 32-bit for `Rules.hash`, masked to 32 bits after every step. Never `hashCode`/`Object.hash`: not stable between runs. |
-| `Session` | Options, seed, deal, a list of **move groups** and one state per move. `play(List<M> group)` is all-or-nothing. One user action = one group (a move plus the auto-moves it triggers); undo removes a whole group. A `started` flag (set by the first move, kept by undo and restart) drives the lifecycle. `Session` never computes auto-moves: each game has its own pure functions for that, and the app passes them in. |
+| `Session` | Options, seed, deal, the start state, and per **move group** its moves and the state after it. One user action = one group (a move plus the auto-moves it triggers); undo drops the last group. `play(List<M> group)` applies the moves one by one and is all-or-nothing; it returns the state after each move (not stored), so the screen can animate the steps and work out each move's events. A `started` flag (set by the first move, kept by undo and restart) drives the lifecycle. `Session` never computes auto-moves: each game has its own pure functions for that, and the app passes them in. |
 | `SaveCodec` | Session ↔ small JSON. Loading replays every group through `Session.play` and checks the final hash. Never throws: anything off returns null. |
 | `Clock` | Immutable play-time value. "Now" is monotonic milliseconds passed in by the app. |
 | `Stats` | Counters per game and fixed stats key. "Played" and the result are recorded together when a game ends. |
@@ -211,6 +212,10 @@ Total well under 50 KB; nothing grows over time.
   delay every single tap). Drags stay out of the system back-gesture zones.
 - **Events.** Each game has a pure `events(before, move, after)` function in its own core folder.
   The app maps events to sounds and screen-reader announcements.
+- **Animating a group.** `Session` commits a whole group at once (and it is saved at once). The
+  screen then animates the step states that `play` returned one after another, e.g. auto-complete
+  sends the cards to the foundations one by one. The animation runs only while it plays; nothing
+  ticks when the board is idle.
 - **Accessibility.** Every interactive element has a `Semantics` label from the ARB files.
   UI text follows the system text scale; card indices do not.
 - **Grid games** draw the whole board with one `CustomPainter`, map taps to cells by arithmetic,

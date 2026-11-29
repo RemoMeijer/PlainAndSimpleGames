@@ -19,6 +19,8 @@ Those files are the source of truth. This one covers what agents in particular g
 
 - Read the code you are about to change and the code it calls. Never assume an API, parameter or
   package exists: check it in this repo or in the pinned Flutter/Dart SDK.
+- Working on a game? Its design sheet `docs/games/<id>.md` is the spec (card numbering, move
+  encoding, options, input). Follow it; if it is unclear or wrong, ask.
 - Search for an existing helper before writing a new one.
 - If the issue is ambiguous, ask instead of guessing.
 

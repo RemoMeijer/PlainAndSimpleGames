@@ -1,4 +1,4 @@
-package org.remo.plainsimplegames
+package org.plainsimplegames.collection
 
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
