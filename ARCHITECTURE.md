@@ -130,7 +130,7 @@ Principles:
 - **Immutable states.** `apply` returns a new state and reuses the parts a move didn't touch.
   Undo is "go back one state"; a repaint check is `!identical(old, new)`.
 - **Moves are small values.** An extension type over `int`, with typed getters. Encoding is the
-  int itself; all values fit in 32 bits.
+  int itself; every code is non-negative and below 2^32.
 - **Options vs preferences.** `start` copies into the state everything `apply` needs. Settings
   the player can change mid-game (auto-move level, question marks) never change what a saved
   move means: a move states its result, and the app decides which move a tap means.
