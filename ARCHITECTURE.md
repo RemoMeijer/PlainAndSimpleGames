@@ -160,6 +160,7 @@ Principles:
 | Abandoned | New game or Give up while Playing | Recorded as played + lost, after a confirmation. |
 
 - "Restart" replays the same deal; it stays the same game and keeps `started`.
+- A won or lost game is final: no move, undo or restart, so its result is never counted twice.
 - Auto-moves are added only to a player's action: never on undo, redo, restart or load, and
   never before the first move.
 - A save of a finished game is dropped on load without touching stats.
