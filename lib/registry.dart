@@ -1,0 +1,36 @@
+import 'package:flutter/widgets.dart';
+import 'package:plainsimplegames_core/engine/rules.dart';
+
+import 'session/session_controller.dart';
+import 'session/session_host.dart';
+
+/// The games the app ships (ARCHITECTURE.md §8): one line per game, with explicit type
+/// arguments.
+final games = <GameEntry<Object?, Object?, Object?, Object?>>[];
+
+/// Games still being built, shown only in debug builds. A game's line moves to [games] when the
+/// game is done.
+final debugGames = <GameEntry<Object?, Object?, Object?, Object?>>[];
+
+/// One game of the registry: its rules and its screen.
+///
+/// The lists hold entries of different games, so their element type can only be
+/// `GameEntry<Object?, Object?, Object?, Object?>`. Reading a field whose type takes a type
+/// argument as a parameter, like the screen function, through that type throws a `TypeError` at
+/// runtime. So the typed fields are private, and the public members have no type arguments in
+/// their types: they run inside the entry, where the real types are known.
+final class GameEntry<O, D, S, M> {
+  // Not const: the analyzer of the pinned SDK wrongly reports that a constant whose type
+  // arguments include an extension type throws, and every game's move type is one (§4).
+  GameEntry(this._rules, this._screen);
+
+  final Rules<O, D, S, M> _rules;
+
+  final Widget Function(SessionController<O, D, S, M> controller) _screen;
+
+  /// The game's id ([Rules.id]), stable forever: the shell keys the game's title by it.
+  String get id => _rules.id;
+
+  /// The game's screen on a new game, owned by the returned widget (see [SessionHost]).
+  Widget open() => SessionHost<O, D, S, M>(rules: _rules, screen: _screen);
+}

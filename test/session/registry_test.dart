@@ -1,0 +1,101 @@
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:plainsimplegames/registry.dart';
+import 'package:plainsimplegames/session/session_controller.dart';
+import 'package:plainsimplegames_core/engine/rules.dart';
+import 'package:plainsimplegames_core/games/klondike/deal.dart';
+import 'package:plainsimplegames_core/games/klondike/move.dart';
+import 'package:plainsimplegames_core/games/klondike/options.dart';
+import 'package:plainsimplegames_core/games/klondike/rules.dart';
+import 'package:plainsimplegames_core/games/klondike/state.dart';
+
+typedef _Klondike =
+    SessionController<
+      KlondikeOptions,
+      KlondikeDeal,
+      KlondikeState,
+      KlondikeMove
+    >;
+
+/// A stand-in for a game screen: shows nothing, keeps the controller it was given.
+class _TestScreen extends StatelessWidget {
+  const _TestScreen(this.controller);
+
+  final _Klondike controller;
+
+  @override
+  Widget build(BuildContext context) => const SizedBox();
+}
+
+/// Typed only as the registry's lists type their entries, which erases the type arguments.
+final List<GameEntry<Object?, Object?, Object?, Object?>> _erased = [
+  GameEntry<KlondikeOptions, KlondikeDeal, KlondikeState, KlondikeMove>(
+    const KlondikeRules(),
+    _TestScreen.new,
+  ),
+];
+
+_Klondike _shownController(WidgetTester tester) =>
+    tester.widget<_TestScreen>(find.byType(_TestScreen)).controller;
+
+void main() {
+  test(
+    'game ids are unique across both lists: saves and stats are keyed by id',
+    () {
+      final ids = [
+        for (final entry in [...games, ...debugGames]) entry.id,
+      ];
+      expect(ids.toSet(), hasLength(ids.length));
+    },
+  );
+
+  group('GameEntry, read through the erased list type', () {
+    test('gives the id of its rules', () {
+      expect(_erased.single.id, 'klondike');
+    });
+
+    testWidgets('opens its screen on a fresh game of its rules', (
+      tester,
+    ) async {
+      await tester.pumpWidget(_erased.single.open());
+      final controller = _shownController(tester);
+      expect(controller.rules, isA<KlondikeRules>());
+      expect(controller.state.piles.expand((pile) => pile), hasLength(52));
+      expect(
+        (controller.started, controller.outcome),
+        (false, Outcome.playing),
+      );
+    });
+
+    testWidgets(
+      'keeps the controller across rebuilds and disposes it with the screen',
+      (tester) async {
+        final entry = _erased.single;
+        await tester.pumpWidget(entry.open());
+        final controller = _shownController(tester);
+        controller.play([const KlondikeMove.draw()]);
+
+        await tester.pumpWidget(entry.open());
+        expect(_shownController(tester), same(controller));
+        expect(ChangeNotifier.debugAssertNotDisposed(controller), isTrue);
+
+        await tester.pumpWidget(const SizedBox());
+        expect(
+          () => ChangeNotifier.debugAssertNotDisposed(controller),
+          throwsFlutterError,
+        );
+      },
+    );
+
+    testWidgets('gives every opened screen a game of its own', (tester) async {
+      final entry = _erased.single;
+      await tester.pumpWidget(Column(children: [entry.open(), entry.open()]));
+      final shown = tester
+          .widgetList<_TestScreen>(find.byType(_TestScreen))
+          .map((screen) => screen.controller)
+          .toList();
+      expect(shown, hasLength(2));
+      expect(shown.first, isNot(same(shown.last)));
+    });
+  });
+}
