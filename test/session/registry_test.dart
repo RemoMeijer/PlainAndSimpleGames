@@ -32,6 +32,7 @@ final List<GameEntry<Object?, Object?, Object?, Object?>> _erased = [
   GameEntry<KlondikeOptions, KlondikeDeal, KlondikeState, KlondikeMove>(
     const KlondikeRules(),
     _TestScreen.new,
+    title: (l10n) => 'Klondike',
   ),
 ];
 

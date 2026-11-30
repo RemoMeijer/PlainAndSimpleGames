@@ -111,6 +111,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No ads. No tracking. No network. Your progress stays on this device.'**
   String get shellPromise;
+
+  /// Small label under a game's name on the home screen, shown only in debug builds for games that are not finished.
+  ///
+  /// In en, this message translates to:
+  /// **'In development'**
+  String get shellInDevelopment;
 }
 
 class _AppLocalizationsDelegate

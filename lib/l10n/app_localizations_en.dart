@@ -18,4 +18,7 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get shellPromise =>
       'No ads. No tracking. No network. Your progress stays on this device.';
+
+  @override
+  String get shellInDevelopment => 'In development';
 }

@@ -14,5 +14,10 @@
   "shellPromise": "No ads. No tracking. No network. Your progress stays on this device.",
   "@shellPromise": {
     "description": "One-line promise shown at the bottom of the home screen."
+  },
+
+  "shellInDevelopment": "In development",
+  "@shellInDevelopment": {
+    "description": "Small label under a game's name on the home screen, shown only in debug builds for games that are not finished."
   }
 }

@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:plainsimplegames_core/engine/rules.dart';
 
+import 'l10n/app_localizations.dart';
 import 'session/session_controller.dart';
 import 'session/session_host.dart';
 
@@ -22,14 +23,21 @@ final debugGames = <GameEntry<Object?, Object?, Object?, Object?>>[];
 final class GameEntry<O, D, S, M> {
   // Not const: the analyzer of the pinned SDK wrongly reports that a constant whose type
   // arguments include an extension type throws, and every game's move type is one (§4).
-  GameEntry(this._rules, this._screen);
+  GameEntry(this._rules, this._screen, {required this._title});
 
   final Rules<O, D, S, M> _rules;
 
   final Widget Function(SessionController<O, D, S, M> controller) _screen;
 
-  /// The game's id ([Rules.id]), stable forever: the shell keys the game's title by it.
+  final String Function(AppLocalizations l10n) _title;
+
+  /// The game's id ([Rules.id]), stable forever: saves and stats are keyed by it.
   String get id => _rules.id;
+
+  /// The game's title in the app's language, read from the generated localizations (which
+  /// cannot look a title up by id). Its type has no type arguments, so it is safe through the
+  /// erased list type.
+  String title(AppLocalizations l10n) => _title(l10n);
 
   /// The game's screen on a new game, owned by the returned widget (see [SessionHost]).
   Widget open() => SessionHost<O, D, S, M>(rules: _rules, screen: _screen);
