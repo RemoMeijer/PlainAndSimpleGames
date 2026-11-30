@@ -19,11 +19,15 @@ final class Session<O, D, S, M> {
   /// The game made from [deal], which is `rules.deal(options, seed)` for a new game. The deal
   /// is passed in rather than made here because a save stores the deal itself, and a loaded
   /// game must use it even if the shuffle code has changed since (§4, §7).
+  ///
+  /// [started] is false for a new game. A loaded game passes the saved flag, because a game
+  /// that was restarted, or undone back to its start, is started but has no groups to replay.
   Session({
     required this.rules,
     required this.options,
     required this.seed,
     required this.deal,
+    this._started = false,
   }) : startState = rules.start(options, deal);
 
   final Rules<O, D, S, M> rules;
@@ -43,7 +47,7 @@ final class Session<O, D, S, M> {
   /// Groups taken back by [undo], the most recent last.
   final List<_Group<S, M>> _undone = [];
 
-  bool _started = false;
+  bool _started;
 
   /// The state after the last group, or [startState] when there is none.
   S get state => _played.isEmpty ? startState : _played.last.state;
