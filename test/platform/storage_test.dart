@@ -340,6 +340,44 @@ void main() {
     });
   });
 
+  test('a read waits for the write requested before it', () async {
+    // Leaving a game queues its save; opening it again at once must read that
+    // save, not the file as it was before.
+    await spied((s, spy) async {
+      final gate = spy.hold('write saves/k.json=1');
+      final write = s.writeJson('saves/k.json', 1);
+      await gate.entered.future;
+      final read = s.readJson('saves/k.json');
+      gate.release.complete();
+      expect(await read, 1);
+      await write;
+    });
+  });
+
+  test('a read waits for the delete requested before it', () async {
+    await spied((s, spy) async {
+      await s.writeJson('saves/k.json', 1);
+      final gate = spy.hold('delete saves/k.json');
+      final delete = s.delete('saves/k.json');
+      await gate.entered.future;
+      final read = s.readJson('saves/k.json');
+      gate.release.complete();
+      expect(await read, isNull);
+      await delete;
+    });
+  });
+
+  test('a read after a failed write still reads the file', () async {
+    await spied((s, spy) async {
+      await s.writeJson('a.json', 1);
+      spy.failOnce('write a.json=2');
+      final write = s.writeJson('a.json', 2);
+      final read = s.readJson('a.json');
+      await expectLater(write, throwsA(isA<FileSystemException>()));
+      expect(await read, 1);
+    });
+  });
+
   test('a write goes to a .tmp file, is flushed, then renamed', () async {
     await spied((s, spy) async {
       await s.writeJson('saves/k.json', 1);

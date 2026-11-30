@@ -13,6 +13,8 @@ import 'package:flutter/services.dart';
 ///   no operation for another file requested after it) is replaced by a newer
 ///   one for the same file. So rapid saves to one file merge, and the disk only
 ///   ever passes through states that the request order would have produced.
+/// - A read waits for every write and delete requested before it, so leaving a
+///   game and opening it again at once reads the save the leaving one queued.
 /// - A missing or broken file reads as `null`. The app never crashes on a bad
 ///   file; a broken file counts as no file.
 class AppStorage {
@@ -43,9 +45,15 @@ class AppStorage {
 
   /// Reads `name` (a path relative to [directory], e.g. `saves/klondike.json`)
   /// and decodes it as JSON. Returns `null` if the file is missing or broken.
+  ///
+  /// It first waits for the writes and deletes requested before it, failed ones
+  /// included. A write requested later may replace one still waiting (see
+  /// [writeJson]), so the read can see a newer state, never an older one.
   Future<Object?> readJson(String name) async {
+    final file = _file(name);
+    await _lastWrite;
     try {
-      return jsonDecode(await _file(name).readAsString());
+      return jsonDecode(await file.readAsString());
     } on FileSystemException {
       return null;
     } on FormatException {

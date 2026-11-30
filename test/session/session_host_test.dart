@@ -1,0 +1,126 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:plainsimplegames/platform/storage.dart';
+import 'package:plainsimplegames/session/session_controller.dart';
+import 'package:plainsimplegames/session/session_host.dart';
+import 'package:plainsimplegames_core/engine/save_codec.dart';
+import 'package:plainsimplegames_core/engine/session.dart';
+import 'package:plainsimplegames_core/games/klondike/deal.dart';
+import 'package:plainsimplegames_core/games/klondike/move.dart';
+import 'package:plainsimplegames_core/games/klondike/options.dart';
+import 'package:plainsimplegames_core/games/klondike/rules.dart';
+import 'package:plainsimplegames_core/games/klondike/state.dart';
+
+import 'real_io.dart';
+
+typedef _Klondike =
+    SessionController<
+      KlondikeOptions,
+      KlondikeDeal,
+      KlondikeState,
+      KlondikeMove
+    >;
+
+const _rules = KlondikeRules();
+const _draw = KlondikeMove.draw();
+
+void main() {
+  late Directory dir;
+
+  /// The controller the game screen was last built with; null until the save was read.
+  _Klondike? shown;
+
+  /// The app on a storage of its own for [dir], as `main` makes it at every start.
+  Widget app() => MaterialApp(
+    home: SessionHost(
+      rules: _rules,
+      storage: AppStorage(dir),
+      screen: (_Klondike controller) {
+        shown = controller;
+        return const SizedBox();
+      },
+    ),
+  );
+
+  File saveFile() => File('${dir.path}/saves/klondike.json');
+
+  /// The number of move groups in the save on disk, or null when there is none.
+  int? groupsOnDisk() => saveFile().existsSync()
+      ? ((jsonDecode(saveFile().readAsStringSync()) as Map)['groups'] as List)
+            .length
+      : null;
+
+  setUp(() {
+    dir = Directory.systemTemp.createTempSync('session_host_test');
+    shown = null;
+  });
+
+  tearDown(() => dir.deleteSync(recursive: true));
+
+  testWidgets('shows a plain page while the save is read, then the game', (
+    tester,
+  ) async {
+    await tester.pumpWidget(app());
+    expect(shown, isNull);
+    expect(find.byType(Scaffold), findsOneWidget);
+
+    await pumpUntil(tester, () => shown != null && groupsOnDisk() == 0);
+    expect(find.byType(Scaffold), findsNothing);
+    expect((shown!.started, shown!.canUndo), (false, false));
+  });
+
+  testWidgets(
+    'a played game resumes after the app is started again, and undo works',
+    (tester) async {
+      // A fixed deal: the save of a fresh game of deal 4711.
+      final options = _rules.defaultOptions;
+      final fresh = Session(
+        rules: _rules,
+        options: options,
+        seed: 4711,
+        deal: _rules.deal(options, 4711),
+      );
+      saveFile()
+        ..parent.createSync()
+        ..writeAsStringSync(
+          jsonEncode(SaveCodec(_rules).encode(fresh, elapsedMs: 0)),
+        );
+
+      await tester.pumpWidget(app());
+      await pumpUntil(tester, () => shown != null);
+      final first = shown!;
+      expect((first.seed, first.started), (4711, false));
+      first.play([_draw]);
+      final afterOne = first.state;
+      first.play([_draw, _draw]);
+      final afterTwo = first.state;
+      await pumpUntil(tester, () => groupsOnDisk() == 2);
+
+      // The app is closed and started again on the same folder.
+      await tester.pumpWidget(const SizedBox());
+      shown = null;
+      await tester.pumpWidget(app());
+      await pumpUntil(tester, () => shown != null);
+      final resumed = shown!;
+      expect(resumed, isNot(same(first)));
+      expect((resumed.seed, resumed.started), (4711, true));
+      expect(_rules.hash(resumed.state), _rules.hash(afterTwo));
+
+      expect(resumed.undo(), isTrue);
+      expect(_rules.hash(resumed.state), _rules.hash(afterOne));
+      await pumpUntil(tester, () => groupsOnDisk() == 1);
+    },
+  );
+
+  testWidgets('leaving before the save is read throws nothing', (tester) async {
+    await tester.pumpWidget(app());
+    await tester.pumpWidget(const SizedBox());
+    // The new game is still saved, after the controller was disposed unseen.
+    await pumpUntil(tester, () => groupsOnDisk() == 0);
+    expect(shown, isNull);
+    expect(tester.takeException(), isNull);
+  });
+}

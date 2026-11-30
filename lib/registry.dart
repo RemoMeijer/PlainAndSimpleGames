@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:plainsimplegames_core/engine/rules.dart';
 
 import 'l10n/app_localizations.dart';
+import 'platform/storage.dart';
 import 'session/session_controller.dart';
 import 'session/session_host.dart';
 
@@ -39,6 +40,8 @@ final class GameEntry<O, D, S, M> {
   /// erased list type.
   String title(AppLocalizations l10n) => _title(l10n);
 
-  /// The game's screen on a new game, owned by the returned widget (see [SessionHost]).
-  Widget open() => SessionHost<O, D, S, M>(rules: _rules, screen: _screen);
+  /// The game's screen, on the game saved in [storage] or a new one, owned by the returned
+  /// widget (see [SessionHost]).
+  Widget open(AppStorage storage) =>
+      SessionHost<O, D, S, M>(rules: _rules, storage: storage, screen: _screen);
 }

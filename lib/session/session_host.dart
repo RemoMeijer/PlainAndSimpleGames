@@ -1,17 +1,29 @@
-import 'package:flutter/widgets.dart';
+import 'dart:async';
+
+import 'package:material_ui/material_ui.dart';
 import 'package:plainsimplegames_core/engine/rules.dart';
 
+import '../platform/storage.dart';
 import 'session_controller.dart';
 
 /// Shows a game's screen on a [SessionController] of its own, which lives exactly as long as
-/// this widget stays in the tree.
+/// this widget stays in the tree: the game saved in [storage] if there is one to resume, or a
+/// new one (see [SessionController.load]).
 ///
 /// The controller is made and disposed here rather than by the screen, so every game screen
 /// only listens to it and none can forget to dispose it.
 class SessionHost<O, D, S, M> extends StatefulWidget {
-  const SessionHost({super.key, required this.rules, required this.screen});
+  const SessionHost({
+    super.key,
+    required this.rules,
+    required this.storage,
+    required this.screen,
+  });
 
   final Rules<O, D, S, M> rules;
+
+  /// Where the game is saved. Read once, when the host is first built.
+  final AppStorage storage;
 
   final Widget Function(SessionController<O, D, S, M> controller) screen;
 
@@ -21,20 +33,39 @@ class SessionHost<O, D, S, M> extends StatefulWidget {
 }
 
 class _SessionHostState<O, D, S, M> extends State<SessionHost<O, D, S, M>> {
-  late final SessionController<O, D, S, M> _controller;
+  /// Null while the save is being read.
+  SessionController<O, D, S, M>? _controller;
 
   @override
   void initState() {
     super.initState();
-    _controller = SessionController(widget.rules);
+    unawaited(_load());
+  }
+
+  Future<void> _load() async {
+    final controller = await SessionController.load(
+      widget.rules,
+      widget.storage,
+    );
+    if (!mounted) {
+      // The player left before the save was read: no screen will ever show this controller.
+      controller.dispose();
+      return;
+    }
+    setState(() => _controller = controller);
   }
 
   @override
   void dispose() {
-    _controller.dispose();
+    _controller?.dispose();
     super.dispose();
   }
 
   @override
-  Widget build(BuildContext context) => widget.screen(_controller);
+  Widget build(BuildContext context) {
+    final controller = _controller;
+    // An empty page in the theme's colours: reading a save of a few KB takes milliseconds, less
+    // than the page transition, so anything more would only flash.
+    return controller == null ? const Scaffold() : widget.screen(controller);
+  }
 }

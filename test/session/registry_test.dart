@@ -1,5 +1,8 @@
+import 'dart:io';
+
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:plainsimplegames/platform/storage.dart';
 import 'package:plainsimplegames/registry.dart';
 import 'package:plainsimplegames/session/session_controller.dart';
 import 'package:plainsimplegames_core/engine/rules.dart';
@@ -8,6 +11,8 @@ import 'package:plainsimplegames_core/games/klondike/move.dart';
 import 'package:plainsimplegames_core/games/klondike/options.dart';
 import 'package:plainsimplegames_core/games/klondike/rules.dart';
 import 'package:plainsimplegames_core/games/klondike/state.dart';
+
+import 'real_io.dart';
 
 typedef _Klondike =
     SessionController<
@@ -36,6 +41,10 @@ final List<GameEntry<Object?, Object?, Object?, Object?>> _erased = [
   ),
 ];
 
+/// The least a screen needs around it; the loading page (a Scaffold) needs a text direction.
+Widget _ltr(Widget child) =>
+    Directionality(textDirection: TextDirection.ltr, child: child);
+
 _Klondike _shownController(WidgetTester tester) =>
     tester.widget<_TestScreen>(find.byType(_TestScreen)).controller;
 
@@ -51,14 +60,35 @@ void main() {
   );
 
   group('GameEntry, read through the erased list type', () {
+    late AppStorage storage;
+
+    setUp(() {
+      storage = AppStorage(
+        Directory.systemTemp.createTempSync('registry_test'),
+      );
+    });
+
+    tearDown(() => storage.directory.deleteSync(recursive: true));
+
+    File saveFile() => File('${storage.directory.path}/saves/klondike.json');
+
+    /// Pumps until the opened screens show and the save of their new game is on disk.
+    Future<void> loaded(WidgetTester tester) => pumpUntil(
+      tester,
+      () =>
+          find.byType(_TestScreen).evaluate().isNotEmpty &&
+          saveFile().existsSync(),
+    );
+
     test('gives the id of its rules', () {
       expect(_erased.single.id, 'klondike');
     });
 
-    testWidgets('opens its screen on a fresh game of its rules', (
+    testWidgets('opens its screen on a game of its rules from the storage', (
       tester,
     ) async {
-      await tester.pumpWidget(_erased.single.open());
+      await tester.pumpWidget(_ltr(_erased.single.open(storage)));
+      await loaded(tester);
       final controller = _shownController(tester);
       expect(controller.rules, isA<KlondikeRules>());
       expect(controller.state.piles.expand((pile) => pile), hasLength(52));
@@ -72,11 +102,12 @@ void main() {
       'keeps the controller across rebuilds and disposes it with the screen',
       (tester) async {
         final entry = _erased.single;
-        await tester.pumpWidget(entry.open());
+        await tester.pumpWidget(_ltr(entry.open(storage)));
+        await loaded(tester);
         final controller = _shownController(tester);
         controller.play([const KlondikeMove.draw()]);
 
-        await tester.pumpWidget(entry.open());
+        await tester.pumpWidget(_ltr(entry.open(storage)));
         expect(_shownController(tester), same(controller));
         expect(ChangeNotifier.debugAssertNotDisposed(controller), isTrue);
 
@@ -85,12 +116,32 @@ void main() {
           () => ChangeNotifier.debugAssertNotDisposed(controller),
           throwsFlutterError,
         );
+        // Lets the save of the move land before the folder is deleted.
+        await pumpUntil(
+          tester,
+          () => saveFile().readAsStringSync().contains('[['),
+        );
       },
     );
 
     testWidgets('gives every opened screen a game of its own', (tester) async {
       final entry = _erased.single;
-      await tester.pumpWidget(Column(children: [entry.open(), entry.open()]));
+      await tester.pumpWidget(
+        _ltr(
+          Column(
+            children: [
+              Expanded(child: entry.open(storage)),
+              Expanded(child: entry.open(storage)),
+            ],
+          ),
+        ),
+      );
+      await pumpUntil(
+        tester,
+        () =>
+            find.byType(_TestScreen).evaluate().length == 2 &&
+            saveFile().existsSync(),
+      );
       final shown = tester
           .widgetList<_TestScreen>(find.byType(_TestScreen))
           .map((screen) => screen.controller)

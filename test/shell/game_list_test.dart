@@ -1,6 +1,9 @@
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:plainsimplegames/l10n/app_localizations.dart';
+import 'package:plainsimplegames/platform/storage.dart';
 import 'package:plainsimplegames/registry.dart';
 import 'package:plainsimplegames/session/session_controller.dart';
 import 'package:plainsimplegames/shell/home_screen.dart';
@@ -9,6 +12,8 @@ import 'package:plainsimplegames_core/games/klondike/move.dart';
 import 'package:plainsimplegames_core/games/klondike/options.dart';
 import 'package:plainsimplegames_core/games/klondike/rules.dart';
 import 'package:plainsimplegames_core/games/klondike/state.dart';
+
+import '../session/real_io.dart';
 
 typedef _Controller =
     SessionController<
@@ -29,6 +34,8 @@ List<GameEntry<Object?, Object?, Object?, Object?>> _entries(String title) => [
   ),
 ];
 
+late AppStorage _storage;
+
 Future<void> _pump(
   WidgetTester tester, {
   List<GameEntry<Object?, Object?, Object?, Object?>> games = const [],
@@ -40,11 +47,19 @@ Future<void> _pump(
       ...GlobalMaterialLocalizations.delegates,
     ],
     supportedLocales: AppLocalizations.supportedLocales,
-    home: HomeScreen(games: games, debugGames: debugGames),
+    home: HomeScreen(storage: _storage, games: games, debugGames: debugGames),
   ),
 );
 
 void main() {
+  setUp(() {
+    _storage = AppStorage(
+      Directory.systemTemp.createTempSync('game_list_test'),
+    );
+  });
+
+  tearDown(() => _storage.directory.deleteSync(recursive: true));
+
   testWidgets('an empty registry shows the no-games text', (tester) async {
     await _pump(tester);
     expect(find.text('The first game is on its way.'), findsOneWidget);
@@ -64,7 +79,13 @@ void main() {
     await _pump(tester, games: _entries('Fake Klondike'));
     await tester.tap(find.text('Fake Klondike'));
     await tester.pumpAndSettle();
-    expect(find.text('Fake game screen'), findsOneWidget);
+    // The game opens once its save is read, and its new deal is saved.
+    await pumpUntil(
+      tester,
+      () =>
+          find.text('Fake game screen').evaluate().isNotEmpty &&
+          File('${_storage.directory.path}/saves/klondike.json').existsSync(),
+    );
     expect(find.byType(HomeScreen), findsNothing);
 
     await tester.binding.handlePopRoute();

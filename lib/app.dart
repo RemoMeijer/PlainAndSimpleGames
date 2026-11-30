@@ -29,7 +29,7 @@ class PlainSimpleGamesApp extends StatelessWidget {
         colorSchemeSeed: const Color(0xFF2E7D32),
         brightness: Brightness.dark,
       ),
-      home: const HomeScreen(),
+      home: HomeScreen(storage: storage),
     );
   }
 }
