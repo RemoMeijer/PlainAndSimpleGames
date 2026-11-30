@@ -1,6 +1,12 @@
 import 'package:flutter/widgets.dart';
 import 'package:plainsimplegames_core/engine/rules.dart';
+import 'package:plainsimplegames_core/games/klondike/deal.dart';
+import 'package:plainsimplegames_core/games/klondike/move.dart';
+import 'package:plainsimplegames_core/games/klondike/options.dart';
+import 'package:plainsimplegames_core/games/klondike/rules.dart';
+import 'package:plainsimplegames_core/games/klondike/state.dart';
 
+import 'games/klondike/screen.dart';
 import 'l10n/app_localizations.dart';
 import 'platform/storage.dart';
 import 'session/session_controller.dart';
@@ -12,7 +18,13 @@ final games = <GameEntry<Object?, Object?, Object?, Object?>>[];
 
 /// Games still being built, shown only in debug builds. A game's line moves to [games] when the
 /// game is done.
-final debugGames = <GameEntry<Object?, Object?, Object?, Object?>>[];
+final debugGames = <GameEntry<Object?, Object?, Object?, Object?>>[
+  GameEntry<KlondikeOptions, KlondikeDeal, KlondikeState, KlondikeMove>(
+    const KlondikeRules(),
+    KlondikeScreen.new,
+    title: (l10n) => l10n.klondikeTitle,
+  ),
+];
 
 /// One game of the registry: its rules and its screen.
 ///

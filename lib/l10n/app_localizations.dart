@@ -117,6 +117,96 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'In development'**
   String get shellInDevelopment;
+
+  /// The name of the game Klondike, as players know it: shown on the home screen and in the game's title bar.
+  ///
+  /// In en, this message translates to:
+  /// **'Solitaire'**
+  String get klondikeTitle;
+
+  /// Toolbar button, the confirmation's button and the win message's button: deals a new game.
+  ///
+  /// In en, this message translates to:
+  /// **'New game'**
+  String get klondikeNewGame;
+
+  /// Toolbar button: takes back the last move, together with the moves to the foundations it set off.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo'**
+  String get klondikeUndo;
+
+  /// Toolbar button: plays the last undone move again.
+  ///
+  /// In en, this message translates to:
+  /// **'Redo'**
+  String get klondikeRedo;
+
+  /// Toolbar button: goes back to the start of the same deal.
+  ///
+  /// In en, this message translates to:
+  /// **'Restart'**
+  String get klondikeRestart;
+
+  /// Status line: how many moves were played in this game, the automatic ones included.
+  ///
+  /// In en, this message translates to:
+  /// **'Moves: {count}'**
+  String klondikeMoves(int count);
+
+  /// Title of the question asked before a started, unfinished game is left for a new one.
+  ///
+  /// In en, this message translates to:
+  /// **'Start a new game?'**
+  String get klondikeAbandonTitle;
+
+  /// Text of the question asked before a started, unfinished game is left for a new one.
+  ///
+  /// In en, this message translates to:
+  /// **'This game isn\'t finished. It will count as lost.'**
+  String get klondikeAbandonMessage;
+
+  /// Shown when every card is on the foundations.
+  ///
+  /// In en, this message translates to:
+  /// **'You won!'**
+  String get klondikeWon;
+
+  /// Screen-reader label of the stock, the face-down pile that is tapped to turn up cards.
+  ///
+  /// In en, this message translates to:
+  /// **'stock'**
+  String get klondikeStock;
+
+  /// Screen-reader label of a card lying face down.
+  ///
+  /// In en, this message translates to:
+  /// **'face-down card'**
+  String get klondikeFaceDown;
+
+  /// Screen-reader label of a face-up card, e.g. 'seven of hearts'. The placeholders are a klondikeRankName and a klondikeSuitName.
+  ///
+  /// In en, this message translates to:
+  /// **'{rank} of {suit}'**
+  String klondikeCardName(String rank, String suit);
+
+  /// A card's rank as a word, for klondikeCardName. Translate each word; keep the keywords before the braces.
+  ///
+  /// In en, this message translates to:
+  /// **'{rank, select, ace{ace} two{two} three{three} four{four} five{five} six{six} seven{seven} eight{eight} nine{nine} ten{ten} jack{jack} queen{queen} king{king} other{}}'**
+  String klondikeRankName(String rank);
+
+  /// A card's suit as a word, for klondikeCardName. Translate each word; keep the keywords before the braces.
+  ///
+  /// In en, this message translates to:
+  /// **'{suit, select, clubs{clubs} diamonds{diamonds} hearts{hearts} spades{spades} other{}}'**
+  String klondikeSuitName(String suit);
+
+  /// The rank in a card's corner, at most two characters (German, for example, uses B, D and K for the court cards). Keep the keywords before the braces.
+  ///
+  /// In en, this message translates to:
+  /// **'{rank, select, ace{A} two{2} three{3} four{4} five{5} six{6} seven{7} eight{8} nine{9} ten{10} jack{J} queen{Q} king{K} other{}}'**
+  String klondikeRankLetter(String rank);
 }
 
 class _AppLocalizationsDelegate

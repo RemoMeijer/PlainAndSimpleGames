@@ -1,0 +1,251 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter/semantics.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:plainsimplegames/games/klondike/board.dart';
+import 'package:plainsimplegames/games/klondike/layout.dart';
+import 'package:plainsimplegames/games/klondike/screen.dart';
+import 'package:plainsimplegames/l10n/app_localizations.dart';
+import 'package:plainsimplegames/session/session_controller.dart';
+import 'package:plainsimplegames_core/engine/rules.dart';
+import 'package:plainsimplegames_core/games/klondike/deal.dart';
+import 'package:plainsimplegames_core/games/klondike/move.dart';
+import 'package:plainsimplegames_core/games/klondike/options.dart';
+import 'package:plainsimplegames_core/games/klondike/rules.dart';
+import 'package:plainsimplegames_core/games/klondike/state.dart';
+
+/// Shared by the Klondike screen tests: a screen on a known deal, card names, and where
+/// `layout()` puts things on screen.
+
+const rules = KlondikeRules();
+
+/// The card named like `7h` or `Ks`: rank `A23456789TJQK`, then suit `cdhs`.
+int card(String name) =>
+    'cdhs'.indexOf(name[1]) * 13 + 'A23456789TJQK'.indexOf(name[0]);
+
+/// `move(from, to, count)` of docs/games/klondike.md §5.
+KlondikeMove move(int from, int to, [int count = 1]) =>
+    KlondikeMove.move(from: from, to: to, count: count);
+
+/// The state after playing [moves] from [state], built without the screen.
+KlondikeState played(KlondikeState state, List<KlondikeMove> moves) =>
+    moves.fold(state, rules.apply);
+
+/// The start of deal [seed] with [draw].
+KlondikeState dealt(int seed, [DrawCount draw = DrawCount.one]) {
+  final options = KlondikeOptions(draw: draw);
+  return rules.start(options, rules.deal(options, seed));
+}
+
+/// Klondike with other options, or starting every game from [startState]: a board a real
+/// deal would take many moves to reach, played through the real controller and moves.
+///
+/// Not const: the analyzer of the pinned SDK wrongly reports that a constant whose type
+/// arguments include an extension type throws (see `GameEntry`).
+final class TestRules
+    implements
+        Rules<KlondikeOptions, KlondikeDeal, KlondikeState, KlondikeMove> {
+  TestRules({this.draw = DrawCount.one, this.startState});
+
+  final DrawCount draw;
+  final KlondikeState? startState;
+
+  @override
+  KlondikeOptions get defaultOptions => KlondikeOptions(draw: draw);
+
+  @override
+  KlondikeState start(KlondikeOptions o, KlondikeDeal deal) =>
+      startState ?? rules.start(o, deal);
+
+  @override
+  String get id => rules.id;
+  @override
+  int get rulesVersion => rules.rulesVersion;
+  @override
+  Object? encodeOptions(KlondikeOptions o) => rules.encodeOptions(o);
+  @override
+  KlondikeOptions decodeOptions(Object? json) => rules.decodeOptions(json);
+  @override
+  String statsKey(KlondikeOptions o) => rules.statsKey(o);
+  @override
+  KlondikeDeal deal(KlondikeOptions o, int seed) => rules.deal(o, seed);
+  @override
+  Object? encodeDeal(KlondikeDeal d) => rules.encodeDeal(d);
+  @override
+  KlondikeDeal decodeDeal(Object? json) => rules.decodeDeal(json);
+  @override
+  int encodeMove(KlondikeMove m) => rules.encodeMove(m);
+  @override
+  KlondikeMove? decodeMove(int code) => rules.decodeMove(code);
+  @override
+  bool isLegal(KlondikeState s, KlondikeMove m) => rules.isLegal(s, m);
+  @override
+  KlondikeState apply(KlondikeState s, KlondikeMove m) => rules.apply(s, m);
+  @override
+  Outcome outcome(KlondikeState s) => rules.outcome(s);
+  @override
+  int hash(KlondikeState s) => rules.hash(s);
+}
+
+/// One card short of a win: every foundation holds ace to jack, and the queens and kings lie
+/// in four columns. Tapping Q♦ sends it up, and the safe auto-moves then take the other seven,
+/// so one tap plays a cascade of eight steps that ends the game.
+final KlondikeState nearWon = KlondikeState(
+  piles: [
+    const [],
+    const [],
+    for (var suit = 0; suit < 4; suit++)
+      List.unmodifiable([
+        for (var rank = 0; rank < 11; rank++) suit * 13 + rank,
+      ]),
+    List.unmodifiable([card('Kc'), card('Qd')]),
+    List.unmodifiable([card('Kd'), card('Qc')]),
+    List.unmodifiable([card('Kh'), card('Qs')]),
+    List.unmodifiable([card('Ks'), card('Qh')]),
+    const [],
+    const [],
+    const [],
+  ],
+  down: List.filled(columnCount, 0),
+  draw: DrawCount.one,
+  recycles: 0,
+  fan: 0,
+  moves: 0,
+);
+
+/// Shows a Klondike screen on a phone-sized view (360 × 780) and returns its controller, whose
+/// games are dealt from [seeds] in order.
+Future<KlondikeController> pumpScreen(
+  WidgetTester tester, {
+  List<int> seeds = const [6, 7],
+  Rules<KlondikeOptions, KlondikeDeal, KlondikeState, KlondikeMove>? rules,
+  bool reduceMotion = false,
+}) async {
+  tester.view
+    ..physicalSize = const Size(1080, 2340)
+    ..devicePixelRatio = 3;
+  addTearDown(tester.view.reset);
+  final next = seeds.iterator;
+  final controller = SessionController(
+    rules ?? TestRules(),
+    newSeed: () => (next..moveNext()).current,
+  );
+  addTearDown(controller.dispose);
+  await tester.pumpWidget(
+    MaterialApp(
+      localizationsDelegates: const [
+        AppLocalizations.delegate,
+        ...GlobalMaterialLocalizations.delegates,
+      ],
+      supportedLocales: AppLocalizations.supportedLocales,
+      builder: (context, child) => MediaQuery(
+        data: MediaQuery.of(context).copyWith(disableAnimations: reduceMotion),
+        child: child!,
+      ),
+      home: KlondikeScreen(controller),
+    ),
+  );
+  return controller;
+}
+
+/// Where [card] is drawn now.
+Rect shownRect(WidgetTester tester, int card) =>
+    tester.getRect(find.byKey(ValueKey(card)));
+
+/// Where `layout()` puts the cards and slots of [state] on the board as shown, in screen
+/// coordinates. [layout] gets the board's size less [left] and [right], the side insets the
+/// board keeps free.
+({Map<int, Rect> cards, List<Rect> slots}) boardLayout(
+  WidgetTester tester,
+  KlondikeState state, {
+  double left = 0,
+  double right = 0,
+}) {
+  final board = tester.getRect(find.byType(KlondikeBoard));
+  final l = layout(state, Size(board.width - left - right, board.height));
+  final origin = board.topLeft + Offset(left, 0);
+  return (
+    cards: {
+      for (final MapEntry(:key, :value) in l.cards.entries)
+        key: value.rect.shift(origin),
+    },
+    slots: [for (final slot in l.slots) slot.shift(origin)],
+  );
+}
+
+/// Where `layout()` puts [card] for [state], in screen coordinates.
+Rect layoutRect(WidgetTester tester, KlondikeState state, int card) =>
+    boardLayout(tester, state).cards[card]!;
+
+/// Taps [card] in its strip that no other card covers.
+Future<void> tapCard(WidgetTester tester, int card) {
+  final rect = shownRect(tester, card);
+  return tester.tapAt(rect.topCenter + Offset(0, rect.height * 0.05));
+}
+
+/// Taps the middle of [pile]'s slot: the stock's top card, or the empty stock.
+Future<void> tapSlot(WidgetTester tester, KlondikeState state, int pile) =>
+    tester.tapAt(boardLayout(tester, state).slots[pile].center);
+
+/// Whether [card] has a tap handler.
+bool hasTapHandler(WidgetTester tester, int card) =>
+    tester
+        .widget<GestureDetector>(
+          find.descendant(
+            of: find.byKey(ValueKey(card)),
+            matching: find.byType(GestureDetector),
+          ),
+        )
+        .onTap !=
+    null;
+
+/// Whether [tooltip]'s toolbar button can be pressed.
+bool isEnabled(WidgetTester tester, String tooltip) =>
+    tester
+        .widget<IconButton>(
+          find.ancestor(
+            of: find.byTooltip(tooltip),
+            matching: find.byType(IconButton),
+          ),
+        )
+        .onPressed !=
+    null;
+
+/// The semantics node of [card].
+SemanticsNode semanticsOf(WidgetTester tester, int card) => tester.getSemantics(
+  find.descendant(
+    of: find.byKey(ValueKey(card)),
+    matching: find.byType(GestureDetector),
+  ),
+);
+
+/// Expects every card of [state] to be drawn exactly where `layout()` puts it.
+void expectAllInPlace(WidgetTester tester, KlondikeState state) {
+  final places = boardLayout(tester, state).cards;
+  for (final MapEntry(key: card, value: rect) in places.entries) {
+    expect(
+      shownRect(tester, card),
+      rectMoreOrLessEquals(rect, epsilon: 1e-6),
+      reason: 'card $card',
+    );
+  }
+}
+
+/// A hand-built state: [piles] by pile number, cards by name separated by spaces, bottom →
+/// top; [down] by pile number. Missing piles are empty, missing down counts 0.
+KlondikeState board({
+  Map<int, String> piles = const {},
+  Map<int, int> down = const {},
+}) => KlondikeState(
+  piles: [
+    for (var p = 0; p < pileCount; p++)
+      List.unmodifiable([
+        for (final name in (piles[p] ?? '').split(' '))
+          if (name.isNotEmpty) card(name),
+      ]),
+  ],
+  down: [for (var p = firstColumnPile; p < pileCount; p++) down[p] ?? 0],
+  draw: DrawCount.one,
+  recycles: 0,
+  fan: 0,
+  moves: 0,
+);

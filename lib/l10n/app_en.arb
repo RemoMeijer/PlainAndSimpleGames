@@ -19,5 +19,108 @@
   "shellInDevelopment": "In development",
   "@shellInDevelopment": {
     "description": "Small label under a game's name on the home screen, shown only in debug builds for games that are not finished."
+  },
+
+  "klondikeTitle": "Solitaire",
+  "@klondikeTitle": {
+    "description": "The name of the game Klondike, as players know it: shown on the home screen and in the game's title bar."
+  },
+
+  "klondikeNewGame": "New game",
+  "@klondikeNewGame": {
+    "description": "Toolbar button, the confirmation's button and the win message's button: deals a new game."
+  },
+
+  "klondikeUndo": "Undo",
+  "@klondikeUndo": {
+    "description": "Toolbar button: takes back the last move, together with the moves to the foundations it set off."
+  },
+
+  "klondikeRedo": "Redo",
+  "@klondikeRedo": {
+    "description": "Toolbar button: plays the last undone move again."
+  },
+
+  "klondikeRestart": "Restart",
+  "@klondikeRestart": {
+    "description": "Toolbar button: goes back to the start of the same deal."
+  },
+
+  "klondikeMoves": "Moves: {count}",
+  "@klondikeMoves": {
+    "description": "Status line: how many moves were played in this game, the automatic ones included.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+
+  "klondikeAbandonTitle": "Start a new game?",
+  "@klondikeAbandonTitle": {
+    "description": "Title of the question asked before a started, unfinished game is left for a new one."
+  },
+
+  "klondikeAbandonMessage": "This game isn't finished. It will count as lost.",
+  "@klondikeAbandonMessage": {
+    "description": "Text of the question asked before a started, unfinished game is left for a new one."
+  },
+
+  "klondikeWon": "You won!",
+  "@klondikeWon": {
+    "description": "Shown when every card is on the foundations."
+  },
+
+  "klondikeStock": "stock",
+  "@klondikeStock": {
+    "description": "Screen-reader label of the stock, the face-down pile that is tapped to turn up cards."
+  },
+
+  "klondikeFaceDown": "face-down card",
+  "@klondikeFaceDown": {
+    "description": "Screen-reader label of a card lying face down."
+  },
+
+  "klondikeCardName": "{rank} of {suit}",
+  "@klondikeCardName": {
+    "description": "Screen-reader label of a face-up card, e.g. 'seven of hearts'. The placeholders are a klondikeRankName and a klondikeSuitName.",
+    "placeholders": {
+      "rank": {
+        "type": "String"
+      },
+      "suit": {
+        "type": "String"
+      }
+    }
+  },
+
+  "klondikeRankName": "{rank, select, ace{ace} two{two} three{three} four{four} five{five} six{six} seven{seven} eight{eight} nine{nine} ten{ten} jack{jack} queen{queen} king{king} other{}}",
+  "@klondikeRankName": {
+    "description": "A card's rank as a word, for klondikeCardName. Translate each word; keep the keywords before the braces.",
+    "placeholders": {
+      "rank": {
+        "type": "String"
+      }
+    }
+  },
+
+  "klondikeSuitName": "{suit, select, clubs{clubs} diamonds{diamonds} hearts{hearts} spades{spades} other{}}",
+  "@klondikeSuitName": {
+    "description": "A card's suit as a word, for klondikeCardName. Translate each word; keep the keywords before the braces.",
+    "placeholders": {
+      "suit": {
+        "type": "String"
+      }
+    }
+  },
+
+  "klondikeRankLetter": "{rank, select, ace{A} two{2} three{3} four{4} five{5} six{6} seven{7} eight{8} nine{9} ten{10} jack{J} queen{Q} king{K} other{}}",
+  "@klondikeRankLetter": {
+    "description": "The rank in a card's corner, at most two characters (German, for example, uses B, D and K for the court cards). Keep the keywords before the braces.",
+    "placeholders": {
+      "rank": {
+        "type": "String"
+      }
+    }
   }
 }
