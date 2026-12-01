@@ -54,8 +54,8 @@ Klondike are not repeated here, but everything a replay or a save depends on is.
   - `fan`: how many cards of the last draw are still on the waste, 0–3. Display only: the
     draw-3 waste shows that many cards fanned (at least the top one) **[C10]**.
   - `moves`: every move played, auto-moves included; each `move`, `draw` and `recycle` counts 1
-    **[C11]**. Shown in the status line. Because it lives in the state, Undo and Restart roll it
-    back **[C13]**.
+    **[C11]**. Shown in the status line. Because it lives in the state, Undo rolls it back
+    **[C13]**.
 - **Size:** a few hundred bytes in memory.
 - **Reuse:** a move touches at most two piles (plus the counters); `apply` keeps the other lists
   as they are.
@@ -170,7 +170,7 @@ the soft "can't" sound.
 
 All auto-moves are saved as real moves (ARCHITECTURE.md §7). They are computed by pure functions in
 `core/lib/games/klondike/` (`autoMoves`, `autoComplete`, `bestTarget`); the app appends them to
-the player's move and passes the whole group to `Session.play`. Never on undo, redo, restart or
+the player's move and passes the whole group to `Session.play`. Never on undo or
 load, and never before the first move (ARCHITECTURE.md §6).
 
 ## 9. Lifecycle
@@ -189,8 +189,10 @@ load, and never before the first move (ARCHITECTURE.md §6).
   fit the screen.
 - Draw-3 waste: shows `max(1, fan)` cards fanned while the waste isn't empty (Windows style)
   **[C10]**; draw-1 shows the top card.
-- Toolbar: New, Undo, Redo, Restart, Options **[C12]**. Menu: Copy game code, Stats, Settings.
-  Status: time and moves (the state's `moves`).
+- Buttons, sitting on the table (`docs/look.md` §8): Home (top left), a settings button (top
+  right), Undo (bottom left), Deal again = new game (bottom right). No Redo, no Restart
+  **[C12]**. Settings opens a menu of toggles: Draw 1 / 3, Auto-move off / safe only / always,
+  Sound on / off. Status: the move count under the title.
 - Win: our own short celebration (ARCHITECTURE.md §9).
 - Screen readers: every card widget has a label ("seven of hearts", "face-down card") and a tap
   action.
@@ -230,5 +232,5 @@ Decided ones were approved by the product owner on 2026-11-29.
 | C9 | Cards back from a foundation onto a column? | **Decided:** yes, the top card, by tap and drag |
 | C10 | Draw-3 waste fan | **Decided:** Windows style, what is left of the last draw |
 | C11 | What "moves" counts | **Decided:** every move, auto-moves included |
-| C12 | Redo button | **Decided:** yes, next to Undo |
-| C13 | Does Undo (and Restart) roll back the move count? | **Decided:** yes (it lives in the state) |
+| C12 | Redo and Restart buttons | **Decided (2026-12-01):** neither; Undo and Deal again only |
+| C13 | Does Undo roll back the move count? | **Decided:** yes (it lives in the state) |

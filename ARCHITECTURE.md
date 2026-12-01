@@ -20,7 +20,7 @@ then one game per release.
 | R2 | No monetisation or tracking | No ads, analytics, crash reporting, accounts, purchases, notifications. |
 | R3 | No network | No networking code anywhere. The Android release build has no `INTERNET` permission. **[checked]** |
 | R4 | Plain games | Classic rules. No XP, unlocks, daily rewards or streak nagging. Undo, restart, stats and optional hints are fine. |
-| R5 | Small | Graphics are drawn in code by default. Images only where they clearly beat code (e.g. illustrated court cards), as small PNG/WebP files in `assets/images/`, approved in an issue; about 300 KB for all images together. No bundled fonts. Every package needs a reason. **[checked]** |
+| R5 | Small | Graphics are drawn in code by default. Images only where they clearly beat code (e.g. illustrated court cards), as small PNG/WebP files in `assets/images/`, approved in an issue; about 300 KB for all images together. The look sheet's screenshots in `docs/look/` are documentation, never shipped. No bundled fonts. Every package needs a reason. **[checked]** |
 | R6 | Light on CPU and battery | No game loop. Draw only when something changed. |
 | R7 | Deterministic | Same deal + same moves = same game, on every device and every version. **[checked]** by each game's replay test and golden saves. |
 
@@ -50,6 +50,8 @@ tablet-first layouts.
 ├── android/ ios/            native shells: storage (and later sound) channels only
 ├── assets/                  sounds/ (short WAV effects), images/ (approved PNG/WebP only)
 ├── docs/games/<id>.md       one design sheet per game: the choices it makes within these rules
+├── docs/look.md             the look sheet: colours, shapes, type, motion and sound of every screen
+├── docs/look/               screenshots for the look sheet (WebP, never shipped in the app)
 ├── tool/                    check.sh (every check), package allowlists
 └── flutter-version          the exact Flutter version
 ```
@@ -217,6 +219,8 @@ Total well under 50 KB; nothing grows over time.
   screen then animates the step states that `play` returned one after another, e.g. auto-complete
   sends the cards to the foundations one by one. The animation runs only while it plays; nothing
   ticks when the board is idle.
+- **Look.** [docs/look.md](docs/look.md) is the spec for how every screen looks, moves and
+  sounds; its tokens and shared painters live in `lib/retro/`.
 - **Accessibility.** Every interactive element has a `Semantics` label from the ARB files.
   UI text follows the system text scale; card indices do not.
 - **Grid games** draw the whole board with one `CustomPainter`, map taps to cells by arithmetic,
@@ -238,8 +242,10 @@ Total well under 50 KB; nothing grows over time.
 - **Painting.** Lay out text once per size and colour and cache it; reuse `Paint` and `Path`
   objects; `shouldRepaint` compares the state by identity *and* the theme colours.
 - **CPU.** No `Ticker` or timer while idle; the clock display is the only periodic widget and
-  ticks once per second only while the clock runs. Animations ≤ ~200 ms, only after a move, and
-  off when the system asks for reduced motion. Heavy work (solvers) runs in `Isolate.run`,
+  ticks once per second only while the clock runs. Everyday animations (a move, a flip, a
+  press) take ≤ ~200 ms each. The big moments are the exception: the deal (about 1 s) and the
+  win (several seconds, skippable), as `docs/look.md` specifies. Animations run only after a
+  player action, never while idle, and are off when the system asks for reduced motion. Heavy work (solvers) runs in `Isolate.run`,
   seeded.
 - **Size.** Drawn in code first; approved PNG/WebP images only in `assets/images/` (no SVG: it
   needs a package); no bundled fonts; a few short WAV effects. Each game should add about 150 KB

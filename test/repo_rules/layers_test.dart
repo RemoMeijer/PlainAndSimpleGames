@@ -72,34 +72,33 @@ void main() {
     expect(problems, isEmpty);
   });
 
-  test(
-    'images only in assets/images/ (PNG/WebP) or the launcher icon; no fonts',
-    () {
-      const media = {
-        '.png',
-        '.jpg',
-        '.jpeg',
-        '.gif',
-        '.webp',
-        '.svg',
-        '.bmp',
-        '.ico',
-      };
-      const fonts = {'.ttf', '.otf', '.woff', '.woff2'};
-      final problems = [
-        for (final path in repoFiles(['.'], {...media, ...fonts}))
-          if (!path.startsWith('android/app/src/main/res/mipmap-') &&
-              !path.startsWith('ios/Runner/Assets.xcassets/') &&
-              !RegExp(r'^assets/images/.+\.(png|webp)$').hasMatch(path))
-            path,
-      ];
-      expect(
-        problems,
-        isEmpty,
-        reason: 'only approved images, in assets/images/ (ARCHITECTURE.md R5)',
-      );
-    },
-  );
+  test('images only in assets/images/ (PNG/WebP), the look sheet\'s docs/look/ '
+      '(WebP) or the launcher icon; no fonts', () {
+    const media = {
+      '.png',
+      '.jpg',
+      '.jpeg',
+      '.gif',
+      '.webp',
+      '.svg',
+      '.bmp',
+      '.ico',
+    };
+    const fonts = {'.ttf', '.otf', '.woff', '.woff2'};
+    final problems = [
+      for (final path in repoFiles(['.'], {...media, ...fonts}))
+        if (!path.startsWith('android/app/src/main/res/mipmap-') &&
+            !path.startsWith('ios/Runner/Assets.xcassets/') &&
+            !RegExp(r'^assets/images/.+\.(png|webp)$').hasMatch(path) &&
+            !RegExp(r'^docs/look/[a-z0-9-]+\.webp$').hasMatch(path))
+          path,
+    ];
+    expect(
+      problems,
+      isEmpty,
+      reason: 'only approved images, in assets/images/ (ARCHITECTURE.md R5)',
+    );
+  });
 
   test('only the documented Markdown files exist', () {
     const allowed = {
@@ -109,6 +108,7 @@ void main() {
       'AGENTS.md',
       'CLAUDE.md',
       'core/README.md',
+      'docs/look.md',
       '.github/pull_request_template.md',
       'ios/Runner/Assets.xcassets/LaunchImage.imageset/README.md',
     };

@@ -21,6 +21,8 @@ Those files are the source of truth. This one covers what agents in particular g
   package exists: check it in this repo or in the pinned Flutter/Dart SDK.
 - Working on a game? Its design sheet `docs/games/<id>.md` is the spec (card numbering, move
   encoding, options, input). Follow it; if it is unclear or wrong, ask.
+- Painting, animating or adding sound to anything? [docs/look.md](docs/look.md) is the spec for
+  colours, shapes, type, motion and sound. Use its tokens; don't invent new ones.
 - Search for an existing helper before writing a new one.
 - If the issue is ambiguous, ask instead of guessing.
 
