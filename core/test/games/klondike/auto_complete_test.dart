@@ -99,7 +99,7 @@ void main() {
     });
 
     test('finishes a game whose last card lies in a column', () {
-      // Like near_won_save.json, but the king of spades was played from the waste into an
+      // Like the golden near_won_save.json, but the king of spades was played from the waste into an
       // empty column instead of onto its foundation.
       final s = board(
         piles: {

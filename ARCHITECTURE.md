@@ -45,8 +45,9 @@ tablet-first layouts.
 │   ├── lib/engine/          Rng, Fnv32, Rules, Session, SaveCodec, Clock, Stats
 │   ├── lib/games/<id>/      one folder per game: state, moves, deal, rules
 │   ├── lib/kits/<kit>/      logic shared by 2+ games (e.g. cards)
-│   └── test/
-├── test/                    app tests; test/repo_rules/ checks the rules of this document
+│   └── test/                tests; golden/<id>/ holds the frozen golden saves
+├── test/                    app tests; test/repo_rules/ checks the rules of this document;
+│                            golden/ holds the frozen settings and stats samples
 ├── android/ ios/            native shells: storage (and later sound) channels only
 ├── assets/                  sounds/ (short WAV effects), images/ (approved PNG/WebP only),
 │                            fonts/ (Nunito, Latin subset, + OFL.txt)
@@ -277,8 +278,13 @@ Total well under 50 KB; nothing grows over time.
 
 - `core` unit tests are the main safety net: rules per game, legality tables, edge cases.
 - Every game has a **replay test** (play, save, load, same hash), a **no-mutation test**
-  (`apply` leaves its input unchanged) and, from its first public release, **golden saves** that
-  must keep loading.
+  (`apply` leaves its input unchanged) and, from its first public release, **golden saves**
+  that must keep loading. They live in `core/test/golden/<id>/`; `test/golden/` holds frozen
+  `settings.json` and `stats.json` samples. Goldens are append-only: a new file may be added,
+  an existing one is never edited, moved or deleted, and CI fails a pull request that does.
+  Never regenerate one to get green. When a change to the format, deal or move encoding is
+  intended, bump `rulesVersion`: the old goldens stay, their tests now expect a clean refusal
+  (`decode` gives null) or a migration, and new goldens cover the new version.
 - The app has `layout` tests at several sizes and widget tests for the shell flows.
 - `test/repo_rules/` and `core/test/purity_test.dart` enforce the structure rules above;
   `tool/check.sh` runs everything. The iOS native code is compiled by the release workflow and on a Mac.

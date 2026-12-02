@@ -200,7 +200,9 @@ auto-moves; they are ordinary legal moves and still replay.
 - Hash: a frozen value for the start state of one deal, so the byte order can't drift.
 - No-mutation test on `apply`.
 - Auto-complete on a scripted near-won deal ends in `won`.
-- Golden saves: a draw-1 mid-game, a draw-3 game with recycles, a won game.
+- Golden saves in `core/test/golden/klondike/`: a draw-1 mid-game, a draw-3 game with recycles,
+  a near-won game (one move left) and a won game. The app drops a finished save on load
+  without touching stats (ARCHITECTURE.md §6).
 - A debug-only "nearly won" test deal, used for the first win check.
 
 ## 12. Size

@@ -26,6 +26,17 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # the golden check below diffs against the base branch
+
+      - name: Golden files are append-only
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          # Goldens are frozen (ARCHITECTURE.md §9): a pull request may add them, never change them.
+          changed=$(git diff --diff-filter=MDR --name-only "origin/$BASE_REF...HEAD" -- core/test/golden test/golden)
+          test -z "$changed" || { echo "Existing goldens changed: $changed"; exit 1; }
 
       - name: Install the pinned Flutter
         run: |

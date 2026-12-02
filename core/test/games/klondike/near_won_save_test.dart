@@ -10,7 +10,7 @@ import 'package:test/test.dart';
 import '../../engine/klondike_games.dart';
 import 'fixtures.dart';
 
-const _file = 'test/games/klondike/near_won_save.json';
+const _file = 'test/golden/klondike/near_won_save.json';
 const _elapsedMs = 754000;
 final _codec = SaveCodec(rules);
 
@@ -35,15 +35,18 @@ Map<String, Object?> _built() {
 void main() {
   final text = File(_file).readAsStringSync();
 
-  test('the file is what the code builds, so a change to the deal or the move '
-      'encoding shows up here (regenerate it with `jsonEncode`)', () {
-    expect(jsonDecode(text), _built());
-    expect(text, '${jsonEncode(_built())}\n');
-  });
+  test(
+    'the frozen file is what the code builds, so a change to the deal or the '
+    'move encoding shows up here',
+    () {
+      expect(jsonDecode(text), _built(), reason: frozenSaveFailure);
+      expect(text, '${jsonEncode(_built())}\n', reason: frozenSaveFailure);
+    },
+  );
 
   test('the save loads, is still playing, and one move wins', () {
     final loaded = _codec.decode(jsonDecode(text));
-    expect(loaded, isNotNull, reason: 'a sound save with a matching hash');
+    expect(loaded, isNotNull, reason: frozenSaveFailure);
     final session = loaded!.session;
     expect(loaded.elapsedMs, _elapsedMs);
     expect(session.options.draw, DrawCount.one);

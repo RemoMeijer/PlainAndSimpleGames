@@ -91,3 +91,10 @@ KlondikeState copyWith(
   fan: fan ?? s.fan,
   moves: moves ?? s.moves,
 );
+
+/// What every golden test says when it fails (ARCHITECTURE.md §9, §10).
+const frozenSaveFailure =
+    'a frozen save no longer loads or no longer matches: the save format, deal or move '
+    'encoding changed. Never edit a golden. If the change is intended, bump rulesVersion, '
+    'keep this golden and change its test to expect a clean refusal (or a migration), and '
+    'add new goldens for the new version (ARCHITECTURE.md §10)';
