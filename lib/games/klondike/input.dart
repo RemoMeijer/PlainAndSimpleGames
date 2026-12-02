@@ -40,13 +40,14 @@ bool isEmptyStockTappable(KlondikeState state) =>
     state.piles[wastePile].isNotEmpty;
 
 /// The group a tap on card [index] of [pile] plays in [state] (a tap on the stock: any index):
-/// the move `bestTarget` picks, followed by the safe auto-moves to the foundations it sets off
-/// (sheet §8). Null when the tap has no legal move.
+/// the move `bestTarget` picks and nothing else, unless it leaves every card face up with the
+/// stock and waste empty; then the finish (`autoComplete`) follows in the same group, so one
+/// tap ends the game (sheet §8). Null when the tap has no legal move.
 ///
-/// Auto-moves follow only a player's move, never undo, redo, restart or a new deal, so nothing
-/// goes up before the first move (ARCHITECTURE.md §6).
+/// The finish follows only a player's move, never undo, redo, restart or loading a save
+/// (ARCHITECTURE.md §6).
 List<KlondikeMove>? tapGroup(KlondikeState state, int pile, int index) {
   final move = bestTarget(state, pile, index);
   if (move == null) return null;
-  return [move, ...autoMoves(_rules.apply(state, move), move)];
+  return [move, ...autoComplete(_rules.apply(state, move))];
 }

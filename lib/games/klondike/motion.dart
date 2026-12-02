@@ -6,8 +6,8 @@ import 'package:flutter/animation.dart';
 import 'package:flutter/foundation.dart';
 import 'package:plainsimplegames_core/games/klondike/state.dart';
 
-/// How long one step of a group takes on screen: ARCHITECTURE.md §9 allows about 200 ms, and a
-/// cascade of several auto-moves should still feel quick.
+/// How long one step of a group takes on screen: ARCHITECTURE.md §9 allows about 200 ms, and
+/// the finish sends several cards up one after another and should still feel quick.
 const stepDuration = Duration(milliseconds: 150);
 
 /// How long a card shakes after a tap that has no legal move.

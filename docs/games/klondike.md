@@ -53,9 +53,9 @@ Klondike are not repeated here, but everything a replay or a save depends on is.
   - `recycles`: how often the waste was turned back into the stock; starts at 0 (ready for C3).
   - `fan`: how many cards of the last draw are still on the waste, 0–3. Display only: the
     draw-3 waste shows that many cards fanned (at least the top one) **[C10]**.
-  - `moves`: every move played, auto-moves included; each `move`, `draw` and `recycle` counts 1
-    **[C11]**. Shown in the status line. Because it lives in the state, Undo rolls it back
-    **[C13]**.
+  - `moves`: every move played, including the cards auto-complete sends up (§8); each `move`,
+    `draw` and `recycle` counts 1 **[C11]**. Shown in the status line. Because it lives in the
+    state, Undo rolls it back **[C13]**.
 - **Size:** a few hundred bytes in memory.
 - **Reuse:** a move touches at most two piles (plus the counters); `apply` keeps the other lists
   as they are.
@@ -118,7 +118,7 @@ Klondike are not repeated here, but everything a replay or a save depends on is.
   column with only face-down cards (length = `down` > 0), its top card turns face up as part of that
   move (`down` − 1), and shows up as a `flipped` event.
 - After every move of any kind (`move`, `draw`, `recycle`) `moves` + 1; a `move` from the waste also sets `fan` to `max(0, fan − 1)`.
-- **One undo group** = the player's move plus the auto-moves it triggered.
+- **One undo group** = the player's move, plus the auto-complete it sets off (§8).
 
 ## 6. Events
 
@@ -151,34 +151,26 @@ the soft "can't" sound.
 
 ## 8. Automation
 
-| Feature | Behaviour | Default |
-|---------|-----------|---------|
-| Auto-move to foundation | off / safe only / always (see **Safe** below). | safe only **[C5]** |
-| Auto-complete | A button appears once the stock and waste are empty and every card is face up. It plays out the rest as one undo group, animated. | on |
-
-- **Safe:** a card of rank `r` (0 = ace) when `r` ≤ 1, or when both foundations of the other
-  colour hold at least `r` cards (both cards that could go on it are already up).
-- **Order:** auto-moves take cards from the waste's top and the columns' tops. Each pass checks
-  the waste, then piles 6 → 12, plays the first card that may go up, and starts again until none
-  may.
-- `autoMoves(after, playerMove)` returns no moves when the player's move takes a card off a
-  foundation (from piles 2–5), so the card doesn't jump straight back. This protects only that
-  group: in "always" mode the card goes back up after the next action unless something was put
-  on it. In "safe" mode that rarely matters: a card taken down to hold a lower card is not safe.
+- **No auto-move [C5]:** a tap plays only the tapped move. Cards never go to the foundations by
+  themselves during play, and there is no setting for it.
+- **Auto-complete:** when the player's move leaves the stock and the waste empty and every card
+  face up, the rest of the game plays out by itself in the same undo group, one card at a time,
+  and ends in the win. There is no button.
 - **Auto-complete order:** repeatedly the lowest-ranked column top that fits its foundation;
   ties go by pile order.
 
-All auto-moves are saved as real moves (ARCHITECTURE.md §7). They are computed by pure functions in
-`core/lib/games/klondike/` (`autoMoves`, `autoComplete`, `bestTarget`); the app appends them to
-the player's move and passes the whole group to `Session.play`. Never on undo or
-load, and never before the first move (ARCHITECTURE.md §6).
+Auto-complete is saved as real moves (ARCHITECTURE.md §7). It is computed by pure functions in
+`core/lib/games/klondike/` (`canAutoComplete`, `autoComplete`; a tap's move by `bestTarget`); the
+app appends it to the player's move and passes the whole group to `Session.play`. Never on undo,
+redo or load, and never before the first move (ARCHITECTURE.md §6). Older saves may hold
+auto-moves; they are ordinary legal moves and still replay.
 
 ## 9. Lifecycle
 
 - Starts counting at the first move (a draw counts).
 - **No automatic "lost" in v1.** Reliably detecting "no moves left" is hard with stock cycling.
   The player ends a stuck game with New game or Give up, which counts as abandoned = loss.
-- **Undo:** unlimited, one group at a time, including auto-moves. No undo after a win.
+- **Undo:** unlimited, one group at a time. No undo after a win.
 
 ## 10. Screen and layout
 
@@ -191,8 +183,8 @@ load, and never before the first move (ARCHITECTURE.md §6).
   **[C10]**; draw-1 shows the top card.
 - Buttons, sitting on the table (`docs/look.md` §8): Home (top left), a settings button (top
   right), Undo (bottom left), Deal again = new game (bottom right). No Redo, no Restart
-  **[C12]**. Settings opens a menu of toggles: Draw 1 / 3, Auto-move off / safe only / always,
-  Sound on / off. Status: the move count under the title.
+  **[C12]**. Settings opens a menu of toggles: Draw 1 / 3, Sound on / off.
+  Status: the move count under the title.
 - Win: our own short celebration (ARCHITECTURE.md §9).
 - Screen readers: every card widget has a label ("seven of hearts", "face-down card") and a tap
   action.
@@ -225,12 +217,12 @@ Decided ones were approved by the product owner on 2026-11-29.
 | C2 | Scoring (standard or Vegas): v1, later, or never? | Open; not in v1 |
 | C3 | Limit on passes through the stock? | Open; unlimited |
 | C4 | Cards turn over automatically, or by tapping them? | **Decided:** automatically, as part of the move |
-| C5 | Default auto-move setting | **Decided:** safe only |
+| C5 | Auto-move to the foundations | **Decided (2026-12-02):** no auto-move, and no setting for it |
 | C6 | Winnable-only deals | Open; later, as a shipped list of checked seeds (4 bytes each) |
 | C7 | Hints in v1? | Open; no |
 | C8 | Foundations fixed by suit, or any ace on any empty one? | **Decided:** fixed by suit |
 | C9 | Cards back from a foundation onto a column? | **Decided:** yes, the top card, by tap and drag |
 | C10 | Draw-3 waste fan | **Decided:** Windows style, what is left of the last draw |
-| C11 | What "moves" counts | **Decided:** every move, auto-moves included |
+| C11 | What "moves" counts | **Decided:** every move counts, including the cards auto-complete sends to the foundations |
 | C12 | Redo and Restart buttons | **Decided (2026-12-01):** neither; Undo and Deal again only |
 | C13 | Does Undo roll back the move count? | **Decided:** yes (it lives in the state) |

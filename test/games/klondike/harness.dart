@@ -89,8 +89,8 @@ final class TestRules
 }
 
 /// One card short of a win: every foundation holds ace to jack, and the queens and kings lie
-/// in four columns. Tapping Q♦ sends it up, and the safe auto-moves then take the other seven,
-/// so one tap plays a cascade of eight steps that ends the game.
+/// in four columns. Tapping Q♦ sends it up, and the finish then takes the other seven, so one
+/// tap plays a group of eight steps that ends the game.
 final KlondikeState nearWon = KlondikeState(
   piles: [
     const [],

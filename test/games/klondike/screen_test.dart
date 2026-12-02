@@ -10,61 +10,63 @@ import 'package:plainsimplegames_core/games/klondike/state.dart';
 import 'harness.dart';
 
 // The deals used here, by seed (draw 1 unless stated):
-// - 1: tapping Q♥ (pile 10) moves it onto K♠ (pile 9), and the safe auto-moves then send A♠
-//   (pile 6), A♥ (pile 11) and 2♥ (pile 8) up: a group of four steps.
-// - 6: 3♦ (pile 9) fits on 4♠ (pile 6), with no auto-move after it; 7♥ (pile 7) fits nowhere;
-//   the stock gives T♠, J♣, 5♠ first, none of which sets off an auto-move.
+// - 1: tapping Q♥ (pile 10) moves it onto K♠ (pile 9); A♠ (pile 6), A♥ (pile 11) and 2♥
+//   (pile 8) could then go up, but stay where they are.
+// - 6: 3♦ (pile 9) fits on 4♠ (pile 6); 7♥ (pile 7) fits nowhere; the stock gives T♠, J♣, 5♠
+//   first.
 
 void main() {
   group('a tap on a card', () {
-    testWidgets('plays its move and the auto-moves it sets off as one group, each card landing where '
-        'layout() puts it', (tester) async {
-      final c = await pumpScreen(tester, seeds: [1]);
-      final start = c.state;
-      await tapCard(tester, card('Qh'));
-      await tester.pumpAndSettle();
+    testWidgets(
+      'plays only its own move, each card landing where layout() puts it',
+      (tester) async {
+        final c = await pumpScreen(tester, seeds: [1]);
+        final start = c.state;
+        await tapCard(tester, card('Qh'));
+        await tester.pumpAndSettle();
 
-      final group = [move(10, 9), move(6, 5), move(11, 4), move(8, 4)];
-      expect(rules.hash(c.state), rules.hash(played(start, group)));
-      expect(c.state.moves, 4);
-      expectAllInPlace(tester, c.state);
-      expect(find.text('Moves: 4'), findsOneWidget);
+        expect(rules.hash(c.state), rules.hash(played(start, [move(10, 9)])));
+        expect(c.state.piles[6].last, card('As'), reason: 'no auto-move (C5)');
+        expect(c.state.moves, 1);
+        expectAllInPlace(tester, c.state);
+        expect(find.text('Moves: 1'), findsOneWidget);
 
-      // One group: a single undo takes all four moves back.
-      await tester.tap(find.byTooltip('Undo'));
-      await tester.pumpAndSettle();
-      expect(c.state, same(start));
-      expectAllInPlace(tester, start);
-    });
+        await tester.tap(find.byTooltip('Undo'));
+        await tester.pumpAndSettle();
+        expect(c.state, same(start));
+        expectAllInPlace(tester, start);
+      },
+    );
 
     testWidgets('animates the steps of a group one after another', (
       tester,
     ) async {
-      final c = await pumpScreen(tester, seeds: [1]);
+      // Q♦ goes up, then the finish sends Q♣ (pile 7) up first.
+      final c = await pumpScreen(tester, rules: TestRules(startState: nearWon));
       final start = c.state;
-      final queenFrom = shownRect(tester, card('Qh'));
-      final aceFrom = shownRect(tester, card('As'));
-      await tapCard(tester, card('Qh'));
+      final queenFrom = shownRect(tester, card('Qd'));
+      final nextFrom = shownRect(tester, card('Qc'));
+      await tapCard(tester, card('Qd'));
       await tester.pump();
       await tester.pump(stepDuration ~/ 2);
 
-      final queenTo = layoutRect(tester, c.state, card('Qh'));
-      final aceTo = layoutRect(tester, c.state, card('As'));
-      final queen = shownRect(tester, card('Qh'));
+      final queenTo = layoutRect(tester, c.state, card('Qd'));
+      final nextTo = layoutRect(tester, c.state, card('Qc'));
+      final queen = shownRect(tester, card('Qd'));
       expect(queen, isNot(rectMoreOrLessEquals(queenFrom)));
       expect(queen, isNot(rectMoreOrLessEquals(queenTo)));
       expect(
-        shownRect(tester, card('As')),
-        rectMoreOrLessEquals(aceFrom),
+        shownRect(tester, card('Qc')),
+        rectMoreOrLessEquals(nextFrom),
         reason: 'waits its turn',
       );
 
       await tester.pump(stepDuration);
       await tester.pump(stepDuration ~/ 2);
-      final ace = shownRect(tester, card('As'));
-      expect(ace, isNot(rectMoreOrLessEquals(aceFrom)));
-      expect(ace, isNot(rectMoreOrLessEquals(aceTo)));
-      expect(shownRect(tester, card('Qh')), rectMoreOrLessEquals(queenTo));
+      final next = shownRect(tester, card('Qc'));
+      expect(next, isNot(rectMoreOrLessEquals(nextFrom)));
+      expect(next, isNot(rectMoreOrLessEquals(nextTo)));
+      expect(shownRect(tester, card('Qd')), rectMoreOrLessEquals(queenTo));
 
       await tester.pumpAndSettle();
       expectAllInPlace(tester, c.state);
@@ -94,75 +96,69 @@ void main() {
       expect(c.started, isFalse);
     });
 
-    testWidgets(
-      'during a cascade first shows where it ends, then acts on that',
-      (tester) async {
-        final c = await pumpScreen(tester, seeds: [1]);
-        final start = c.state;
-        await tapCard(tester, card('Qh'));
-        await tester.pump();
-        await tester.pump(stepDuration ~/ 2);
-        final cascadeEnd = c.state;
-        expect(
-          shownRect(tester, card('As')),
-          rectMoreOrLessEquals(layoutRect(tester, start, card('As'))),
-          reason: 'the cascade is still in its first step',
-        );
+    testWidgets('during a step first shows where it ends, then acts on that', (
+      tester,
+    ) async {
+      final c = await pumpScreen(tester, seeds: [1]);
+      final start = c.state;
+      await tapCard(tester, card('Qh'));
+      await tester.pump();
+      await tester.pump(stepDuration ~/ 2);
+      final stepEnd = c.state;
+      expect(
+        shownRect(tester, card('Qh')),
+        isNot(rectMoreOrLessEquals(layoutRect(tester, start, card('Qh')))),
+        reason: 'the step is still under way',
+      );
+      expect(
+        shownRect(tester, card('Qh')),
+        isNot(rectMoreOrLessEquals(layoutRect(tester, stepEnd, card('Qh')))),
+        reason: 'the step is still under way',
+      );
 
-        await tapSlot(tester, cascadeEnd, stockPile);
-        await tester.pump();
-        expect(
-          rules.hash(c.state),
-          rules.hash(played(cascadeEnd, [const KlondikeMove.draw()])),
-        );
-        // Every card of the cascade is already where it ends; only the drawn card moves.
-        for (final name in ['Qh', 'As', 'Ah', '2h']) {
-          expect(
-            shownRect(tester, card(name)),
-            rectMoreOrLessEquals(layoutRect(tester, c.state, card(name))),
-            reason: name,
-          );
-        }
-        await tester.pumpAndSettle();
-        expectAllInPlace(tester, c.state);
+      await tapSlot(tester, stepEnd, stockPile);
+      await tester.pump();
+      expect(
+        rules.hash(c.state),
+        rules.hash(played(stepEnd, [const KlondikeMove.draw()])),
+      );
+      // The queen is already where it ends; only the drawn card moves.
+      expect(
+        shownRect(tester, card('Qh')),
+        rectMoreOrLessEquals(layoutRect(tester, c.state, card('Qh'))),
+      );
+      await tester.pumpAndSettle();
+      expectAllInPlace(tester, c.state);
 
-        await tester.tap(find.byTooltip('Undo'));
-        await tester.pumpAndSettle();
-        expect(
-          c.state,
-          same(cascadeEnd),
-          reason: 'the draw was a group of its own',
-        );
-      },
-    );
+      await tester.tap(find.byTooltip('Undo'));
+      await tester.pumpAndSettle();
+      expect(c.state, same(stepEnd), reason: 'the draw was a group of its own');
+    });
     testWidgets(
-      'during a cascade first shows where it ends, even when it then only shakes',
+      'during a step first shows where it ends, even when it then only shakes',
       (tester) async {
         final c = await pumpScreen(tester, seeds: [1]);
         await tapCard(tester, card('Qh'));
         await tester.pump();
         await tester.pump(stepDuration ~/ 2);
-        final cascadeEnd = c.state;
+        final stepEnd = c.state;
 
-        // 6♠ fits nowhere, during the cascade or after it.
+        // 6♠ fits nowhere, during the step or after it.
         final rest = shownRect(tester, card('6s'));
         await tapCard(tester, card('6s'));
         await tester.pump();
         await tester.pump(shakeDuration ~/ 4);
-        expect(c.state, same(cascadeEnd));
-        for (final name in ['Qh', 'As', 'Ah', '2h']) {
-          expect(
-            shownRect(tester, card(name)),
-            rectMoreOrLessEquals(layoutRect(tester, cascadeEnd, card(name))),
-            reason: name,
-          );
-        }
+        expect(c.state, same(stepEnd));
+        expect(
+          shownRect(tester, card('Qh')),
+          rectMoreOrLessEquals(layoutRect(tester, stepEnd, card('Qh'))),
+        );
         expect(
           shownRect(tester, card('6s')).left,
           isNot(moreOrLessEquals(rest.left)),
         );
         await tester.pumpAndSettle();
-        expectAllInPlace(tester, cascadeEnd);
+        expectAllInPlace(tester, stepEnd);
       },
     );
   });
@@ -247,7 +243,7 @@ void main() {
       final c = await pumpScreen(tester, seeds: [1], reduceMotion: true);
       await tapCard(tester, card('Qh'));
       await tester.pump();
-      expect(c.state.moves, 4);
+      expect(c.state.moves, 1);
       expectAllInPlace(tester, c.state);
       await tester.pump(stepDuration ~/ 2);
       expectAllInPlace(tester, c.state);
@@ -260,6 +256,20 @@ void main() {
       expect(shownRect(tester, card('6s')), rest);
     },
   );
+
+  testWidgets('with reduced motion, the finish jumps straight to the win', (
+    tester,
+  ) async {
+    final c = await pumpScreen(
+      tester,
+      rules: TestRules(startState: nearWon),
+      reduceMotion: true,
+    );
+    await tapCard(tester, card('Qd'));
+    await tester.pump();
+    expect(c.outcome, Outcome.won);
+    expectAllInPlace(tester, c.state);
+  });
 
   testWidgets(
     'a win shows a message once the cards are up; its Deal again deals at once',
@@ -276,11 +286,12 @@ void main() {
       expect(
         find.text('You won!'),
         findsNothing,
-        reason: 'the cascade still plays',
+        reason: 'the finish still plays',
       );
 
       await tester.pumpAndSettle();
       expect(find.text('You won!'), findsOneWidget);
+      // Q♦ and the seven cards the finish sent up (C11).
       expect(c.state.moves, 8);
       expectAllInPlace(tester, c.state);
       for (var card = 0; card < 52; card++) {

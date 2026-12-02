@@ -67,17 +67,37 @@ void main() {
   });
 
   group('tapGroup', () {
-    test('is the best move followed by the safe auto-moves it sets off', () {
-      // The 2♥ goes onto the 3♠ and uncovers the A♦, which goes up; then the 2♦ on the waste
-      // can follow it.
+    test('is only the best move: a card that could go up stays put', () {
+      // The 2♥ goes onto the 3♠ and uncovers the A♦; the A♦ and the 2♦ stay where they are.
       final s = board(piles: {1: '2d', 6: 'Ad 2h', 7: '3s'});
-      expect(tapGroup(s, 6, 1), [move(6, 7), move(6, 3), move(1, 3)]);
+      expect(tapGroup(s, 6, 1), [move(6, 7)]);
     });
 
-    test('stops when nothing more is safe', () {
-      final s = board(piles: {1: '5h', 6: 'Ad 2h', 7: '3s'});
-      expect(tapGroup(s, 6, 1), [move(6, 7), move(6, 3)]);
-    });
+    test(
+      'is followed by the finish once every card is up, ending in a win',
+      () {
+        // Q♦ goes up; then the lowest column tops follow, ties by pile order: the queens, then
+        // the kings.
+        final group = tapGroup(nearWon, 6, 1)!;
+        expect(group, [
+          move(6, 3),
+          move(7, 2),
+          move(8, 5),
+          move(9, 4),
+          move(6, 2),
+          move(7, 3),
+          move(8, 4),
+          move(9, 5),
+        ]);
+        final won = played(nearWon, group);
+        expect(rules.outcome(won).name, 'won');
+        expect(
+          won.moves,
+          8,
+          reason: 'every card the finish sends up counts (C11)',
+        );
+      },
+    );
 
     test('draws from the stock or turns the waste over', () {
       expect(tapGroup(board(piles: {0: '9c', 6: 'Kd'}), stockPile, 0), [

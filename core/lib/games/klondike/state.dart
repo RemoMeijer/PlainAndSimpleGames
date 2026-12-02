@@ -58,7 +58,7 @@ final class KlondikeState {
   /// How many cards of the last draw are still on the waste, 0–3. Display only (C10).
   final int fan;
 
-  /// Every move played, auto-moves included (C11). In the state so Undo and Restart roll it
-  /// back (C13).
+  /// Every move played, including the cards auto-complete sends up (C11). In the state so Undo
+  /// and Restart roll it back (C13).
   final int moves;
 }

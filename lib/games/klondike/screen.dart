@@ -98,7 +98,7 @@ class _KlondikeScreenState extends State<KlondikeScreen>
   }
 
   void _play(KlondikeState before, List<KlondikeMove> group) {
-    // bestTarget and autoMoves give only legal moves, so the group is never refused.
+    // bestTarget and autoComplete give only legal moves, so the group is never refused.
     final steps = _game.play(group)!;
     _motion.play(before, steps, animate: _animate);
   }

@@ -1,4 +1,6 @@
+import 'package:plainsimplegames_core/engine/rng.dart';
 import 'package:plainsimplegames_core/games/klondike/options.dart';
+import 'package:plainsimplegames_core/games/klondike/move.dart';
 import 'package:plainsimplegames_core/games/klondike/state.dart';
 import 'package:plainsimplegames_core/games/klondike/tap.dart';
 import 'package:test/test.dart';
@@ -185,4 +187,39 @@ void main() {
       }
     });
   });
+
+  group('random playouts', () {
+    for (final draw in DrawCount.values) {
+      for (final seed in [1, 2, 3, 4]) {
+        test('seed $seed, draw ${draw.cards}: every tap is null or legal', () {
+          final options = KlondikeOptions(draw: draw);
+          var s = rules.start(options, rules.deal(options, seed));
+          final rng = Rng(seed);
+          for (var step = 0; step < 150; step++) {
+            _checkTaps(s);
+            final legal = legalMoves(s);
+            if (legal.isEmpty) break;
+            // Half of the steps play what a tap would, so the foundations fill up.
+            KlondikeMove? m;
+            if (rng.nextInt(2) == 0) {
+              m = bestTarget(s, rng.nextInt(pileCount), rng.nextInt(14));
+            }
+            s = rules.apply(s, m ?? legal[rng.nextInt(legal.length)]);
+          }
+        });
+      }
+    }
+  });
+}
+
+/// Every pile and index, in and out of range, gives null or a legal move.
+void _checkTaps(KlondikeState s) {
+  for (var pile = -1; pile <= pileCount; pile++) {
+    for (var index = -1; index < 14; index++) {
+      final m = bestTarget(s, pile, index);
+      if (m != null) {
+        expect(rules.isLegal(s, m), isTrue, reason: 'tap $pile/$index');
+      }
+    }
+  }
 }

@@ -491,7 +491,6 @@ one per row, each row at least 44 pt tall:
 | Row | Control | Notes |
 |---|---|---|
 | Draw | two-way switch: "1" / "3" | takes effect from the next deal (game sheet §2) |
-| Auto-move | three-way switch: "Off" / "Safe" / "Always" | |
 | Sound | on / off | app-wide |
 
 - **Switches look like printed chips:** a row of small chips side by side in a hollow (a slot,
@@ -506,11 +505,10 @@ one per row, each row at least 44 pt tall:
 
 ### 8.7 Auto-complete
 
-When the game sheet's auto-complete becomes available (stock and waste empty, every card face
-up), a third chip appears centred between Undo and Deal again: "FINISH", in `accent` with its
-`accent-edge`: then it is the screen's one loud element. It appears with a short press-up
-(the reverse of §10.6, 160 ms). Tapping it plays the remaining moves one by one as normal moves
-(§10.1), 60 ms apart, then the win (§9).
+There is no Finish button. When the player's move makes the game sheet's auto-complete
+available (stock and waste empty, every card face up), the remaining cards fly up by themselves
+one by one as normal moves (§10.1), 60 ms apart, then the win (§9). With reduced motion the
+board jumps straight to the end.
 
 ## 9. Win
 
@@ -518,9 +516,7 @@ up), a third chip appears centred between Undo and Deal again: "FINISH", in `acc
 
 A warm, small moment, in three parts:
 
-1. **Cards fly home.** If cards are still out (auto-complete), they fly to the foundations, each
-   a normal move of 260 ms, staggered by `((rank − 1) × 4 + suitIndex) × 20` ms: aces first,
-   then all the twos, and so on (about 1.3 s for a full board).
+1. **Cards fly home.** Any cards still out reach the foundations by auto-complete (§8.7).
 2. **The cascade** (our own drawing of the classic bouncing-card effect). One card every 125 ms
    leaves the top of a foundation, cycling from the rightmost foundation to the left, so the
    kings go first. Each card is thrown sideways and falls:
@@ -822,8 +818,8 @@ down by the maintainer:
 
 Decided by the maintainer (December 2026):
 
-- **Game screen buttons:** Home, settings, Undo, Deal again (and Finish when auto-complete is
-  available). No Redo, no Restart (game sheet C12). Settings is a menu of toggles (§8.6).
+- **Game screen buttons:** Home, settings, Undo, Deal again. No Redo, no Restart (game sheet
+  C12). Settings is a menu of toggles (§8.6).
 - **Home shows only released games** (§7.2).
 - **The deal and the win may run longer than ~200 ms** (§10.4, ARCHITECTURE.md §9).
 - **Nunito is bundled**: one Latin-subset variable file (§5).

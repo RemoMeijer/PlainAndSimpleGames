@@ -8,7 +8,7 @@ int suitOf(int card) => card ~/ 13;
 int rankOf(int card) => card % 13;
 
 /// Whether [card] is red (diamonds or hearts); clubs and spades are black. Columns alternate
-/// colours, and safe auto-moves look at the other colour's foundations.
+/// colours.
 bool isRed(int card) {
   final suit = suitOf(card);
   return suit == 1 || suit == 2;

@@ -5,7 +5,7 @@ import 'package:plainsimplegames/games/klondike/screen.dart';
 
 import 'harness.dart';
 
-// Deal 6 (draw 1): 3♦ (pile 9) fits on 4♠ (pile 6), with no auto-move after it.
+// Deal 6 (draw 1): 3♦ (pile 9) fits on 4♠ (pile 6).
 
 void main() {
   group('buttons', () {

@@ -135,7 +135,7 @@ Principles:
 - **Moves are small values.** An extension type over `int`, with typed getters. Encoding is the
   int itself; every code is non-negative and below 2^32.
 - **Options vs preferences.** `start` copies into the state everything `apply` needs. Settings
-  the player can change mid-game (auto-move level, question marks) never change what a saved
+  the player can change mid-game (question marks, sound) never change what a saved
   move means: a move states its result, and the app decides which move a tap means.
 - **Total functions on untrusted input.** Saved data can be garbage. `decodeMove` returns null,
   `isLegal` returns false, decoders throw `FormatException`; nothing else may throw.
