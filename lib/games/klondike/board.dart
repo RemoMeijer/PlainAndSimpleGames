@@ -13,6 +13,7 @@ import '../../retro/colors.dart';
 import '../../retro/slot.dart';
 import 'card_motion.dart';
 import 'card_names.dart';
+import 'cascade.dart';
 import 'input.dart';
 import 'layout.dart';
 import 'motion.dart';
@@ -31,6 +32,7 @@ class KlondikeBoard extends StatefulWidget {
     required this.onStockTap,
     this.top = 0,
     this.bottom = bottomReserve,
+    this.cascade,
   });
 
   final BoardMotion motion;
@@ -41,6 +43,9 @@ class KlondikeBoard extends StatefulWidget {
   /// and its chips (see [layout]).
   final double top;
   final double bottom;
+
+  /// The win's cascade, flying over the table: the cards it has taken off aren't drawn.
+  final Cascade? cascade;
 
   @override
   State<KlondikeBoard> createState() => _KlondikeBoardState();
@@ -103,12 +108,23 @@ class _KlondikeBoardState extends State<KlondikeBoard> {
       slots: slotNames(l10n),
     );
     final painters = _paintersFor(RetroColors.of(context), rankLetters(l10n));
-    return LayoutBuilder(
+    final board = LayoutBuilder(
       builder: (context, constraints) => ListenableBuilder(
-        listenable: widget.motion.frames,
+        listenable: Listenable.merge([
+          widget.motion.frames,
+          ?widget.cascade?.hidden,
+        ]),
         builder: (context, _) => _table(constraints.biggest, painters, words),
       ),
     );
+    return switch (widget.cascade) {
+      final cascade? => CustomPaint(
+        foregroundPainter: CascadePainter(cascade),
+        // The cascade repaints on every frame it plays; the cards below needn't.
+        child: RepaintBoundary(child: board),
+      ),
+      null => board,
+    };
   }
 
   KlondikeLayout _layoutOf(KlondikeState state, Size size) {
@@ -168,19 +184,21 @@ class _KlondikeBoardState extends State<KlondikeBoard> {
     final legs = _legsOf(size);
     final time = motion.time;
     final point = to.cardSize.width / 48;
+    final hidden = widget.cascade?.hidden.value ?? const {};
 
     // Cards on the move are painted above the others (§10.1), each pile bottom → top.
     final cards =
         [
           for (final MapEntry(key: card, value: place) in to.cards.entries)
-            (
-              card: card,
-              place: place,
-              pose: switch (legs[card]) {
-                final legs? => cardPose(legs, time, point),
-                null => restingPose(place),
-              },
-            ),
+            if (!hidden.contains(card))
+              (
+                card: card,
+                place: place,
+                pose: switch (legs[card]) {
+                  final legs? => cardPose(legs, time, point),
+                  null => restingPose(place),
+                },
+              ),
         ]..sort((a, b) {
           if (a.pose.moving != b.pose.moving) return a.pose.moving ? 1 : -1;
           return a.pose.order.compareTo(b.pose.order);

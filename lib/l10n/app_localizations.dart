@@ -220,6 +220,18 @@ abstract class AppLocalizations {
   /// **'Moves'**
   String get klondikeWinMoves;
 
+  /// Small label under the play time on the win card. Shown in capitals.
+  ///
+  /// In en, this message translates to:
+  /// **'Time'**
+  String get klondikeWinTime;
+
+  /// The play time on the win card: whole minutes, then the seconds always as two digits, like 0:04 or 12:30.
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes}:{seconds}'**
+  String klondikeWinClock(int minutes, String seconds);
+
   /// Screen-reader label of the chip at the top right of the game screen: opens or closes the settings menu.
   ///
   /// In en, this message translates to:

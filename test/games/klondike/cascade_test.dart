@@ -1,0 +1,231 @@
+import 'package:flutter/scheduler.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:plainsimplegames/games/klondike/cascade.dart';
+import 'package:plainsimplegames/games/klondike/layout.dart';
+import 'package:plainsimplegames/games/klondike/win_card.dart';
+import 'package:plainsimplegames/l10n/app_localizations.dart';
+import 'package:plainsimplegames/platform/sound.dart';
+import 'package:plainsimplegames_core/games/klondike/options.dart';
+import 'package:plainsimplegames_core/games/klondike/state.dart';
+
+import '../../platform/fake_sound.dart';
+import 'harness.dart';
+
+const _frame = Duration(microseconds: 16667);
+
+int get _ticking => SchedulerBinding.instance.transientCallbackCount;
+
+/// Every card on its foundation: the board the cascade starts from.
+final _won = KlondikeState(
+  piles: [
+    const [],
+    const [],
+    for (var suit = 0; suit < 4; suit++)
+      List.unmodifiable([
+        for (var rank = 0; rank < 13; rank++) suit * 13 + rank,
+      ]),
+    for (var c = 0; c < columnCount; c++) const <int>[],
+  ],
+  down: List.filled(columnCount, 0),
+  draw: DrawCount.one,
+  recycles: 0,
+  fan: 0,
+  moves: 0,
+);
+
+const _board = Size(360, 700);
+
+/// A cascade of [seed] after [frames] frames of 1/60 s.
+CascadeFlight _flown(int seed, int frames) {
+  final flight = CascadeFlight(_won, layout(_won, _board), _board, seed);
+  for (var f = 0; f < frames; f++) {
+    flight.advance(_frame * f);
+  }
+  return flight;
+}
+
+/// Opacity of the win card.
+double _winOpacity(WidgetTester tester) => tester
+    .widget<Opacity>(
+      find.ancestor(of: find.byType(WinCard), matching: find.byType(Opacity)),
+    )
+    .opacity;
+
+void main() {
+  group('the flight', () {
+    test('sends the kings first, from the rightmost foundation leftward', () {
+      final flight = _flown(1, 1);
+      expect(flight.order.take(5), [
+        card('Ks'),
+        card('Kh'),
+        card('Kd'),
+        card('Kc'),
+        card('Qs'),
+      ]);
+      expect(flight.order.toSet(), hasLength(52));
+      expect(flight.launched, 1);
+      expect(
+        flight.at(0),
+        layout(_won, _board).cards[card('Ks')]!.rect.topLeft,
+        reason: 'it leaves from the top of its foundation',
+      );
+    });
+
+    test('sends a card every 125 ms', () {
+      expect(_flown(1, 8).launched, 1, reason: '7 frames: 117 ms');
+      expect(_flown(1, 9).launched, 2, reason: '8 frames: 133 ms');
+    });
+
+    test('is the same for a seed at a given frame, and differs by seed', () {
+      final a = _flown(7, 200), b = _flown(7, 200), c = _flown(8, 200);
+      expect(a.launched, greaterThan(10));
+      for (var i = 0; i < a.launched; i++) {
+        expect(a.at(i), b.at(i));
+      }
+      expect([
+        for (var i = 0; i < a.launched; i++) a.at(i),
+      ], isNot([for (var i = 0; i < a.launched; i++) c.at(i)]));
+    });
+
+    test('bounces on the floor and ends when every card has left', () {
+      final l = layout(_won, _board);
+      final floor =
+          _board.height - l.cardSize.height - 6 * l.cardSize.width / 48;
+      final flight = CascadeFlight(_won, l, _board, 3);
+      var frame = 0, hard = 0;
+      while (!flight.done) {
+        hard += flight.advance(_frame * frame++);
+        for (var i = 0; i < flight.launched; i++) {
+          expect(flight.at(i).dy, lessThanOrEqualTo(floor));
+        }
+      }
+      expect(hard, greaterThan(0));
+      expect(frame, lessThan(60 * 20));
+    });
+  });
+
+  group('on the screen', () {
+    testWidgets(
+      'starts once the last card is home and stops when it ends, every card gone',
+      (tester) async {
+        await pumpScreen(tester, rules: TestRules(startState: nearWon));
+        await tapCard(tester, card('Qd'));
+        await pumpFinish(tester);
+        expectAllInPlace(tester, _won);
+        expect(_ticking, greaterThan(0));
+
+        await tester.pump();
+        expect(find.byKey(ValueKey(card('Ks'))), findsNothing);
+        expect(find.byKey(ValueKey(card('Kh'))), findsOneWidget);
+
+        await tester.pumpAndSettle();
+        expect(_ticking, 0);
+        expect(_winOpacity(tester), 1);
+        for (var c = 0; c < 52; c++) {
+          expect(find.byKey(ValueKey(c)), findsNothing);
+        }
+      },
+    );
+
+    testWidgets(
+      'a tap stops it where it is and shows the win card at once, with "place"',
+      (tester) async {
+        final sound = FakeSound();
+        await pumpScreen(
+          tester,
+          sound: sound,
+          rules: TestRules(startState: nearWon),
+        );
+        await tapCard(tester, card('Qd'));
+        await pumpFinish(tester);
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 500));
+        expect(find.byType(WinCard), findsNothing);
+        sound.played.clear();
+
+        await tester.tapAt(const Offset(180, 600));
+        await tester.pump();
+        expect(_ticking, 0);
+        expect(_winOpacity(tester), 1);
+        expect(sound.played, [SoundEffect.place]);
+        // Five cards had left; the rest stay on their foundations.
+        final left = [
+          for (var c = 0; c < 52; c++)
+            if (find.byKey(ValueKey(c)).evaluate().isEmpty) c,
+        ];
+        expect(left, hasLength(5));
+        await tester.pump(const Duration(seconds: 1));
+        expect(_ticking, 0);
+      },
+    );
+
+    testWidgets('hard bounces tap the "win" clip, at most every 60 ms', (
+      tester,
+    ) async {
+      final sound = FakeSound();
+      await pumpScreen(
+        tester,
+        sound: sound,
+        rules: TestRules(startState: nearWon),
+      );
+      await tapCard(tester, card('Qd'));
+      await pumpFinish(tester);
+      sound.played.clear();
+      final times = <int>[];
+      for (var ms = 0; ms < 4000; ms += 10) {
+        await tester.pump(const Duration(milliseconds: 10));
+        while (times.length < sound.played.where(_isWin).length) {
+          times.add(ms);
+        }
+      }
+      expect(times.length, greaterThan(5));
+      for (var i = 1; i < times.length; i++) {
+        expect(times[i] - times[i - 1], greaterThanOrEqualTo(60));
+      }
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('with reduced motion there is no cascade: the card at once', (
+      tester,
+    ) async {
+      await pumpScreen(
+        tester,
+        rules: TestRules(startState: nearWon),
+        reduceMotion: true,
+      );
+      await tapCard(tester, card('Qd'));
+      await tester.pump();
+      expect(_ticking, 0);
+      expect(_winOpacity(tester), 1);
+      expectAllInPlace(tester, _won);
+    });
+  });
+
+  testWidgets('the win card shows the time and the moves 28 pt apart', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        home: Center(
+          child: WinCard(
+            moves: 8,
+            timeMs: 64999,
+            onHome: () {},
+            onDealAgain: () {},
+          ),
+        ),
+      ),
+    );
+    Rect column(String text) => tester.getRect(
+      find.ancestor(of: find.text(text), matching: find.byType(Column)).first,
+    );
+    expect(find.text('TIME'), findsOneWidget);
+    expect(find.text('MOVES'), findsOneWidget);
+    expect(column('8').left - column('1:04').right, 28);
+    expect(column('8').top, column('1:04').top);
+  });
+}
+
+bool _isWin(SoundEffect effect) => effect == SoundEffect.win;

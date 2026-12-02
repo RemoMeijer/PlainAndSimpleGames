@@ -121,6 +121,14 @@ final KlondikeState nearWon = KlondikeState(
   moves: 0,
 );
 
+/// After a tap on Q♦ of [nearWon], plays the finish until its last card has landed: the frame
+/// the cascade starts in, before it has moved (docs/look.md §9).
+Future<void> pumpFinish(WidgetTester tester) async {
+  await tester.pump();
+  // Q♦ lands at 190 ms; the last of the seven after it sets off 6 × 60 ms later.
+  await tester.pump(const Duration(milliseconds: 190 + 360 + 190 + 1));
+}
+
 /// A storage folder of the test's own, deleted after it.
 AppStorage tempStorage() {
   final storage = AppStorage(

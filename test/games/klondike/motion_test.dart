@@ -2,6 +2,7 @@ import 'package:flutter/scheduler.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:plainsimplegames/games/klondike/board.dart';
+import 'package:plainsimplegames/games/klondike/cascade.dart';
 import 'package:plainsimplegames/games/klondike/motion.dart';
 import 'package:plainsimplegames/games/klondike/win_card.dart';
 import 'package:plainsimplegames/retro/card_back.dart';
@@ -100,7 +101,8 @@ void main() {
     await tapCard(tester, card('Qd'));
     await tester.pump();
     final setOff = <int, int>{};
-    for (var ms = 5; ms <= 800; ms += 5) {
+    // Until the last has landed: then the cascade takes the cards off the table.
+    for (var ms = 5; ms <= 740; ms += 5) {
       await tester.pump(_ms * 5);
       for (final card in finish) {
         if (shownRect(tester, card) != rest[card]) {
@@ -114,7 +116,7 @@ void main() {
     for (var i = 1; i < times.length; i++) {
       expect(times[i] - times[i - 1], 60);
     }
-    await tester.pump(winRise);
+    await tester.pumpAndSettle();
     expect(_ticking, 0);
   });
 
@@ -222,14 +224,17 @@ void main() {
   });
 
   testWidgets(
-    'the win card rises in 320 ms while the table chips fade in 180 ms',
+    'the win card rises 1.6 s into the cascade, in 320 ms, while the table chips fade in 180 ms',
     (tester) async {
       final c = await pumpScreen(tester, rules: TestRules(startState: nearWon));
       await tapCard(tester, card('Qd'));
-      await tester.pump();
-      // Q♦ lands at 190 ms; the last of the seven after it sets off 6 × 60 ms later.
-      await tester.pump(_ms * (190 + 360 + 190 + 1));
+      await pumpFinish(tester);
       expect(c.outcome, Outcome.won);
+      // The cascade's first frame, then just before 1.6 s.
+      await tester.pump();
+      await tester.pump(winRiseAfter - _ms);
+      expect(find.byType(WinCard), findsNothing);
+      await tester.pump(_ms);
       Opacity winCard() => tester.widget<Opacity>(
         find.ancestor(of: find.byType(WinCard), matching: find.byType(Opacity)),
       );
@@ -252,7 +257,6 @@ void main() {
       expect(winCard().opacity, 1);
       final up = tester.getRect(find.byType(WinCard));
       expect(low.top - up.top, closeTo(60 + up.height * .02, 1));
-      expect(_ticking, 0);
     },
   );
 

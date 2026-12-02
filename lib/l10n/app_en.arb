@@ -137,6 +137,24 @@
     "description": "Small label under the number of moves on the win card. Shown in capitals."
   },
 
+  "klondikeWinTime": "Time",
+  "@klondikeWinTime": {
+    "description": "Small label under the play time on the win card. Shown in capitals."
+  },
+
+  "klondikeWinClock": "{minutes}:{seconds}",
+  "@klondikeWinClock": {
+    "description": "The play time on the win card: whole minutes, then the seconds always as two digits, like 0:04 or 12:30.",
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      },
+      "seconds": {
+        "type": "String"
+      }
+    }
+  },
+
   "klondikeSettings": "Settings",
   "@klondikeSettings": {
     "description": "Screen-reader label of the chip at the top right of the game screen: opens or closes the settings menu."

@@ -58,7 +58,7 @@ void main() {
       await tester.pump();
       await tester.pump(LegStyle.move.length + _ms * 5);
       expect(sound.played, [place, place], reason: 'the first of the finish');
-      await tester.pumpAndSettle();
+      await pumpFinish(tester);
       expect(sound.played, [...List.filled(8, place), SoundEffect.win]);
     },
   );
@@ -132,7 +132,8 @@ void main() {
     sound.played.clear();
     await tapCard(tester, card('Qd'));
     await tester.pump();
-    expect(sound.played, [place, SoundEffect.win]);
+    // The win card appears with its "place" sound (look.md §9, §10.9) as the game is won.
+    expect(sound.played, [place, place, SoundEffect.win]);
 
     sound.played.clear();
     await tester.tap(chip('Deal again'));

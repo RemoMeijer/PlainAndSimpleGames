@@ -10,17 +10,21 @@ import '../../retro/surface.dart';
 import '../../retro/type.dart';
 
 /// The printed win card of docs/look.md §9, without the cascade behind it: caption, the blush
-/// circle with its sun, "Well played", the move count, and Home and Deal again (the screen's
-/// one accent element). The game keeps no time yet, so the card shows moves only.
+/// circle with its sun, "Well played", the time and the move count side by side, and Home and
+/// Deal again (the screen's one accent element).
 class WinCard extends StatelessWidget {
   const WinCard({
     required this.moves,
+    required this.timeMs,
     required this.onHome,
     required this.onDealAgain,
     super.key,
   });
 
   final int moves;
+
+  /// The game's play time, shown as m:ss.
+  final int timeMs;
   final VoidCallback onHome;
   final VoidCallback onDealAgain;
 
@@ -35,6 +39,12 @@ class WinCard extends StatelessWidget {
     Widget caps(String text, TextStyle style) => Padding(
       padding: EdgeInsets.only(left: style.letterSpacing!),
       child: Text(text.toUpperCase(), style: style),
+    );
+    Widget stat(String number, String name) => Column(
+      children: [
+        Text(number, style: RetroType.winNumber.copyWith(color: colors.ink)),
+        caps(name, label),
+      ],
     );
     return CustomPaint(
       painter: PrintedCardPainter(colors, radius: RetroShape.radiusLid + 2),
@@ -54,11 +64,14 @@ class WinCard extends StatelessWidget {
                 style: RetroType.winHeadline.copyWith(color: colors.ink),
               ),
               const SizedBox(height: 8),
-              Text(
-                moves.toString(),
-                style: RetroType.winNumber.copyWith(color: colors.ink),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  stat(_clock(l10n, timeMs), l10n.klondikeWinTime),
+                  const SizedBox(width: 28),
+                  stat(moves.toString(), l10n.klondikeWinMoves),
+                ],
               ),
-              caps(l10n.klondikeWinMoves, label),
               const SizedBox(height: 16),
               Wrap(
                 spacing: 10,
@@ -86,6 +99,15 @@ class WinCard extends StatelessWidget {
   }
 }
 
+/// [ms] as minutes and two-digit seconds, like 0:04 (look.md §9 mockup).
+String _clock(AppLocalizations l10n, int ms) {
+  final seconds = ms ~/ 1000;
+  return l10n.klondikeWinClock(
+    seconds ~/ 60,
+    (seconds % 60).toString().padLeft(2, '0'),
+  );
+}
+
 /// How long the win card takes to rise, and the table's chips to fade out (look.md §9).
 const winRise = Duration(milliseconds: 320);
 const chipsFade = Duration(milliseconds: 180);
@@ -97,11 +119,18 @@ double chipsLeft(double progress) => math.max(
 );
 
 /// The win card [progress] of the way through its entrance (look.md §9): it rises from 60 pt
-/// lower, scale 0.96 → 1.01 → 1, opacity 0 → 1, eased `cubic-bezier(.25,.8,.3,1)`.
+/// lower, scale 0.96 → 1.01 → 1, opacity 0 → 1, eased `cubic-bezier(.25,.8,.3,1)`. It lies
+/// [top] down its area (see [WinCardPlace]), shrinking to fit.
 class WinEntrance extends StatelessWidget {
-  const WinEntrance({required this.progress, required this.child, super.key});
+  const WinEntrance({
+    required this.progress,
+    required this.top,
+    required this.child,
+    super.key,
+  });
 
   final double progress;
+  final double top;
   final Widget child;
 
   static const _ease = Cubic(.25, .8, .3, 1);
@@ -111,11 +140,17 @@ class WinEntrance extends StatelessWidget {
     final e = _ease.transform(progress);
     // The 1.01 peak at 70 % of the way is our choice: not given by the sheet (look.md §9).
     final scale = e < .7 ? .96 + .05 * e / .7 : 1.01 - .01 * (e - .7) / .3;
-    return Opacity(
-      opacity: e,
-      child: Transform.translate(
-        offset: Offset(0, 60 * (1 - e)),
-        child: Transform.scale(scale: scale, child: child),
+    return CustomSingleChildLayout(
+      delegate: WinCardPlace(top),
+      child: Opacity(
+        opacity: e,
+        child: Transform.translate(
+          offset: Offset(0, 60 * (1 - e)),
+          child: Transform.scale(
+            scale: scale,
+            child: FittedBox(fit: BoxFit.scaleDown, child: child),
+          ),
+        ),
       ),
     );
   }

@@ -90,6 +90,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get klondikeWinMoves => 'Moves';
 
   @override
+  String get klondikeWinTime => 'Time';
+
+  @override
+  String klondikeWinClock(int minutes, String seconds) {
+    return '$minutes:$seconds';
+  }
+
+  @override
   String get klondikeSettings => 'Settings';
 
   @override

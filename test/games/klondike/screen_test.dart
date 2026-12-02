@@ -70,7 +70,7 @@ void main() {
       expect(next, isNot(rectMoreOrLessEquals(nextTo)));
       expect(shownRect(tester, card('Qd')), rectMoreOrLessEquals(queenTo));
 
-      await tester.pumpAndSettle();
+      await pumpFinish(tester);
       expectAllInPlace(tester, c.state);
       expect(c.state, isNot(same(start)));
     });
@@ -291,14 +291,15 @@ void main() {
         reason: 'the finish still plays',
       );
 
-      await tester.pumpAndSettle();
-      expect(find.text('Well played'), findsOneWidget);
+      await pumpFinish(tester);
       // Q♦ and the seven cards the finish sent up (C11).
       expect(c.state.moves, 8);
       expectAllInPlace(tester, c.state);
       for (var card = 0; card < 52; card++) {
         expect(hasTapHandler(tester, card), isFalse, reason: 'card $card');
       }
+      await tester.pumpAndSettle();
+      expect(find.text('Well played'), findsOneWidget);
       // The win card's chips take over from those on the table (look.md §9).
       expect(find.byType(WinCard), findsOneWidget);
       expect(chip('Undo'), findsNothing);

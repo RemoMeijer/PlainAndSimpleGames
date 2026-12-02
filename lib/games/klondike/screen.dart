@@ -19,6 +19,7 @@ import '../../session/settings.dart';
 import '../../session/sound_effects.dart';
 import 'abandon_dialog.dart';
 import 'board.dart';
+import 'cascade.dart';
 import 'frame.dart';
 import 'hud.dart';
 import 'input.dart';
@@ -70,10 +71,16 @@ class _KlondikeScreenState extends State<KlondikeScreen>
 
   late final BoardSounds _sounds;
 
+  /// The cards bouncing off the foundations once the game is won (look.md §9).
+  late final _cascade = Cascade(
+    vsync: this,
+    onBounce: () => widget.sound.play(SoundEffect.win),
+    onRise: () => _showWin(rise: true),
+  );
+
   KlondikeController get _game => widget.controller;
 
-  /// Once the last card has arrived, not while the finish still sends cards home. The rise
-  /// 1.6 s into the cascade (look.md §9) comes with the cascade.
+  /// Once the last card has arrived, not while the finish still sends cards home.
   bool get _won => _game.outcome == Outcome.won && !_motion.isMoving;
 
   /// ARCHITECTURE.md §9: no animation when the system asks for reduced motion.
@@ -105,16 +112,30 @@ class _KlondikeScreenState extends State<KlondikeScreen>
     _sounds.dispose();
     _motion.dispose();
     _win.dispose();
+    _cascade.dispose();
     super.dispose();
   }
 
-  /// The win card rises once the game is won and its cards have arrived; a new game hides it.
+  /// Once the game is won and its cards are home the cascade starts (look.md §9, §10.9).
   void _onMotion() {
     if (!_won) {
+      if (_cascade.flight != null) _cascade.clear();
       if (!_win.isDismissed) _win.value = 0;
-    } else if (_win.isDismissed) {
-      _animate ? unawaited(_win.forward()) : _win.value = 1;
+    } else if (_win.isDismissed && _cascade.flight == null) {
+      _animate
+          ? _cascade.start(context, _game.state, _game.seed)
+          : _showWin(rise: false);
     }
+  }
+
+  /// A tap anywhere during the cascade stops it and shows the win card at once (look.md §9).
+  void _skip() {
+    if (_cascade.skip()) _showWin(rise: false);
+  }
+
+  void _showWin({required bool rise}) {
+    if (_win.isDismissed) widget.sound.play(SoundEffect.place);
+    rise ? unawaited(_win.forward()) : _win.value = 1;
   }
 
   /// Every change of the game is shown at once and the chips updated. When the change came
@@ -229,132 +250,140 @@ class _KlondikeScreenState extends State<KlondikeScreen>
     );
     const chipGap = TableFrame.chipGap, inset = TableFrame.homeInset;
 
-    return RetroPressSound(
-      onPress: () => widget.sound.play(SoundEffect.press),
-      child: RetroSystemBars(
-        child: DefaultTextStyle(
-          style: const TextStyle(),
-          child: CustomPaint(
-            painter: BackgroundPainter.table(colors, top: f.topBar),
-            child: ListenableBuilder(
-              listenable: Listenable.merge([_motion, _win]),
-              // The board follows the motion's frames itself.
-              child: KlondikeBoard(
-                motion: _motion,
-                onCardTap: _onCardTap,
-                onStockTap: _onStockTap,
-                top: f.boardTop,
-                bottom: f.boardBottom,
-              ),
-              builder: (context, board) {
-                final won = _won;
-                // The table's Undo and Deal again fade out as the win card rises (§9).
-                final chips = won ? chipsLeft(_win.value) : 1.0;
-                Widget fading(Widget chip) => IgnorePointer(
-                  ignoring: won,
-                  child: Opacity(opacity: chips, child: chip),
-                );
-                final (undoChip, dealChip) = (fading(undo), fading(dealAgain));
-                return Stack(
-                  fit: StackFit.expand,
-                  children: [
-                    Positioned(
-                      top: f.top,
-                      left: f.left,
-                      right: f.right,
-                      bottom: f.bottom,
-                      child: board!,
-                    ),
-                    // Sideways the chips and the title lie in the gutters beside the columns.
-                    if (f.gutter case (:final left, :final right)) ...[
-                      f.inGutter(
-                        left,
-                        true,
-                        Alignment.topLeft,
-                        Row(
-                          children: [
-                            home,
-                            const SizedBox(width: chipGap),
-                            settings,
-                          ],
-                        ),
+    return Listener(
+      onPointerDown: (_) => _skip(),
+      child: RetroPressSound(
+        onPress: () => widget.sound.play(SoundEffect.press),
+        child: RetroSystemBars(
+          child: DefaultTextStyle(
+            style: const TextStyle(),
+            child: CustomPaint(
+              painter: BackgroundPainter.table(colors, top: f.topBar),
+              child: ListenableBuilder(
+                listenable: Listenable.merge([_motion, _win]),
+                // The board follows the motion's frames and the cascade itself.
+                child: KlondikeBoard(
+                  motion: _motion,
+                  cascade: _cascade,
+                  onCardTap: _onCardTap,
+                  onStockTap: _onStockTap,
+                  top: f.boardTop,
+                  bottom: f.boardBottom,
+                ),
+                builder: (context, board) {
+                  final won = _won;
+                  // The table's Undo and Deal again fade out as the win card rises (§9).
+                  final chips = won ? chipsLeft(_win.value) : 1.0;
+                  Widget fading(Widget chip) => IgnorePointer(
+                    ignoring: won,
+                    child: Opacity(opacity: chips, child: chip),
+                  );
+                  final (undoChip, dealChip) = (
+                    fading(undo),
+                    fading(dealAgain),
+                  );
+                  return Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      Positioned(
+                        top: f.top,
+                        left: f.left,
+                        right: f.right,
+                        bottom: f.bottom,
+                        child: board!,
                       ),
-                      f.inGutter(right, true, Alignment.topCenter, hud()),
-                      // The win card's own chips take over from these (look.md §9).
-                      if (chips > 0) ...[
-                        f.inGutter(left, false, Alignment.bottomLeft, undoChip),
+                      // Sideways the chips and the title lie in the gutters beside the columns.
+                      if (f.gutter case (:final left, :final right)) ...[
                         f.inGutter(
-                          right,
-                          false,
-                          Alignment.bottomRight,
-                          dealChip,
+                          left,
+                          true,
+                          Alignment.topLeft,
+                          Row(
+                            children: [
+                              home,
+                              const SizedBox(width: chipGap),
+                              settings,
+                            ],
+                          ),
                         ),
-                      ],
-                    ] else ...[
-                      // Between the Home and settings chips, so large text shrinks the title
-                      // rather than running it under a chip.
-                      Positioned(
-                        top: f.hudTop,
-                        left: f.left + inset + TableFrame.chip + chipGap,
-                        right: f.right + inset + TableFrame.chip + chipGap,
-                        child: TableFrame.fitted(Alignment.topCenter, hud()),
-                      ),
-                      Positioned(
-                        top: f.chipTop,
-                        left: f.left + inset,
-                        child: home,
-                      ),
-                      Positioned(
-                        top: f.chipTop,
-                        right: f.right + inset,
-                        child: settings,
-                      ),
-                      if (chips > 0) ...[
-                        // Each chip keeps to its half, so large text shrinks the labels rather
-                        // than running one chip into the other.
-                        Positioned(
-                          left: f.left + TableFrame.bottomInset,
-                          width: f.halfWidth,
-                          bottom: f.chipsBottom,
-                          child: TableFrame.fitted(
+                        f.inGutter(right, true, Alignment.topCenter, hud()),
+                        // The win card's own chips take over from these (look.md §9).
+                        if (chips > 0) ...[
+                          f.inGutter(
+                            left,
+                            false,
                             Alignment.bottomLeft,
                             undoChip,
                           ),
-                        ),
-                        Positioned(
-                          right: f.right + TableFrame.bottomInset,
-                          width: f.halfWidth,
-                          bottom: f.chipsBottom,
-                          child: TableFrame.fitted(
+                          f.inGutter(
+                            right,
+                            false,
                             Alignment.bottomRight,
                             dealChip,
                           ),
+                        ],
+                      ] else ...[
+                        // Between the Home and settings chips, so large text shrinks the title
+                        // rather than running it under a chip.
+                        Positioned(
+                          top: f.hudTop,
+                          left: f.left + inset + TableFrame.chip + chipGap,
+                          right: f.right + inset + TableFrame.chip + chipGap,
+                          child: TableFrame.fitted(Alignment.topCenter, hud()),
                         ),
+                        Positioned(
+                          top: f.chipTop,
+                          left: f.left + inset,
+                          child: home,
+                        ),
+                        Positioned(
+                          top: f.chipTop,
+                          right: f.right + inset,
+                          child: settings,
+                        ),
+                        if (chips > 0) ...[
+                          // Each chip keeps to its half, so large text shrinks the labels rather
+                          // than running one chip into the other.
+                          Positioned(
+                            left: f.left + TableFrame.bottomInset,
+                            width: f.halfWidth,
+                            bottom: f.chipsBottom,
+                            child: TableFrame.fitted(
+                              Alignment.bottomLeft,
+                              undoChip,
+                            ),
+                          ),
+                          Positioned(
+                            right: f.right + TableFrame.bottomInset,
+                            width: f.halfWidth,
+                            bottom: f.chipsBottom,
+                            child: TableFrame.fitted(
+                              Alignment.bottomRight,
+                              dealChip,
+                            ),
+                          ),
+                        ],
                       ],
-                    ],
-                    if (won)
-                      Positioned.fill(
-                        top: f.topBar,
-                        // Room for the card's edge strip, which paints below its box.
-                        bottom: f.bottom + RetroShape.edgeWinCard,
-                        child: CustomSingleChildLayout(
-                          delegate: WinCardPlace(f.winTop),
+                      if (won && !_win.isDismissed)
+                        Positioned.fill(
+                          top: f.topBar,
+                          // Room for the card's edge strip, which paints below its box.
+                          bottom: f.bottom + RetroShape.edgeWinCard,
                           child: WinEntrance(
                             progress: _win.value,
-                            child: FittedBox(
-                              fit: BoxFit.scaleDown,
-                              child: WinCard(
-                                moves: _game.state.moves,
-                                onHome: _home,
-                                onDealAgain: () => unawaited(_newGame()),
-                              ),
+                            top: f.winTop,
+                            child: WinCard(
+                              moves: _game.state.moves,
+                              timeMs: _game.elapsedMs,
+                              onHome: _home,
+                              onDealAgain: () => unawaited(_newGame()),
                             ),
                           ),
                         ),
-                      ),
-                  ],
-                );
-              },
+                    ],
+                  );
+                },
+              ),
             ),
           ),
         ),
@@ -362,9 +391,10 @@ class _KlondikeScreenState extends State<KlondikeScreen>
     );
   }
 
-  /// Going home finishes a deal or a group at once (look.md §10.4).
+  /// Going home finishes a deal or a group at once (look.md §10.4), with no cascade.
   void _home() {
     _settle();
+    _cascade.skip();
     unawaited(Navigator.maybePop(context));
   }
 }
