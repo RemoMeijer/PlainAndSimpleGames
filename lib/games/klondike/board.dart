@@ -11,6 +11,7 @@ import '../../retro/card_drawings.dart';
 import '../../retro/card_face.dart';
 import '../../retro/colors.dart';
 import '../../retro/slot.dart';
+import 'card_motion.dart';
 import 'card_names.dart';
 import 'input.dart';
 import 'layout.dart';
@@ -50,6 +51,10 @@ class _KlondikeBoardState extends State<KlondikeBoard> {
   final _layouts = HashMap<KlondikeState, KlondikeLayout>.identity();
   Size _layoutSize = Size.zero;
   (double, double) _layoutRoom = (0, 0);
+
+  /// Every card's legs through the group on screen, and what they were worked out for.
+  Map<int, List<Leg>> _legs = const {};
+  Object? _legsFor;
 
   /// The painters of every card face, the back and every slot, built once per token set and
   /// language rather than on every frame (ARCHITECTURE.md §9, Painting).
@@ -121,29 +126,64 @@ class _KlondikeBoardState extends State<KlondikeBoard> {
     );
   }
 
+  /// Works out where every card goes in each step of the group on screen, once per group and
+  /// size, so a frame only looks its legs up.
+  Map<int, List<Leg>> _legsOf(Size size) {
+    final motion = widget.motion;
+    final states = motion.states;
+    final key = (states, size, widget.top, widget.bottom);
+    if (key == _legsFor) return _legs;
+    _layouts.removeWhere((s, _) => !states.any((k) => identical(k, s)));
+    final legs = <int, List<Leg>>{};
+    for (var i = 1; i < states.length; i++) {
+      final from = _layoutOf(states[i - 1], size);
+      final point = from.cardSize.width / 48;
+      final style = motion.styles[i];
+      for (final MapEntry(key: card, value: place) in _layoutOf(
+        states[i],
+        size,
+      ).cards.entries) {
+        final was = from.cards[card]!;
+        if (was.rect == place.rect && was.faceUp == place.faceUp) continue;
+        final delay = legDelay(
+          style,
+          states[i - 1],
+          states[i],
+          place.pile,
+          place.order,
+        );
+        final leg = Leg(motion.starts[i] + delay, was, place, style);
+        final earlier = legs[card] ??= [];
+        earlier.add(earlier.isEmpty ? leg : leg.after(earlier.last, point));
+      }
+    }
+    _legsFor = key;
+    return _legs = legs;
+  }
+
   Widget _table(Size size, _Painters painters, _Words words) {
     final motion = widget.motion;
     final state = motion.to;
     final to = _layoutOf(state, size);
-    final from = _layoutOf(motion.from, size);
-    _layouts.removeWhere(
-      (s, _) => !identical(s, state) && !identical(s, motion.from),
-    );
-    final t = motion.progress;
-    final width = to.cardSize.width;
+    final legs = _legsOf(size);
+    final time = motion.time;
+    final point = to.cardSize.width / 48;
 
-    // Cards on the move are painted above the others, each group bottom → top in its pile.
+    // Cards on the move are painted above the others (§10.1), each pile bottom → top.
     final cards =
         [
           for (final MapEntry(key: card, value: place) in to.cards.entries)
             (
               card: card,
               place: place,
-              moving: from.cards[card]?.rect != place.rect,
+              pose: switch (legs[card]) {
+                final legs? => cardPose(legs, time, point),
+                null => restingPose(place),
+              },
             ),
         ]..sort((a, b) {
-          if (a.moving != b.moving) return a.moving ? 1 : -1;
-          return a.place.order.compareTo(b.place.order);
+          if (a.pose.moving != b.pose.moving) return a.pose.moving ? 1 : -1;
+          return a.pose.order.compareTo(b.pose.order);
         });
 
     return Stack(
@@ -153,25 +193,48 @@ class _KlondikeBoardState extends State<KlondikeBoard> {
             rect: to.slots[pile],
             child: _slot(pile, state, painters, words),
           ),
-        for (final (:card, :place, moving: _) in cards)
+        for (final (:card, :place, :pose) in cards)
           Positioned.fromRect(
             key: ValueKey(card),
-            rect: Rect.lerp(
-              from.cards[card]?.rect ?? place.rect,
-              place.rect,
-              t,
-            )!.shift(Offset(motion.shakeOffset(card) * width, 0)),
-            child: _CardView(
-              label: _label(card, place, state, to, words),
-              onTap: isTappable(state, place.pile, place.order)
-                  ? (place.pile == stockPile
-                        ? widget.onStockTap
-                        : () => widget.onCardTap(card))
-                  : null,
-              painter: place.faceUp ? painters.faces[card] : painters.back,
+            rect: pose.rect.translate(motion.shakeOffset(card) * point, 0),
+            child: Transform(
+              alignment: Alignment.center,
+              transform: Matrix4.diagonal3Values(
+                pose.scale * pose.flip,
+                pose.scale,
+                1,
+              ),
+              child: _CardView(
+                label: _label(card, place, state, to, words),
+                onTap: isTappable(state, place.pile, place.order)
+                    ? (place.pile == stockPile
+                          ? widget.onStockTap
+                          : () => widget.onCardTap(card))
+                    : null,
+                painter: _painterOf(card, pose, painters),
+              ),
             ),
           ),
       ],
+    );
+  }
+
+  /// The cached painter of [card]'s side up, or while it is lifted one with its lifted shadow.
+  CustomPainter _painterOf(int card, CardPose pose, _Painters painters) {
+    if (pose.lift == 0) {
+      return pose.faceUp ? painters.faces[card] : painters.back;
+    }
+    // Only for the few cards on the move, for the frames they move.
+    if (!pose.faceUp) {
+      return CardBackPainter(colors: painters.colors, lift: pose.lift);
+    }
+    final face = painters.faces[card];
+    return CardFacePainter(
+      rank: face.rank,
+      suit: face.suit,
+      rankLabel: face.rankLabel,
+      colors: painters.colors,
+      lift: pose.lift,
     );
   }
 

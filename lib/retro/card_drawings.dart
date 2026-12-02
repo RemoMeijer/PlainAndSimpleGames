@@ -113,7 +113,7 @@ RRect cardOutline(Size size) => RRect.fromRectAndRadius(
 /// at a 48 pt card, and they all scale with its width (§6.1).
 double cardPoint(Size size) => size.width / 48;
 
-/// The paper, edge strip, resting shadow and grain of a card (look.md §4.1–§4.3, §6.2, §6.3):
+/// The paper, edge strip, shadows and grain of a card (look.md §4.1–§4.3, §6.2, §6.3):
 /// [back] for a card back, else a face.
 SurfacePaints cardSurface(RetroColors colors, Size size, {required bool back}) {
   // Every screen paints one card size at a time, so only that size is kept: a resize drops
@@ -126,13 +126,26 @@ SurfacePaints cardSurface(RetroColors colors, Size size, {required bool back}) {
     face: back ? colors.back : colors.paper,
     edge: back ? colors.backEdge : colors.paperEdge,
     edgeHeight: RetroShape.edgeCard * cardPoint(size),
-    // `1 3 5 shadow` (§4.2); the lifted shadow belongs to the move animation.
+    // `1 3 5 shadow` at rest; lifted `3 13 18` light, `2 14 18` night (§4.2).
     resting: [
       BoxShadow(
         color: colors.shadow,
         offset: const Offset(1, 3),
         blurRadius: 5,
       ),
+    ],
+    lifted: [
+      colors.brightness == Brightness.dark
+          ? const BoxShadow(
+              color: Color.fromRGBO(0, 0, 0, .5),
+              offset: Offset(2, 14),
+              blurRadius: 18,
+            )
+          : const BoxShadow(
+              color: Color.fromRGBO(60, 40, 30, .24),
+              offset: Offset(3, 13),
+              blurRadius: 18,
+            ),
     ],
   );
 }

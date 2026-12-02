@@ -1,97 +1,162 @@
 import 'dart:async';
-import 'dart:collection';
-import 'dart:math' as math;
 
 import 'package:flutter/animation.dart';
 import 'package:flutter/foundation.dart';
 import 'package:plainsimplegames_core/games/klondike/state.dart';
 
-/// How long one step of a group takes on screen: ARCHITECTURE.md §9 allows about 200 ms, and
-/// the finish sends several cards up one after another and should still feel quick.
-const stepDuration = Duration(milliseconds: 150);
+import 'card_motion.dart';
 
-/// How long a card shakes after a tap that has no legal move.
-const shakeDuration = Duration(milliseconds: 200);
+/// How long a card shakes after a tap that has no legal move (docs/look.md §10.5).
+const shakeDuration = Duration(milliseconds: 170);
 
-/// How far a shaking card swings to each side, as a fraction of the card width.
-const shakeAmplitude = 0.08;
+/// How far apart the cards of the finish set off (§8.7).
+const finishGap = Duration(milliseconds: 60);
+
+/// When the deal starts after the sweep began, and when its first card sets off after that;
+/// then one card every [dealGap] (§10.4).
+const dealAfterSweep = Duration(milliseconds: 430);
+const dealLead = Duration(milliseconds: 80);
+const dealGap = Duration(milliseconds: 26);
+
+/// The shake's keys in sheet points, evenly spaced: x 0 → −3 → 3 → −1.5 → 0 (§10.5).
+const _shakeKeys = [0.0, -3.0, 3.0, -1.5, 0.0];
 
 /// What the board shows and how its cards get there (ARCHITECTURE.md §8, "Animating a group").
 ///
-/// Each card is drawn [progress] of the way from its place in [from] to its place in [to]. A
-/// group's step states play one after another, each step from the one before; when the last
-/// has arrived, [from] and [to] are the same state and no ticker runs (§9: nothing ticks while
-/// the board is idle).
+/// A group is a list of [states], each step from the one before, starting [starts] into the
+/// group in [styles] (index 0 is the state the group starts from). Each card is drawn where
+/// its legs put it at [time]. When the last card has arrived, only the last state is left and
+/// no ticker runs (§9: nothing ticks while the board is idle).
 ///
-/// Notifies when a step begins or ends, which is when the status line and the win message may
-/// change; [frames] also notifies on every animation frame, for the board itself.
+/// Notifies when a step begins, when the group ends, and on [show]: when the status line and
+/// the win card may change; [frames] also notifies on every animation frame, for the board.
 final class BoardMotion extends ChangeNotifier {
   BoardMotion({required TickerProvider vsync, required KlondikeState shown})
-    : _from = shown,
-      _to = shown,
-      _step = AnimationController(
-        vsync: vsync,
-        duration: stepDuration,
-        value: 1,
-      ),
+    : _states = [shown],
+      _group = AnimationController(vsync: vsync, value: 1),
       _shake = AnimationController(vsync: vsync, duration: shakeDuration) {
-    _step.addStatusListener(_onStepStatus);
+    _group
+      ..addListener(_advance)
+      ..addStatusListener(_onGroupStatus);
     _shake.addStatusListener(_onShakeStatus);
   }
 
-  final AnimationController _step;
+  final AnimationController _group;
   final AnimationController _shake;
 
-  /// The step states still to come after [to], in order.
-  final Queue<KlondikeState> _pending = Queue();
-
-  KlondikeState _from;
-  KlondikeState _to;
+  List<KlondikeState> _states;
+  List<Duration> _starts = const [Duration.zero];
+  List<LegStyle> _styles = const [LegStyle.move];
+  Duration _length = Duration.zero;
+  int _reached = 0;
+  bool _playing = false;
+  bool _dealing = false;
   Set<int> _shaking = const {};
 
-  /// Where the cards of the current step come from.
-  KlondikeState get from => _from;
+  /// The group's states: where it starts, then every step.
+  List<KlondikeState> get states => _states;
 
-  /// Where the cards of the current step go: what the board shows once it is idle.
-  KlondikeState get to => _to;
+  /// When each step begins, from the start of the group.
+  List<Duration> get starts => _starts;
 
-  /// How far the current step is, 0–1, eased.
-  double get progress => Curves.easeOut.transform(_step.value);
+  /// How the cards of each step move.
+  List<LegStyle> get styles => _styles;
 
-  /// Whether a step is under way or still to come.
-  bool get isMoving => _step.isAnimating || _pending.isNotEmpty;
+  /// How far into the group the board is.
+  Duration get time => _length * _group.value;
 
-  /// Notifies on every frame of a step or a shake, and whenever [from] or [to] change.
-  late final Listenable frames = Listenable.merge([this, _step, _shake]);
+  /// The state of the last step that has begun: the board's tap handlers and move count follow
+  /// it. Once the board is idle, what it shows.
+  KlondikeState get to => _states[_reached];
 
-  /// Shows [state] at once and ends any step or shake. Input during a cascade calls this with
+  /// Whether a group is under way.
+  bool get isMoving => _playing;
+
+  /// Whether a deal is under way: taps wait for it (§10.4).
+  bool get isDealing => _dealing;
+
+  /// Notifies on every frame of a group or a shake, and whenever [to] changes.
+  late final Listenable frames = Listenable.merge([this, _group, _shake]);
+
+  /// Shows [state] at once and ends any group or shake. Input during a group calls this with
   /// the controller's state before it is handled, so a tap always acts on the board the
   /// controller holds and never waits for an animation.
   void show(KlondikeState state) {
-    _pending.clear();
-    _from = state;
-    _to = state;
-    _shaking = const {};
-    // Setting a value stops the controller, so no ticker is left running.
-    _step.value = 1;
-    _shake.value = 0;
+    _reset(state);
     notifyListeners();
   }
 
-  /// Moves the cards from [from] through each of [steps] in turn. Without [animate] (the system
-  /// asks for reduced motion) the last step is shown at once.
+  void _reset(KlondikeState state) {
+    _idle(state);
+    _shaking = const {};
+    // Setting a value stops the controller, so no ticker is left running.
+    _group.value = 1;
+    _shake.value = 0;
+  }
+
+  /// Moves the cards from [from] through [steps]: the first is the player's move, any after it
+  /// the finish (input.dart's `tapGroup`), whose cards set off [finishGap] apart once the move
+  /// has landed (§8.7). Without [animate] (the system asks for reduced motion) the last step is
+  /// shown at once.
   void play(
     KlondikeState from,
     List<KlondikeState> steps, {
     required bool animate,
   }) {
-    if (!animate) {
-      show(steps.last);
-      return;
+    if (!animate) return show(steps.last);
+    final states = [from, ...steps];
+    final landed = stepLength(LegStyle.move, from, steps.first);
+    _start(states, [
+      Duration.zero,
+      Duration.zero,
+      for (var k = 0; k < steps.length - 1; k++) landed + finishGap * k,
+    ], List.filled(states.length, LegStyle.move));
+  }
+
+  /// Deals [dealt] by hand, row by row, from all its cards on the stock place (§10.4). With
+  /// [from], the cards on the table first sweep onto that place; without, the table is empty.
+  /// Without [animate], or when [dealt] is no fresh deal, [dealt] is shown at once.
+  void deal(KlondikeState? from, KlondikeState dealt, {required bool animate}) {
+    final dealing = animate ? dealStates(dealt) : null;
+    if (dealing == null) return show(dealt);
+    final cards = dealing.length - 1;
+    final first = from == null ? dealLead : dealAfterSweep + dealLead;
+    _start(
+      [?from, ...dealing],
+      [
+        Duration.zero,
+        if (from != null) Duration.zero,
+        for (var k = 0; k < cards; k++) first + dealGap * k,
+      ],
+      [
+        LegStyle.sweep,
+        if (from != null) LegStyle.sweep,
+        for (var k = 0; k < cards; k++) LegStyle.deal,
+      ],
+      dealing: true,
+    );
+  }
+
+  /// Plays [states] from the first, each step beginning [starts] into the group. The group is
+  /// under way before anybody hears of it, so no listener sees the board idle in between.
+  void _start(
+    List<KlondikeState> states,
+    List<Duration> starts,
+    List<LegStyle> styles, {
+    bool dealing = false,
+  }) {
+    _reset(states.first);
+    _playing = true;
+    _dealing = dealing;
+    _states = states;
+    _starts = starts;
+    _styles = styles;
+    for (var i = 1; i < states.length; i++) {
+      final end = starts[i] + stepLength(styles[i], states[i - 1], states[i]);
+      if (end > _length) _length = end;
     }
-    show(from);
-    _pending.addAll(steps);
-    _next();
+    _group.duration = _length;
+    unawaited(_group.forward(from: 0));
   }
 
   /// Shakes [cards] sideways for a moment: the tap on them had no legal move.
@@ -100,29 +165,38 @@ final class BoardMotion extends ChangeNotifier {
     unawaited(_shake.forward(from: 0));
   }
 
-  /// How far [card] is pushed sideways by a shake right now, as a fraction of the card width.
+  /// How far [card] is pushed sideways by a shake right now, in sheet points.
   double shakeOffset(int card) {
     if (!_shaking.contains(card)) return 0;
-    final t = _shake.value;
-    // Three swings that die down, ending exactly where the card belongs.
-    return shakeAmplitude * math.sin(t * 6 * math.pi) * (1 - t);
+    final t = Curves.easeOut.transform(_shake.value) * (_shakeKeys.length - 1);
+    final key = t.floor().clamp(0, _shakeKeys.length - 2);
+    final (a, b) = (_shakeKeys[key], _shakeKeys[key + 1]);
+    return a + (b - a) * (t - key);
   }
 
-  void _next() {
-    _from = _to;
-    _to = _pending.removeFirst();
-    unawaited(_step.forward(from: 0));
+  void _advance() {
+    final before = _reached;
+    while (_reached < _states.length - 1 && _starts[_reached + 1] <= time) {
+      _reached++;
+    }
+    if (_reached != before) notifyListeners();
+  }
+
+  void _onGroupStatus(AnimationStatus status) {
+    if (status != AnimationStatus.completed) return;
+    _idle(_states.last);
     notifyListeners();
   }
 
-  void _onStepStatus(AnimationStatus status) {
-    if (status != AnimationStatus.completed) return;
-    if (_pending.isNotEmpty) {
-      _next();
-    } else if (!identical(_from, _to)) {
-      _from = _to;
-      notifyListeners();
-    }
+  /// Leaves only [state], with no group to play. Doesn't touch the controllers.
+  void _idle(KlondikeState state) {
+    _states = [state];
+    _starts = const [Duration.zero];
+    _styles = const [LegStyle.move];
+    _length = Duration.zero;
+    _reached = 0;
+    _playing = false;
+    _dealing = false;
   }
 
   void _onShakeStatus(AnimationStatus status) {
@@ -131,7 +205,7 @@ final class BoardMotion extends ChangeNotifier {
 
   @override
   void dispose() {
-    _step.dispose();
+    _group.dispose();
     _shake.dispose();
     super.dispose();
   }

@@ -15,6 +15,7 @@ import '../../retro/colors.dart';
 import '../../retro/shape.dart';
 import '../../retro/system_bars.dart';
 import '../../session/session_controller.dart';
+import 'abandon_dialog.dart';
 import 'board.dart';
 import 'hud.dart';
 import 'input.dart';
@@ -52,7 +53,18 @@ class _KlondikeScreenState extends State<KlondikeScreen>
     shown: widget.controller.state,
   );
 
+  /// The win card's entrance and the table chips fading out (look.md §9).
+  late final _win = AnimationController(
+    vsync: this,
+    duration: winRise,
+    value: _won ? 1 : 0,
+  );
+
   KlondikeController get _game => widget.controller;
+
+  /// Once the last card has arrived, not while the finish still sends cards home. The rise
+  /// 1.6 s into the cascade (look.md §9) comes with the cascade.
+  bool get _won => _game.outcome == Outcome.won && !_motion.isMoving;
 
   /// ARCHITECTURE.md §9: no animation when the system asks for reduced motion.
   bool get _animate => !MediaQuery.disableAnimationsOf(context);
@@ -61,13 +73,36 @@ class _KlondikeScreenState extends State<KlondikeScreen>
   void initState() {
     super.initState();
     _game.addListener(_onGameChanged);
+    _motion.addListener(_onMotion);
   }
+
+  /// A fresh game is dealt by hand when its screen opens (look.md §10.4); a started one shows
+  /// its board at once. Here rather than in [initState], which can't ask for reduced motion.
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_opened) return;
+    _opened = true;
+    if (!_game.started) _motion.deal(null, _game.state, animate: _animate);
+  }
+
+  bool _opened = false;
 
   @override
   void dispose() {
     _game.removeListener(_onGameChanged);
     _motion.dispose();
+    _win.dispose();
     super.dispose();
+  }
+
+  /// The win card rises once the game is won and its cards have arrived; a new game hides it.
+  void _onMotion() {
+    if (!_won) {
+      if (!_win.isDismissed) _win.value = 0;
+    } else if (_win.isDismissed) {
+      _animate ? unawaited(_win.forward()) : _win.value = 1;
+    }
   }
 
   /// Every change of the game is shown at once and the chips updated. When the change came
@@ -78,15 +113,15 @@ class _KlondikeScreenState extends State<KlondikeScreen>
     setState(() {});
   }
 
-  /// Ends a step cascade that may still be playing by showing the controller's state, and
-  /// returns that state: every input is handled on the board the controller holds, never on
-  /// one half-way through an animation.
+  /// Ends a group that may still be playing by showing the controller's state, and returns it:
+  /// every input acts on the board the controller holds, never on one half-way through.
   KlondikeState _settle() {
     _motion.show(_game.state);
     return _game.state;
   }
 
   void _onCardTap(int card) {
+    if (_motion.isDealing) return;
     final state = _settle();
     final at = locate(state, card);
     // The cascade may have carried the card to a place where it takes no tap.
@@ -94,13 +129,19 @@ class _KlondikeScreenState extends State<KlondikeScreen>
     final group = tapGroup(state, at.pile, at.index);
     if (group != null) {
       _play(state, group);
-    } else if (_animate) {
-      // Nothing legal: the card and those on it shake (the "can't" sound comes later).
-      _motion.shake({...state.piles[at.pile].skip(at.index)});
+    } else {
+      _refuse({...state.piles[at.pile].skip(at.index)});
     }
   }
 
+  /// Where every tap without a legal move ends up: [cards] shake (look.md §8.5, §10.5). The
+  /// "can't" sound belongs here; it plays with reduced motion too.
+  void _refuse(Set<int> cards) {
+    if (_animate) _motion.shake(cards);
+  }
+
   void _onStockTap() {
+    if (_motion.isDealing) return;
     final state = _settle();
     // Null only when the stock and the waste are both empty, or when the cascade the tap cut
     // short won the game: nothing to shake either way.
@@ -115,42 +156,21 @@ class _KlondikeScreenState extends State<KlondikeScreen>
 
   /// The cards of the undone group go back to their places in one step.
   void _undo() {
+    if (_motion.isDealing) return;
     final before = _settle();
     if (_game.undo()) _motion.play(before, [_game.state], animate: _animate);
   }
 
   Future<void> _newGame() async {
-    _settle();
+    if (_motion.isDealing) return;
+    final before = _settle();
     // Leaving a started game that isn't over abandons it (ARCHITECTURE.md §6): ask first.
     if (_game.started && _game.outcome == Outcome.playing) {
-      final confirmed = await _confirmAbandon();
+      final confirmed = await confirmAbandon(context);
       if (!confirmed || !mounted) return;
     }
-    // A new deal is shown at once: its cards have no old places worth animating from.
     _game.newGame();
-  }
-
-  Future<bool> _confirmAbandon() async {
-    final l10n = AppLocalizations.of(context);
-    final cancel = MaterialLocalizations.of(context).cancelButtonLabel;
-    final answer = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(l10n.klondikeAbandonTitle),
-        content: Text(l10n.klondikeAbandonMessage),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: Text(cancel),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: Text(l10n.klondikeDealAgain),
-          ),
-        ],
-      ),
-    );
-    return answer ?? false;
+    _motion.deal(before, _game.state, animate: _animate);
   }
 
   @override
@@ -242,7 +262,7 @@ class _KlondikeScreenState extends State<KlondikeScreen>
         child: CustomPaint(
           painter: BackgroundPainter.table(colors, top: topBar),
           child: ListenableBuilder(
-            listenable: _motion,
+            listenable: Listenable.merge([_motion, _win]),
             // The board follows the motion's frames itself.
             child: KlondikeBoard(
               motion: _motion,
@@ -252,8 +272,14 @@ class _KlondikeScreenState extends State<KlondikeScreen>
               bottom: boardBottom,
             ),
             builder: (context, board) {
-              // Once the last card has arrived, not while the winning cascade still plays.
-              final won = _game.outcome == Outcome.won && !_motion.isMoving;
+              final won = _won;
+              // The table's Undo and Deal again fade out as the win card rises (§9).
+              final chips = won ? chipsLeft(_win.value) : 1.0;
+              Widget fading(Widget chip) => IgnorePointer(
+                ignoring: won,
+                child: Opacity(opacity: chips, child: chip),
+              );
+              final (undoChip, dealChip) = (fading(undo), fading(dealAgain));
               return Stack(
                 fit: StackFit.expand,
                 children: [
@@ -268,9 +294,9 @@ class _KlondikeScreenState extends State<KlondikeScreen>
                     inGutter(left, true, Alignment.topLeft, home),
                     inGutter(right, true, Alignment.topCenter, hud()),
                     // The win card's own chips take over from these (look.md §9).
-                    if (!won) ...[
-                      inGutter(left, false, Alignment.bottomLeft, undo),
-                      inGutter(right, false, Alignment.bottomRight, dealAgain),
+                    if (chips > 0) ...[
+                      inGutter(left, false, Alignment.bottomLeft, undoChip),
+                      inGutter(right, false, Alignment.bottomRight, dealChip),
                     ],
                   ] else ...[
                     // Between the Home chip and the same margin on the right, so large text
@@ -289,7 +315,7 @@ class _KlondikeScreenState extends State<KlondikeScreen>
                       left: left + _homeInset,
                       child: home,
                     ),
-                    if (!won) ...[
+                    if (chips > 0) ...[
                       // Each chip keeps to its half, so large text shrinks the labels rather
                       // than running one chip into the other.
                       Positioned(
@@ -298,7 +324,10 @@ class _KlondikeScreenState extends State<KlondikeScreen>
                         bottom: chipsBottom,
                         child: Align(
                           alignment: Alignment.bottomLeft,
-                          child: FittedBox(fit: BoxFit.scaleDown, child: undo),
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: undoChip,
+                          ),
                         ),
                       ),
                       Positioned(
@@ -309,7 +338,7 @@ class _KlondikeScreenState extends State<KlondikeScreen>
                           alignment: Alignment.bottomRight,
                           child: FittedBox(
                             fit: BoxFit.scaleDown,
-                            child: dealAgain,
+                            child: dealChip,
                           ),
                         ),
                       ),
@@ -321,13 +350,16 @@ class _KlondikeScreenState extends State<KlondikeScreen>
                       // Room for the card's edge strip, which paints below its box.
                       bottom: bottom + RetroShape.edgeWinCard,
                       child: CustomSingleChildLayout(
-                        delegate: _WinCardPlace(winTop),
-                        child: FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: WinCard(
-                            moves: _game.state.moves,
-                            onHome: _home,
-                            onDealAgain: () => unawaited(_newGame()),
+                        delegate: WinCardPlace(winTop),
+                        child: WinEntrance(
+                          progress: _win.value,
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: WinCard(
+                              moves: _game.state.moves,
+                              onHome: _home,
+                              onDealAgain: () => unawaited(_newGame()),
+                            ),
                           ),
                         ),
                       ),
@@ -341,7 +373,11 @@ class _KlondikeScreenState extends State<KlondikeScreen>
     );
   }
 
-  void _home() => unawaited(Navigator.maybePop(context));
+  /// Going home finishes a deal or a group at once (look.md §10.4).
+  void _home() {
+    _settle();
+    unawaited(Navigator.maybePop(context));
+  }
 
   // Positions of look.md §8.1, in points.
   static const _topBar = BackgroundPainter.topBar;
@@ -358,24 +394,4 @@ class _KlondikeScreenState extends State<KlondikeScreen>
   /// Sideways: how far chips and title keep from the edges of their gutter half, room for a
   /// chip's edge strip and shadow too.
   static const _gutterPad = 12.0;
-}
-
-/// Puts the win card [top] down its area, or higher where it would not fit, centred across.
-class _WinCardPlace extends SingleChildLayoutDelegate {
-  const _WinCardPlace(this.top);
-
-  final double top;
-
-  @override
-  BoxConstraints getConstraintsForChild(BoxConstraints constraints) =>
-      constraints.loosen();
-
-  @override
-  Offset getPositionForChild(Size size, Size childSize) => Offset(
-    (size.width - childSize.width) / 2,
-    math.max(0, math.min(top, size.height - childSize.height)),
-  );
-
-  @override
-  bool shouldRelayout(_WinCardPlace old) => old.top != top;
 }

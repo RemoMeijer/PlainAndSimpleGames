@@ -7,15 +7,19 @@ import 'grain.dart';
 /// A card back of look.md §6.3: a deep teal card with its grain, edge strip and resting shadow,
 /// an inner rule and a blush target. Every measure scales with the card width (§6.1).
 class CardBackPainter extends CustomPainter {
-  CardBackPainter({required this.colors}) : super(repaint: RetroGrain.tile);
+  CardBackPainter({required this.colors, this.lift = 0})
+    : super(repaint: RetroGrain.tile);
 
   final RetroColors colors;
+
+  /// How far the card is lifted off the table, 0–1: its shadow (look.md §4.2, §10.1).
+  final double lift;
 
   @override
   void paint(Canvas canvas, Size size) {
     final pt = cardPoint(size);
     final outline = cardOutline(size);
-    cardSurface(colors, size, back: true).paint(canvas, outline);
+    cardSurface(colors, size, back: true).paint(canvas, outline, lift: lift);
 
     _stroke
       ..color = colors.backLine.withValues(alpha: 0.55)
@@ -40,7 +44,8 @@ class CardBackPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(CardBackPainter old) => !identical(old.colors, colors);
+  bool shouldRepaint(CardBackPainter old) =>
+      old.lift != lift || !identical(old.colors, colors);
 }
 
 // Painting is single-threaded, so these serve every back (ARCHITECTURE.md §9: reuse Paint).

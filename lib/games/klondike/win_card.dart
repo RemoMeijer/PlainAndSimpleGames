@@ -86,6 +86,61 @@ class WinCard extends StatelessWidget {
   }
 }
 
+/// How long the win card takes to rise, and the table's chips to fade out (look.md §9).
+const winRise = Duration(milliseconds: 320);
+const chipsFade = Duration(milliseconds: 180);
+
+/// How much of the table's chips still shows [progress] of the way through the entrance.
+double chipsLeft(double progress) => math.max(
+  0,
+  1 - progress * winRise.inMicroseconds / chipsFade.inMicroseconds,
+);
+
+/// The win card [progress] of the way through its entrance (look.md §9): it rises from 60 pt
+/// lower, scale 0.96 → 1.01 → 1, opacity 0 → 1, eased `cubic-bezier(.25,.8,.3,1)`.
+class WinEntrance extends StatelessWidget {
+  const WinEntrance({required this.progress, required this.child, super.key});
+
+  final double progress;
+  final Widget child;
+
+  static const _ease = Cubic(.25, .8, .3, 1);
+
+  @override
+  Widget build(BuildContext context) {
+    final e = _ease.transform(progress);
+    // The 1.01 peak at 70 % of the way is our choice: not given by the sheet (look.md §9).
+    final scale = e < .7 ? .96 + .05 * e / .7 : 1.01 - .01 * (e - .7) / .3;
+    return Opacity(
+      opacity: e,
+      child: Transform.translate(
+        offset: Offset(0, 60 * (1 - e)),
+        child: Transform.scale(scale: scale, child: child),
+      ),
+    );
+  }
+}
+
+/// Puts the win card [top] down its area, or higher where it would not fit, centred across.
+class WinCardPlace extends SingleChildLayoutDelegate {
+  const WinCardPlace(this.top);
+
+  final double top;
+
+  @override
+  BoxConstraints getConstraintsForChild(BoxConstraints constraints) =>
+      constraints.loosen();
+
+  @override
+  Offset getPositionForChild(Size size, Size childSize) => Offset(
+    (size.width - childSize.width) / 2,
+    math.max(0, math.min(top, size.height - childSize.height)),
+  );
+
+  @override
+  bool shouldRelayout(WinCardPlace old) => old.top != top;
+}
+
 /// The card itself: paper with grain, a 5 pt `paper-edge` strip and the win shadow (§4).
 class _WinCardPainter extends CustomPainter {
   _WinCardPainter(this.colors)

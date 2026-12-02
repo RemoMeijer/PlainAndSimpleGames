@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:plainsimplegames/games/klondike/card_motion.dart';
 import 'package:plainsimplegames/games/klondike/motion.dart';
 import 'package:plainsimplegames/games/klondike/win_card.dart';
 import 'package:plainsimplegames/retro/chip_button.dart';
@@ -49,7 +50,7 @@ void main() {
       final nextFrom = shownRect(tester, card('Qc'));
       await tapCard(tester, card('Qd'));
       await tester.pump();
-      await tester.pump(stepDuration ~/ 2);
+      await tester.pump(LegStyle.move.length ~/ 2);
 
       final queenTo = layoutRect(tester, c.state, card('Qd'));
       final nextTo = layoutRect(tester, c.state, card('Qc'));
@@ -62,8 +63,8 @@ void main() {
         reason: 'waits its turn',
       );
 
-      await tester.pump(stepDuration);
-      await tester.pump(stepDuration ~/ 2);
+      // Q♦ has landed; Q♣ is half-way.
+      await tester.pump(LegStyle.move.length);
       final next = shownRect(tester, card('Qc'));
       expect(next, isNot(rectMoreOrLessEquals(nextFrom)));
       expect(next, isNot(rectMoreOrLessEquals(nextTo)));
@@ -104,7 +105,7 @@ void main() {
       final start = c.state;
       await tapCard(tester, card('Qh'));
       await tester.pump();
-      await tester.pump(stepDuration ~/ 2);
+      await tester.pump(LegStyle.move.length ~/ 2);
       final stepEnd = c.state;
       expect(
         shownRect(tester, card('Qh')),
@@ -141,7 +142,7 @@ void main() {
         final c = await pumpScreen(tester, seeds: [1]);
         await tapCard(tester, card('Qh'));
         await tester.pump();
-        await tester.pump(stepDuration ~/ 2);
+        await tester.pump(LegStyle.move.length ~/ 2);
         final stepEnd = c.state;
 
         // 6♠ fits nowhere, during the step or after it.
@@ -246,7 +247,7 @@ void main() {
       await tester.pump();
       expect(c.state.moves, 1);
       expectAllInPlace(tester, c.state);
-      await tester.pump(stepDuration ~/ 2);
+      await tester.pump(LegStyle.move.length ~/ 2);
       expectAllInPlace(tester, c.state);
 
       // 6♠ fits nowhere.
@@ -282,7 +283,7 @@ void main() {
       );
       await tapCard(tester, card('Qd'));
       await tester.pump();
-      await tester.pump(stepDuration);
+      await tester.pump(LegStyle.move.length);
       expect(c.outcome, Outcome.won);
       expect(
         find.text('Well played'),
@@ -350,7 +351,9 @@ void main() {
     ]) {
       expect(find.bySemanticsLabel(name), findsOneWidget, reason: name);
     }
-    expect(find.bySemanticsLabel('empty column'), findsNothing);
+    // In the semantics tree itself: the dealt columns' slots were empty while the opening
+    // deal played.
+    expect(find.semantics.byLabel('empty column'), findsNothing);
     semantics.dispose();
   });
 

@@ -155,6 +155,36 @@ void main() {
       expect(pixel(20, 28).r, lessThan(0.6), reason: 'dark under the strip');
       expect(pixel(20, 0), isNear(table), reason: 'nothing above the face');
     });
+
+    test(
+      'lifted, the shadow turns into the lifted one; the face stays put',
+      () async {
+        final lifting = SurfacePaints(
+          face: face,
+          edge: edge,
+          edgeHeight: 3,
+          resting: const [],
+          lifted: const [
+            BoxShadow(
+              color: Color(0xFF000000),
+              offset: Offset(0, 10),
+              blurRadius: 2,
+            ),
+          ],
+        );
+        Future<Color Function(int, int)> at(double lift) =>
+            render(const Size(40, 40), (canvas) {
+              canvas.drawColor(table, BlendMode.src);
+              lifting.paint(canvas, rest, lift: lift);
+            });
+        final resting = await at(0);
+        final lifted = await at(1);
+        expect(resting(20, 31), isNear(table));
+        expect(lifted(20, 31).r, lessThan(0.6), reason: 'the lifted shadow');
+        expect(lifted(20, 5), isNear(face));
+        expect(lifted(20, 25), isNear(edge));
+      },
+    );
   });
 
   for (final MapEntry(key: name, value: colors) in themes.entries) {

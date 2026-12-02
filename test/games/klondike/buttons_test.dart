@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:plainsimplegames/games/klondike/motion.dart';
+import 'package:plainsimplegames/games/klondike/card_motion.dart';
 import 'package:plainsimplegames/games/klondike/screen.dart';
 
 import 'harness.dart';
@@ -39,7 +39,7 @@ void main() {
       final there = shownRect(tester, card('3d'));
       await tester.tap(chip('Undo'));
       await tester.pump();
-      await tester.pump(stepDuration ~/ 2);
+      await tester.pump(LegStyle.move.length ~/ 2);
       final back = layoutRect(tester, start, card('3d'));
       expect(shownRect(tester, card('3d')), isNot(rectMoreOrLessEquals(there)));
       expect(shownRect(tester, card('3d')), isNot(rectMoreOrLessEquals(back)));

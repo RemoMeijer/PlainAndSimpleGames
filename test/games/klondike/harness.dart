@@ -118,7 +118,8 @@ final KlondikeState nearWon = KlondikeState(
 /// Shows a Klondike screen on a phone-sized view ([screen] and its [padding], in logical
 /// pixels) and returns its controller, whose games are dealt from [seeds] in order. With
 /// [overHome] the screen is pushed over a stand-in home screen that shows [homeText], as the
-/// shell opens it.
+/// shell opens it. [played] is played before the screen opens, as in a resumed game. Unless
+/// [settle] is false, it returns once the opening deal is over.
 Future<KlondikeController> pumpScreen(
   WidgetTester tester, {
   List<int> seeds = const [6, 7],
@@ -129,6 +130,8 @@ Future<KlondikeController> pumpScreen(
   Size screen = const Size(360, 780),
   EdgeInsets padding = EdgeInsets.zero,
   double textScale = 1,
+  List<KlondikeMove> played = const [],
+  bool settle = true,
 }) async {
   tester.view
     ..physicalSize = screen * 3
@@ -146,6 +149,7 @@ Future<KlondikeController> pumpScreen(
     newSeed: () => (next..moveNext()).current,
   );
   addTearDown(controller.dispose);
+  if (played.isNotEmpty) controller.play(played);
   await tester.pumpWidget(
     MaterialApp(
       localizationsDelegates: const [
@@ -174,6 +178,7 @@ Future<KlondikeController> pumpScreen(
     );
     await tester.pumpAndSettle();
   }
+  if (settle) await tester.pumpAndSettle();
   return controller;
 }
 

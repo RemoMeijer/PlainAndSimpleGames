@@ -60,6 +60,7 @@ class CardFacePainter extends CustomPainter {
     required this.suit,
     required this.rankLabel,
     required this.colors,
+    this.lift = 0,
   }) : super(repaint: RetroGrain.tile);
 
   /// 0 ace, 1 two, …, 10 jack, 11 queen, 12 king.
@@ -72,10 +73,17 @@ class CardFacePainter extends CustomPainter {
   final String rankLabel;
   final RetroColors colors;
 
+  /// How far the card is lifted off the table, 0–1: its shadow (look.md §4.2, §10.1).
+  final double lift;
+
   @override
   void paint(Canvas canvas, Size size) {
     final w = size.width;
-    cardSurface(colors, size, back: false).paint(canvas, cardOutline(size));
+    cardSurface(
+      colors,
+      size,
+      back: false,
+    ).paint(canvas, cardOutline(size), lift: lift);
 
     final red = suit == 1 || suit == 2;
     final ink = red ? colors.red : colors.ink;
@@ -108,6 +116,7 @@ class CardFacePainter extends CustomPainter {
       old.rank != rank ||
       old.suit != suit ||
       old.rankLabel != rankLabel ||
+      old.lift != lift ||
       !identical(old.colors, colors);
 }
 
