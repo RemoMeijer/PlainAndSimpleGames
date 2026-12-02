@@ -13,6 +13,7 @@ import 'package:plainsimplegames/retro/chip_button.dart';
 import 'package:plainsimplegames/session/session_controller.dart';
 import 'package:plainsimplegames/session/settings.dart';
 import 'package:plainsimplegames/session/sound_effects.dart';
+import 'package:plainsimplegames/session/stats.dart';
 import 'package:plainsimplegames_core/engine/rules.dart';
 import 'package:plainsimplegames_core/games/klondike/deal.dart';
 import 'package:plainsimplegames_core/games/klondike/move.dart';
@@ -153,6 +154,7 @@ Future<SettingsController> loadSettings(
 Future<KlondikeController> pumpScreen(
   WidgetTester tester, {
   SettingsController? settings,
+  StatsController? stats,
   FakeSound? sound,
   List<int> seeds = const [6, 7],
   Rules<KlondikeOptions, KlondikeDeal, KlondikeState, KlondikeMove>? rules,
@@ -183,6 +185,7 @@ Future<KlondikeController> pumpScreen(
     theRules,
     newSeed: () => (next..moveNext()).current,
     newOptions: () => theSettings.optionsFor(theRules),
+    stats: stats,
   );
   addTearDown(controller.dispose);
   if (played.isNotEmpty) controller.play(played);

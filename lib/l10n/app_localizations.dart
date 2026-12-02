@@ -244,6 +244,66 @@ abstract class AppLocalizations {
   /// **'Draw'**
   String get klondikeSettingDraw;
 
+  /// Chip on the settings menu and title of the panel it opens (shown in capitals on the panel): the results of the games played so far.
+  ///
+  /// In en, this message translates to:
+  /// **'Statistics'**
+  String get klondikeStatistics;
+
+  /// Heading of the statistics panel's block for games played with one card turned at a time, shown in capitals.
+  ///
+  /// In en, this message translates to:
+  /// **'Draw 1'**
+  String get klondikeStatsDraw1;
+
+  /// Heading of the statistics panel's block for games played with three cards turned at a time, shown in capitals.
+  ///
+  /// In en, this message translates to:
+  /// **'Draw 3'**
+  String get klondikeStatsDraw3;
+
+  /// Row label in the statistics panel, shown in capitals: how many games ended, won, lost or abandoned.
+  ///
+  /// In en, this message translates to:
+  /// **'Played'**
+  String get klondikeStatsPlayed;
+
+  /// Row label in the statistics panel, shown in capitals: how many games were won.
+  ///
+  /// In en, this message translates to:
+  /// **'Won'**
+  String get klondikeStatsWon;
+
+  /// Row label in the statistics panel, shown in capitals: the share of played games that were won.
+  ///
+  /// In en, this message translates to:
+  /// **'Win rate'**
+  String get klondikeStatsWinRate;
+
+  /// Row label in the statistics panel, shown in capitals: the fastest win.
+  ///
+  /// In en, this message translates to:
+  /// **'Best time'**
+  String get klondikeStatsBestTime;
+
+  /// A win rate in the statistics panel, in whole percent, like 33%.
+  ///
+  /// In en, this message translates to:
+  /// **'{percent}%'**
+  String klondikeStatsPercent(int percent);
+
+  /// Shown in the statistics panel in place of a win rate or best time that does not exist yet (nothing played, or no win).
+  ///
+  /// In en, this message translates to:
+  /// **'–'**
+  String get klondikeStatsNone;
+
+  /// Chip on the statistics panel (shown in capitals) and its screen-reader label: closes the panel.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get klondikeStatsClose;
+
   /// Choice on the settings menu's Draw switch: one card at a time.
   ///
   /// In en, this message translates to:

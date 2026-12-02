@@ -165,6 +165,61 @@
     "description": "Row label in the settings menu, shown in capitals: how many cards a tap on the stock turns over. Takes effect from the next game."
   },
 
+  "klondikeStatistics": "Statistics",
+  "@klondikeStatistics": {
+    "description": "Chip on the settings menu and title of the panel it opens (shown in capitals on the panel): the results of the games played so far."
+  },
+
+  "klondikeStatsDraw1": "Draw 1",
+  "@klondikeStatsDraw1": {
+    "description": "Heading of the statistics panel's block for games played with one card turned at a time, shown in capitals."
+  },
+
+  "klondikeStatsDraw3": "Draw 3",
+  "@klondikeStatsDraw3": {
+    "description": "Heading of the statistics panel's block for games played with three cards turned at a time, shown in capitals."
+  },
+
+  "klondikeStatsPlayed": "Played",
+  "@klondikeStatsPlayed": {
+    "description": "Row label in the statistics panel, shown in capitals: how many games ended, won, lost or abandoned."
+  },
+
+  "klondikeStatsWon": "Won",
+  "@klondikeStatsWon": {
+    "description": "Row label in the statistics panel, shown in capitals: how many games were won."
+  },
+
+  "klondikeStatsWinRate": "Win rate",
+  "@klondikeStatsWinRate": {
+    "description": "Row label in the statistics panel, shown in capitals: the share of played games that were won."
+  },
+
+  "klondikeStatsBestTime": "Best time",
+  "@klondikeStatsBestTime": {
+    "description": "Row label in the statistics panel, shown in capitals: the fastest win."
+  },
+
+  "klondikeStatsPercent": "{percent}%",
+  "@klondikeStatsPercent": {
+    "description": "A win rate in the statistics panel, in whole percent, like 33%.",
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+
+  "klondikeStatsNone": "–",
+  "@klondikeStatsNone": {
+    "description": "Shown in the statistics panel in place of a win rate or best time that does not exist yet (nothing played, or no win)."
+  },
+
+  "klondikeStatsClose": "Close",
+  "@klondikeStatsClose": {
+    "description": "Chip on the statistics panel (shown in capitals) and its screen-reader label: closes the panel."
+  },
+
   "klondikeDrawOne": "1",
   "@klondikeDrawOne": {
     "description": "Choice on the settings menu's Draw switch: one card at a time."

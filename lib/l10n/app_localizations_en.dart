@@ -104,6 +104,38 @@ class AppLocalizationsEn extends AppLocalizations {
   String get klondikeSettingDraw => 'Draw';
 
   @override
+  String get klondikeStatistics => 'Statistics';
+
+  @override
+  String get klondikeStatsDraw1 => 'Draw 1';
+
+  @override
+  String get klondikeStatsDraw3 => 'Draw 3';
+
+  @override
+  String get klondikeStatsPlayed => 'Played';
+
+  @override
+  String get klondikeStatsWon => 'Won';
+
+  @override
+  String get klondikeStatsWinRate => 'Win rate';
+
+  @override
+  String get klondikeStatsBestTime => 'Best time';
+
+  @override
+  String klondikeStatsPercent(int percent) {
+    return '$percent%';
+  }
+
+  @override
+  String get klondikeStatsNone => '–';
+
+  @override
+  String get klondikeStatsClose => 'Close';
+
+  @override
   String get klondikeDrawOne => '1';
 
   @override

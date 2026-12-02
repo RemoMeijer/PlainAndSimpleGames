@@ -247,6 +247,7 @@ class _KlondikeScreenState extends State<KlondikeScreen>
     final settings = SettingsButton(
       settings: widget.settings,
       rules: _game.rules,
+      readStats: () => _game.stats,
       alignRight: !f.sideways,
     );
     final undo = RetroChipButton(

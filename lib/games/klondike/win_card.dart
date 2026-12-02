@@ -67,7 +67,7 @@ class WinCard extends StatelessWidget {
               Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  stat(_clock(l10n, timeMs), l10n.klondikeWinTime),
+                  stat(clockText(l10n, timeMs), l10n.klondikeWinTime),
                   const SizedBox(width: 28),
                   stat(moves.toString(), l10n.klondikeWinMoves),
                 ],
@@ -99,8 +99,8 @@ class WinCard extends StatelessWidget {
   }
 }
 
-/// [ms] as minutes and two-digit seconds, like 0:04 (look.md §9 mockup).
-String _clock(AppLocalizations l10n, int ms) {
+/// [ms] as minutes and two-digit seconds, like 0:04 (look.md §9 mockup). Also the stats panel's.
+String clockText(AppLocalizations l10n, int ms) {
   final seconds = ms ~/ 1000;
   return l10n.klondikeWinClock(
     seconds ~/ 60,

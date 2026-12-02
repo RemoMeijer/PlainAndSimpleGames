@@ -6,6 +6,7 @@ import 'package:plainsimplegames_core/engine/clock.dart';
 import 'package:plainsimplegames_core/engine/rules.dart';
 import 'package:plainsimplegames_core/engine/save_codec.dart';
 import 'package:plainsimplegames_core/engine/session.dart';
+import 'package:plainsimplegames_core/engine/stats.dart';
 
 import '../platform/storage.dart';
 import 'stats.dart';
@@ -140,6 +141,9 @@ final class SessionController<O, D, S, M> extends ChangeNotifier {
   Session<O, D, S, M> _session;
 
   final StatsController? _stats;
+
+  /// The results recorded so far, read fresh each time; empty for a controller without stats.
+  Stats get stats => _stats?.stats ?? const Stats();
 
   final int Function() _nowMs;
 
