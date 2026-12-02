@@ -26,6 +26,7 @@ import 'hud.dart';
 import 'input.dart';
 import 'motion.dart';
 import 'settings_menu.dart';
+import 'stats_panel.dart';
 import 'sounds.dart';
 import 'win_card.dart';
 
@@ -247,8 +248,12 @@ class _KlondikeScreenState extends State<KlondikeScreen>
     final settings = SettingsButton(
       settings: widget.settings,
       rules: _game.rules,
-      readStats: () => _game.stats,
       alignRight: !f.sideways,
+    );
+    final stats = RetroChipButton(
+      semanticLabel: l10n.klondikeStatistics,
+      icon: const StatsIcon(),
+      onPressed: () => unawaited(showStatsPanel(context, _game.stats)),
     );
     final undo = RetroChipButton(
       semanticLabel: l10n.klondikeUndo,
@@ -314,6 +319,7 @@ class _KlondikeScreenState extends State<KlondikeScreen>
                       ...f.chipsAndTitle(
                         home: home,
                         settings: settings,
+                        stats: stats,
                         hud: hud(),
                         // The win card's own chips take over from these (look.md §9).
                         undo: chips > 0 ? undoChip : null,

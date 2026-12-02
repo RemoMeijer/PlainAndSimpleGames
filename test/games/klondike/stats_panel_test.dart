@@ -19,8 +19,6 @@ Future<StatsController> _stats(WidgetTester tester) async {
 }
 
 Future<void> _open(WidgetTester tester) async {
-  await tester.tap(chip('Settings'));
-  await tester.pumpAndSettle();
   await tester.tap(chip('Statistics'));
   await tester.pumpAndSettle();
 }
@@ -75,9 +73,7 @@ void main() {
       screen: const Size(780, 360),
       brightness: Brightness.dark,
     );
-    await tester.tap(chip('Settings'));
-    await tester.pumpAndSettle();
-    expect(tester.takeException(), isNull, reason: 'the menu fits too');
+    expect(tester.takeException(), isNull, reason: 'the chips fit too');
     await tester.tap(chip('Statistics'));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);

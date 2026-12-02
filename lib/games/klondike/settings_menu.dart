@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:plainsimplegames_core/engine/rules.dart';
-import 'package:plainsimplegames_core/engine/stats.dart';
 import 'package:plainsimplegames_core/games/klondike/deal.dart';
 import 'package:plainsimplegames_core/games/klondike/move.dart';
 import 'package:plainsimplegames_core/games/klondike/options.dart';
@@ -16,7 +15,6 @@ import '../../retro/printed_card.dart';
 import '../../retro/shape.dart';
 import '../../retro/type.dart';
 import '../../session/settings.dart';
-import 'stats_panel.dart';
 
 /// The settings chip (docs/look.md §8.1) and the menu it opens (§8.6): a printed card that
 /// drops onto the table under the chip, with a switch for Draw (from the next deal, game sheet
@@ -26,7 +24,6 @@ class SettingsButton extends StatefulWidget {
   const SettingsButton({
     required this.settings,
     required this.rules,
-    required this.readStats,
     required this.alignRight,
     super.key,
   });
@@ -35,9 +32,6 @@ class SettingsButton extends StatefulWidget {
 
   /// The game whose default Draw the menu sets.
   final Rules<KlondikeOptions, KlondikeDeal, KlondikeState, KlondikeMove> rules;
-
-  /// The stats as they are now, read when the player opens the statistics panel.
-  final Stats Function() readStats;
 
   /// Whether the menu lies right-aligned under the chip, as at the top right of the upright
   /// screen; otherwise left-aligned, as at the top of the sideways screen's left gutter.
@@ -87,13 +81,6 @@ class _SettingsButtonState extends State<SettingsButton>
     }
   });
 
-  /// Closes the menu and shows the statistics over the table; the dialog route gives system
-  /// back and a tap outside for free.
-  void _showStats() {
-    _toggle();
-    unawaited(showStatsPanel(context, widget.readStats()));
-  }
-
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -140,7 +127,6 @@ class _SettingsButtonState extends State<SettingsButton>
                   child: SettingsMenu(
                     settings: widget.settings,
                     rules: widget.rules,
-                    onStatistics: _showStats,
                   ),
                 ),
               ),
@@ -163,17 +149,10 @@ class _SettingsButtonState extends State<SettingsButton>
 /// The printed card of the menu: `paper` + grain, radius `radiusLid`, the win card's edge and
 /// shadow, 16 pt padding, one switch per row (§8.6).
 class SettingsMenu extends StatelessWidget {
-  const SettingsMenu({
-    required this.settings,
-    required this.rules,
-    required this.onStatistics,
-    super.key,
-  });
+  const SettingsMenu({required this.settings, required this.rules, super.key});
 
   final SettingsController settings;
 
-  /// Runs when the Statistics chip is tapped.
-  final VoidCallback onStatistics;
   final Rules<KlondikeOptions, KlondikeDeal, KlondikeState, KlondikeMove> rules;
 
   @override
@@ -240,16 +219,6 @@ class SettingsMenu extends StatelessWidget {
                     ],
                     onChanged: (sound) => settings.settings = settings.settings
                         .copyWith(sound: sound),
-                  ),
-                ),
-                const SizedBox(height: 8),
-                // Scaled down rather than overflowing at the largest text sizes.
-                FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: RetroChipButton(
-                    semanticLabel: l10n.klondikeStatistics,
-                    label: l10n.klondikeStatistics,
-                    onPressed: onStatistics,
                   ),
                 ),
               ],

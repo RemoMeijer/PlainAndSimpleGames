@@ -122,11 +122,12 @@ final class TableFrame {
         child: fitted(align, child),
       );
 
-  /// The Home and settings chips, the title ([hud]) and, unless null, the Undo and Deal again
+  /// The Home, statistics and settings chips, the title ([hud]) and, unless null, the Undo and Deal again
   /// chips, each placed on the screen's [Stack].
   List<Widget> chipsAndTitle({
     required Widget home,
     required Widget settings,
+    required Widget stats,
     required Widget hud,
     required Widget? undo,
     required Widget? dealAgain,
@@ -144,6 +145,8 @@ final class TableFrame {
               home,
               const SizedBox(width: chipGap),
               settings,
+              const SizedBox(width: chipGap),
+              stats,
             ],
           ),
         ),
@@ -154,16 +157,21 @@ final class TableFrame {
       ];
     }
     return [
-      // Between the Home and settings chips, so large text shrinks the title rather than
+      // Between the Home chip and the statistics chip, so large text shrinks the title rather than
       // running it under a chip.
       Positioned(
         top: hudTop,
         left: left + inset + chip + chipGap,
-        right: right + inset + chip + chipGap,
+        right: right + inset + 2 * (chip + chipGap),
         child: fitted(Alignment.topCenter, hud),
       ),
       Positioned(top: chipTop, left: left + inset, child: home),
       Positioned(top: chipTop, right: right + inset, child: settings),
+      Positioned(
+        top: chipTop,
+        right: right + inset + chip + chipGap,
+        child: stats,
+      ),
       // Each chip keeps to its half, so large text shrinks the labels rather than running one
       // chip into the other.
       if (undo != null)

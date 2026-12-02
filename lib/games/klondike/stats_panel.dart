@@ -125,3 +125,54 @@ class StatsPanel extends StatelessWidget {
     );
   }
 }
+
+/// The statistics chip's icon: three bars drawn in code, in the colour and size the chip gives
+/// its icons (like the settings chip's icon).
+class StatsIcon extends StatelessWidget {
+  const StatsIcon({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final icon = IconTheme.of(context);
+    final size = icon.size ?? 18;
+    return Semantics(
+      excludeSemantics: true,
+      child: CustomPaint(
+        size: Size.square(size),
+        painter: _BarsPainter(icon.color ?? const Color(0xFF000000)),
+      ),
+    );
+  }
+}
+
+class _BarsPainter extends CustomPainter {
+  _BarsPainter(this.color);
+
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()..color = color;
+    final w = size.width / 6;
+    // Short, tall, middle: bars on a common baseline, as Material's `bar_chart`.
+    const heights = [.5, 1.0, .72];
+    for (var i = 0; i < 3; i++) {
+      final h = size.height * .8 * heights[i];
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(
+          Rect.fromLTWH(
+            size.width * .1 + i * 1.7 * w,
+            size.height * .9 - h,
+            w,
+            h,
+          ),
+          Radius.circular(w / 3),
+        ),
+        paint,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_BarsPainter old) => old.color != color;
+}
