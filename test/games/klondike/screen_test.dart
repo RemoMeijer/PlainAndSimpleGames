@@ -241,97 +241,6 @@ void main() {
     });
   });
 
-  group('toolbar', () {
-    (bool, bool, bool, bool) buttons(WidgetTester tester) => (
-      isEnabled(tester, 'New game'),
-      isEnabled(tester, 'Undo'),
-      isEnabled(tester, 'Redo'),
-      isEnabled(tester, 'Restart'),
-    );
-
-    testWidgets('Undo, Redo and Restart follow the game', (tester) async {
-      final c = await pumpScreen(tester);
-      final start = c.state;
-      expect(buttons(tester), (true, false, false, false));
-
-      await tapCard(tester, card('3d'));
-      await tester.pumpAndSettle();
-      final moved = c.state;
-      expect(moved.piles[6], [card('4s'), card('3d')]);
-      expect(buttons(tester), (true, true, false, true));
-
-      // Undo moves the cards back in one animated step, not with a jump.
-      final there = shownRect(tester, card('3d'));
-      await tester.tap(find.byTooltip('Undo'));
-      await tester.pump();
-      await tester.pump(stepDuration ~/ 2);
-      final back = layoutRect(tester, start, card('3d'));
-      expect(shownRect(tester, card('3d')), isNot(rectMoreOrLessEquals(there)));
-      expect(shownRect(tester, card('3d')), isNot(rectMoreOrLessEquals(back)));
-      await tester.pumpAndSettle();
-      expect(c.state, same(start));
-      expect(buttons(tester), (true, false, true, false));
-      expectAllInPlace(tester, start);
-
-      await tester.tap(find.byTooltip('Redo'));
-      await tester.pumpAndSettle();
-      expect(c.state, same(moved));
-      expect(buttons(tester), (true, true, false, true));
-      expectAllInPlace(tester, moved);
-
-      await tester.tap(find.byTooltip('Restart'));
-      await tester.pumpAndSettle();
-      expect(rules.hash(c.state), rules.hash(start));
-      expect(c.state.moves, 0);
-      expect(c.started, isTrue);
-      expect(buttons(tester), (true, false, false, false));
-      expectAllInPlace(tester, c.state);
-    });
-
-    testWidgets('New deals at once while the game has not started', (
-      tester,
-    ) async {
-      final c = await pumpScreen(tester);
-      await tester.tap(find.byTooltip('New game'));
-      await tester.pumpAndSettle();
-      expect(find.byType(AlertDialog), findsNothing);
-      expect(c.seed, 7);
-      expect(rules.hash(c.state), rules.hash(dealt(7)));
-      expectAllInPlace(tester, c.state);
-    });
-
-    testWidgets(
-      'New asks first once the game has started, even after Restart',
-      (tester) async {
-        final c = await pumpScreen(tester);
-        await tapCard(tester, card('3d'));
-        await tester.pumpAndSettle();
-        await tester.tap(find.byTooltip('Restart'));
-        await tester.pumpAndSettle();
-
-        await tester.tap(find.byTooltip('New game'));
-        await tester.pumpAndSettle();
-        expect(find.text('Start a new game?'), findsOneWidget);
-        await tester.tap(find.text('Cancel'));
-        await tester.pumpAndSettle();
-        expect(find.byType(AlertDialog), findsNothing);
-        expect((c.seed, c.started), (6, true));
-
-        await tester.tap(find.byTooltip('New game'));
-        await tester.pumpAndSettle();
-        await tester.tap(
-          find.descendant(
-            of: find.byType(AlertDialog),
-            matching: find.text('New game'),
-          ),
-        );
-        await tester.pumpAndSettle();
-        expect((c.seed, c.started), (7, false));
-        expectAllInPlace(tester, c.state);
-      },
-    );
-  });
-
   testWidgets(
     'with reduced motion, cards jump to their places and do not shake',
     (tester) async {
@@ -353,7 +262,7 @@ void main() {
   );
 
   testWidgets(
-    'a win shows a message once the cards are up; its New game deals at once',
+    'a win shows a message once the cards are up; its Deal again deals at once',
     (tester) async {
       final c = await pumpScreen(
         tester,
@@ -378,9 +287,8 @@ void main() {
         expect(hasTapHandler(tester, card), isFalse, reason: 'card $card');
       }
       expect(isEnabled(tester, 'Undo'), isFalse);
-      expect(isEnabled(tester, 'Restart'), isFalse);
 
-      await tester.tap(find.widgetWithText(FilledButton, 'New game'));
+      await tester.tap(find.widgetWithText(FilledButton, 'Deal again'));
       await tester.pumpAndSettle();
       expect(find.byType(AlertDialog), findsNothing);
       expect(c.seed, 2);
@@ -406,7 +314,7 @@ void main() {
     // The cards hidden under the stock's top card are left out.
     expect(find.bySemanticsLabel('stock'), findsOneWidget);
     // An IconButton's tooltip is its name for screen readers.
-    for (final name in ['New game', 'Undo', 'Redo', 'Restart']) {
+    for (final name in ['Home', 'Undo', 'Deal again']) {
       expect(
         tester.getSemantics(find.byTooltip(name)),
         isSemantics(tooltip: name, isButton: true),

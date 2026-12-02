@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter/semantics.dart';
 import 'package:material_ui/material_ui.dart';
@@ -113,12 +115,14 @@ final KlondikeState nearWon = KlondikeState(
 );
 
 /// Shows a Klondike screen on a phone-sized view (360 × 780) and returns its controller, whose
-/// games are dealt from [seeds] in order.
+/// games are dealt from [seeds] in order. With [overHome] the screen is pushed over a stand-in
+/// home screen that shows [homeText], as the shell opens it.
 Future<KlondikeController> pumpScreen(
   WidgetTester tester, {
   List<int> seeds = const [6, 7],
   Rules<KlondikeOptions, KlondikeDeal, KlondikeState, KlondikeMove>? rules,
   bool reduceMotion = false,
+  bool overHome = false,
 }) async {
   tester.view
     ..physicalSize = const Size(1080, 2340)
@@ -141,11 +145,24 @@ Future<KlondikeController> pumpScreen(
         data: MediaQuery.of(context).copyWith(disableAnimations: reduceMotion),
         child: child!,
       ),
-      home: KlondikeScreen(controller),
+      home: overHome ? const Text(homeText) : KlondikeScreen(controller),
     ),
   );
+  if (overHome) {
+    unawaited(
+      tester
+          .state<NavigatorState>(find.byType(Navigator))
+          .push(
+            MaterialPageRoute<void>(builder: (_) => KlondikeScreen(controller)),
+          ),
+    );
+    await tester.pumpAndSettle();
+  }
   return controller;
 }
+
+/// What the stand-in home screen of [pumpScreen] shows.
+const homeText = 'home';
 
 /// Where [card] is drawn now.
 Rect shownRect(WidgetTester tester, int card) =>
@@ -198,7 +215,7 @@ bool hasTapHandler(WidgetTester tester, int card) =>
         .onTap !=
     null;
 
-/// Whether [tooltip]'s toolbar button can be pressed.
+/// Whether [tooltip]'s button can be pressed.
 bool isEnabled(WidgetTester tester, String tooltip) =>
     tester
         .widget<IconButton>(

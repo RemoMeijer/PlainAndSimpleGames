@@ -124,29 +124,23 @@ abstract class AppLocalizations {
   /// **'Solitaire'**
   String get klondikeTitle;
 
-  /// Toolbar button, the confirmation's button and the win message's button: deals a new game.
+  /// Button at the top left of the game screen: goes back to the home screen. The game is saved, not abandoned.
   ///
   /// In en, this message translates to:
-  /// **'New game'**
-  String get klondikeNewGame;
+  /// **'Home'**
+  String get klondikeHome;
 
-  /// Toolbar button: takes back the last move, together with the moves to the foundations it set off.
+  /// Button at the bottom right of the game screen, the confirmation's button and the win message's button: deals a new game.
+  ///
+  /// In en, this message translates to:
+  /// **'Deal again'**
+  String get klondikeDealAgain;
+
+  /// Button at the bottom left of the game screen: takes back the last move, together with the moves to the foundations it set off.
   ///
   /// In en, this message translates to:
   /// **'Undo'**
   String get klondikeUndo;
-
-  /// Toolbar button: plays the last undone move again.
-  ///
-  /// In en, this message translates to:
-  /// **'Redo'**
-  String get klondikeRedo;
-
-  /// Toolbar button: goes back to the start of the same deal.
-  ///
-  /// In en, this message translates to:
-  /// **'Restart'**
-  String get klondikeRestart;
 
   /// Status line: how many moves were played in this game, the automatic ones included.
   ///

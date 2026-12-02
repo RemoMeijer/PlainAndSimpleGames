@@ -21,8 +21,8 @@ typedef KlondikeController =
       KlondikeMove
     >;
 
-/// The Solitaire screen (docs/games/klondike.md §7–§10): the table, the toolbar (New, Undo,
-/// Redo, Restart; C12), the move count and a message when the game is won.
+/// The Solitaire screen (docs/games/klondike.md §7–§10): the table, the buttons (Home, Undo,
+/// Deal again; no Redo or Restart, C12), the move count and a message when the game is won.
 ///
 /// It only listens to [controller] (ARCHITECTURE.md §8), which `SessionHost` owns. Its
 /// constructor fits `GameEntry`'s screen function: `KlondikeScreen.new`.
@@ -103,10 +103,10 @@ class _KlondikeScreenState extends State<KlondikeScreen>
     _motion.play(before, steps, animate: _animate);
   }
 
-  /// Undo, redo or restart: the cards go to their new places in one step.
-  void _jump(bool Function() action) {
+  /// The cards of the undone group go back to their places in one step.
+  void _undo() {
     final before = _settle();
-    if (action()) _motion.play(before, [_game.state], animate: _animate);
+    if (_game.undo()) _motion.play(before, [_game.state], animate: _animate);
   }
 
   Future<void> _newGame() async {
@@ -135,7 +135,7 @@ class _KlondikeScreenState extends State<KlondikeScreen>
           ),
           TextButton(
             onPressed: () => Navigator.pop(context, true),
-            child: Text(l10n.klondikeNewGame),
+            child: Text(l10n.klondikeDealAgain),
           ),
         ],
       ),
@@ -148,20 +148,26 @@ class _KlondikeScreenState extends State<KlondikeScreen>
     final l10n = AppLocalizations.of(context);
     return Scaffold(
       appBar: AppBar(
-        title: Text(l10n.klondikeTitle),
-        actions: [
-          Padding(
-            padding: const EdgeInsetsDirectional.only(end: 16),
-            child: Center(
-              child: ListenableBuilder(
-                listenable: _motion,
-                // The count of the state on screen, so it counts up with a cascade.
-                builder: (context, _) =>
-                    Text(l10n.klondikeMoves(_motion.to.moves)),
+        leading: IconButton(
+          tooltip: l10n.klondikeHome,
+          icon: const Icon(Icons.home_outlined),
+          onPressed: () => unawaited(Navigator.maybePop(context)),
+        ),
+        centerTitle: true,
+        title: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(l10n.klondikeTitle),
+            ListenableBuilder(
+              listenable: _motion,
+              // The count of the state on screen, so it counts up with a cascade.
+              builder: (context, _) => Text(
+                l10n.klondikeMoves(_motion.to.moves),
+                style: Theme.of(context).textTheme.bodySmall,
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
       body: Stack(
         fit: StackFit.expand,
@@ -184,27 +190,17 @@ class _KlondikeScreenState extends State<KlondikeScreen>
       bottomNavigationBar: SafeArea(
         top: false,
         child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            IconButton(
-              tooltip: l10n.klondikeNewGame,
-              icon: const Icon(Icons.add),
-              onPressed: () => unawaited(_newGame()),
-            ),
             IconButton(
               tooltip: l10n.klondikeUndo,
               icon: const Icon(Icons.undo),
-              onPressed: _game.canUndo ? () => _jump(_game.undo) : null,
+              onPressed: _game.canUndo ? _undo : null,
             ),
             IconButton(
-              tooltip: l10n.klondikeRedo,
-              icon: const Icon(Icons.redo),
-              onPressed: _game.canRedo ? () => _jump(_game.redo) : null,
-            ),
-            IconButton(
-              tooltip: l10n.klondikeRestart,
-              icon: const Icon(Icons.replay),
-              onPressed: _game.canRestart ? () => _jump(_game.restart) : null,
+              tooltip: l10n.klondikeDealAgain,
+              icon: const Icon(Icons.refresh),
+              onPressed: () => unawaited(_newGame()),
             ),
           ],
         ),
@@ -237,7 +233,7 @@ class _WinMessage extends StatelessWidget {
               const SizedBox(height: 16),
               FilledButton(
                 onPressed: onNewGame,
-                child: Text(l10n.klondikeNewGame),
+                child: Text(l10n.klondikeDealAgain),
               ),
             ],
           ),
