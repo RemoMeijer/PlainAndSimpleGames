@@ -2,9 +2,9 @@ import 'dart:math' as math;
 
 import 'package:flutter/widgets.dart';
 
+import 'card_drawings.dart';
 import 'colors.dart';
 import 'grain.dart';
-import 'shape.dart';
 import 'type.dart';
 
 /// The faint mark in an empty place (docs/look.md §8.2). Sizes are given at a 48 pt wide slot
@@ -87,10 +87,7 @@ class SlotPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final slot = RRect.fromRectAndRadius(
-      Offset.zero & size,
-      Radius.circular(size.width * RetroShape.radiusCardOfWidth),
-    );
+    final slot = cardOutline(size);
     canvas
       ..drawRRect(slot, _fill)
       ..save()
@@ -110,7 +107,7 @@ class SlotPainter extends CustomPainter {
     ..addRRect(slot.shift(shift));
 
   void _paintMark(Canvas canvas, Size size) {
-    final scale = size.width / 48;
+    final scale = cardPoint(size);
     final centre = size.center(Offset.zero);
     _markStroke.strokeWidth = 2 * scale;
     switch (mark._kind) {
