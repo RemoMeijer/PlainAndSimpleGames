@@ -1,0 +1,158 @@
+import 'dart:convert';
+
+import 'package:plainsimplegames_core/engine/stats.dart';
+import 'package:test/test.dart';
+
+const StatsEntry _zero = (played: 0, won: 0, bestMs: null);
+
+void main() {
+  test('nothing recorded reads as zero', () {
+    expect(const Stats().of('klondike', 'draw1'), _zero);
+    expect(const Stats().toJson(), isEmpty);
+  });
+
+  test('a win counts as played and won, with its time as the best', () {
+    final stats = const Stats().record(
+      'klondike',
+      'draw1',
+      won: true,
+      timeMs: 90000,
+    );
+    expect(stats.of('klondike', 'draw1'), (played: 1, won: 1, bestMs: 90000));
+  });
+
+  test('a loss or an abandoned game counts as played only, without a time', () {
+    final stats = const Stats().record(
+      'klondike',
+      'draw1',
+      won: false,
+      timeMs: 1000,
+    );
+    expect(stats.of('klondike', 'draw1'), (played: 1, won: 0, bestMs: null));
+  });
+
+  test('the best time is the fastest win; losses and slower wins keep it', () {
+    final stats = const Stats()
+        .record('klondike', 'draw1', won: true, timeMs: 90000)
+        .record('klondike', 'draw1', won: true, timeMs: 60000)
+        .record('klondike', 'draw1', won: true, timeMs: 70000)
+        .record('klondike', 'draw1', won: false, timeMs: 10)
+        .record('klondike', 'draw1', won: true);
+    expect(stats.of('klondike', 'draw1'), (played: 5, won: 4, bestMs: 60000));
+  });
+
+  test('a win without a time keeps no best time', () {
+    final stats = const Stats().record('mines', 'custom', won: true);
+    expect(stats.of('mines', 'custom'), (played: 1, won: 1, bestMs: null));
+  });
+
+  test('games and stats keys are counted separately', () {
+    final stats = const Stats()
+        .record('klondike', 'draw1', won: true, timeMs: 5)
+        .record('klondike', 'draw3', won: false)
+        .record('klondike', 'draw3', won: false)
+        .record('mines', 'draw1', won: false);
+    expect(stats.of('klondike', 'draw1'), (played: 1, won: 1, bestMs: 5));
+    expect(stats.of('klondike', 'draw3'), (played: 2, won: 0, bestMs: null));
+    expect(stats.of('mines', 'draw1'), (played: 1, won: 0, bestMs: null));
+    expect(stats.of('mines', 'beginner'), _zero);
+  });
+
+  test('record returns new stats and leaves the old ones as they were', () {
+    final one = const Stats().record('klondike', 'draw1', won: true, timeMs: 9);
+    final two = one.record('klondike', 'draw1', won: false);
+    expect(one.of('klondike', 'draw1'), (played: 1, won: 1, bestMs: 9));
+    expect(two.of('klondike', 'draw1'), (played: 2, won: 1, bestMs: 9));
+  });
+
+  test('stats.json has the documented shape', () {
+    final stats = const Stats()
+        .record('klondike', 'draw1', won: true, timeMs: 84210)
+        .record('klondike', 'draw3', won: false);
+    expect(stats.toJson(), {
+      'klondike': {
+        'draw1': {'played': 1, 'won': 1, 'bestMs': 84210},
+        'draw3': {'played': 1, 'won': 0},
+      },
+    });
+  });
+
+  test('stats survive a round trip through JSON text', () {
+    final stats = const Stats()
+        .record('klondike', 'draw1', won: true, timeMs: 84210)
+        .record('klondike', 'draw1', won: false)
+        .record('klondike', 'draw3', won: false)
+        .record('mines', 'custom', won: true);
+    final loaded = Stats.fromJson(jsonDecode(jsonEncode(stats.toJson())));
+    expect(loaded.toJson(), stats.toJson());
+    expect(loaded.of('klondike', 'draw1'), (played: 2, won: 1, bestMs: 84210));
+    expect(
+      loaded
+          .record('klondike', 'draw1', won: true, timeMs: 1)
+          .of('klondike', 'draw1'),
+      (played: 3, won: 2, bestMs: 1),
+    );
+  });
+
+  group('a broken file counts as no file, entry by entry', () {
+    const good = {'played': 3, 'won': 1, 'bestMs': 500};
+
+    for (final json in <Object?>[
+      null,
+      42,
+      'stats',
+      <Object?>[good],
+      <Object?, Object?>{},
+    ]) {
+      test('$json gives empty stats', () {
+        expect(Stats.fromJson(json).toJson(), isEmpty);
+      });
+    }
+
+    test('a broken entry is dropped and the sound ones are kept', () {
+      final stats = Stats.fromJson(<Object?, Object?>{
+        'klondike': <Object?, Object?>{
+          'draw1': good,
+          'draw3': {'played': 1, 'won': 2},
+          7: good,
+        },
+        'mines': 'oops',
+        3: <Object?, Object?>{'beginner': good},
+        'other': <Object?, Object?>{'x': null},
+      });
+      expect(stats.toJson(), {
+        'klondike': {'draw1': good},
+      });
+    });
+
+    for (final (name, entry) in <(String, Object?)>[
+      ('not a map', 5),
+      ('played missing', {'won': 0}),
+      ('won missing', {'played': 0}),
+      ('played not an int', {'played': '3', 'won': 0}),
+      ('won not an int', {'played': 3, 'won': 1.0}),
+      ('played negative', {'played': -1, 'won': 0}),
+      ('won negative', {'played': 1, 'won': -1}),
+      ('more won than played', {'played': 1, 'won': 2}),
+      ('best time negative', {'played': 1, 'won': 1, 'bestMs': -1}),
+      ('best time not an int', {'played': 1, 'won': 1, 'bestMs': '9'}),
+      ('best time without a win', {'played': 1, 'won': 0, 'bestMs': 9}),
+    ]) {
+      test('an entry with $name is dropped', () {
+        final stats = Stats.fromJson({
+          'klondike': {'draw1': entry},
+        });
+        expect(stats.of('klondike', 'draw1'), _zero);
+      });
+    }
+
+    test('keys this version does not know are ignored', () {
+      final stats = Stats.fromJson({
+        'klondike': {
+          'draw1': {'played': 4, 'won': 2, 'streak': 2},
+        },
+      });
+      expect(stats.of('klondike', 'draw1'), (played: 4, won: 2, bestMs: null));
+    });
+  });
+}
