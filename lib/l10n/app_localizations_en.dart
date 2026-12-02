@@ -145,6 +145,62 @@ class AppLocalizationsEn extends AppLocalizations {
   String get klondikeEmptyColumn => 'empty column';
 
   @override
+  String klondikeAnnounceMovedOnto(String cards, String target) {
+    return '$cards onto $target';
+  }
+
+  @override
+  String klondikeAnnounceMovedToEmpty(String cards) {
+    return '$cards to an empty column';
+  }
+
+  @override
+  String klondikeAnnounceRun(String card, int others) {
+    String _temp0 = intl.Intl.pluralLogic(
+      others,
+      locale: localeName,
+      other: 'the $others cards on it',
+      one: 'the card on it',
+    );
+    return '$card and $_temp0';
+  }
+
+  @override
+  String klondikeAnnounceToFoundation(String card) {
+    return '$card to the foundation';
+  }
+
+  @override
+  String klondikeAnnounceFlipped(String card) {
+    return 'Turned up: $card';
+  }
+
+  @override
+  String klondikeAnnounceDrew(String card) {
+    return 'Drew $card';
+  }
+
+  @override
+  String get klondikeAnnounceRecycled => 'Waste back to the stock';
+
+  @override
+  String get klondikeAnnounceWon => 'You won';
+
+  @override
+  String klondikeAnnounceJoin(String first, String second) {
+    return '$first. $second';
+  }
+
+  @override
+  String get klondikeAnnounceUndone => 'Undone';
+
+  @override
+  String get klondikeAnnounceNewDeal => 'New deal';
+
+  @override
+  String get klondikeAnnounceCant => 'Can\'t move that';
+
+  @override
   String get klondikeFaceDown => 'face-down card';
 
   @override

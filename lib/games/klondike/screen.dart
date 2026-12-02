@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/semantics.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:plainsimplegames_core/engine/rules.dart';
 import 'package:plainsimplegames_core/games/klondike/deal.dart';
@@ -18,6 +19,7 @@ import '../../session/session_controller.dart';
 import '../../session/settings.dart';
 import '../../session/sound_effects.dart';
 import 'abandon_dialog.dart';
+import 'announcements.dart';
 import 'board.dart';
 import 'cascade.dart';
 import 'drag.dart';
@@ -172,6 +174,7 @@ class _KlondikeScreenState extends State<KlondikeScreen>
   /// "can't" sound belongs here; it plays with reduced motion too.
   void _refuse(Set<int> cards) {
     widget.sound.play(SoundEffect.cant);
+    _say(AppLocalizations.of(context).klondikeAnnounceCant);
     if (_animate) _motion.shake(cards);
   }
 
@@ -190,6 +193,7 @@ class _KlondikeScreenState extends State<KlondikeScreen>
     final group = dragGroup(state, drop.pile, drop.index, drop.to);
     if (group == null && drop.to != drop.pile) {
       widget.sound.play(SoundEffect.cant);
+      _say(AppLocalizations.of(context).klondikeAnnounceCant);
     }
     _play(state, group ?? const [], drop.rects);
   }
@@ -204,8 +208,20 @@ class _KlondikeScreenState extends State<KlondikeScreen>
     // bestTarget, dragGroup and autoComplete give only legal moves: no group is refused.
     final steps = group.isEmpty ? [before] : _game.play(group)!;
     _sounds.play(before, group, steps, animate: _animate);
+    if (group.isNotEmpty) {
+      _say(announceGroup(AppLocalizations.of(context), before, group, steps));
+    }
     _motion.play(before, steps, animate: _animate, dropped: dropped);
   }
+
+  /// Tells the screen reader what just happened, once per action, with reduced motion too.
+  void _say(String message) => unawaited(
+    SemanticsService.sendAnnouncement(
+      View.of(context),
+      message,
+      Directionality.of(context),
+    ),
+  );
 
   /// The cards of the undone group go back to their places in one step.
   void _undo() {
@@ -213,6 +229,7 @@ class _KlondikeScreenState extends State<KlondikeScreen>
     final before = _settle();
     if (!_game.undo()) return;
     _sounds.play(before, const [], [_game.state], animate: _animate);
+    _say(AppLocalizations.of(context).klondikeAnnounceUndone);
     _motion.play(before, [_game.state], animate: _animate);
   }
 
@@ -231,6 +248,7 @@ class _KlondikeScreenState extends State<KlondikeScreen>
       if (!confirmed || !mounted) return;
     }
     _game.newGame();
+    _say(AppLocalizations.of(context).klondikeAnnounceNewDeal);
     _deal(before);
   }
 
