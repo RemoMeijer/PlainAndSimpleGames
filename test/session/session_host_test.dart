@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:plainsimplegames/platform/storage.dart';
 import 'package:plainsimplegames/session/session_controller.dart';
 import 'package:plainsimplegames/session/session_host.dart';
+import 'package:plainsimplegames/session/settings.dart';
 import 'package:plainsimplegames_core/engine/save_codec.dart';
 import 'package:plainsimplegames_core/engine/session.dart';
 import 'package:plainsimplegames_core/games/klondike/deal.dart';
@@ -29,6 +30,7 @@ const _draw = KlondikeMove.draw();
 
 void main() {
   late Directory dir;
+  late SettingsController settings;
 
   /// The controller the game screen was last built with; null until the save was read.
   _Klondike? shown;
@@ -38,6 +40,7 @@ void main() {
     home: SessionHost(
       rules: _rules,
       storage: AppStorage(dir),
+      settings: settings,
       screen: (_Klondike controller) {
         shown = controller;
         return const SizedBox();
@@ -53,8 +56,9 @@ void main() {
             .length
       : null;
 
-  setUp(() {
+  setUp(() async {
     dir = Directory.systemTemp.createTempSync('session_host_test');
+    settings = await SettingsController.load(AppStorage(dir));
     shown = null;
   });
 
@@ -123,4 +127,36 @@ void main() {
     expect(shown, isNull);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('a new game starts with the stored default options', (
+    tester,
+  ) async {
+    settings.setOptions(_rules, const KlondikeOptions(draw: DrawCount.three));
+    await tester.pumpWidget(app());
+    await pumpUntil(tester, () => shown != null && groupsOnDisk() == 0);
+    expect(shown!.state.draw, DrawCount.three);
+    expect((jsonDecode(saveFile().readAsStringSync()) as Map)['options'], {
+      'draw': 3,
+    });
+  });
+
+  testWidgets(
+    'changing the default draw keeps the running game; the next deal uses it',
+    (tester) async {
+      await tester.pumpWidget(app());
+      await pumpUntil(tester, () => shown != null && groupsOnDisk() == 0);
+      final game = shown!;
+      final before = game.state;
+      expect(before.draw, DrawCount.one);
+
+      settings.setOptions(_rules, const KlondikeOptions(draw: DrawCount.three));
+      expect(game.state, same(before));
+      game.play([_draw]);
+      expect(game.state.piles[wastePile], hasLength(1));
+
+      game.newGame();
+      expect(game.state.draw, DrawCount.three);
+      await pumpUntil(tester, () => groupsOnDisk() == 0);
+    },
+  );
 }

@@ -22,22 +22,29 @@ import '../platform/storage.dart';
 ///
 /// Like [Session], it never adds moves: the game's screen builds each group (the player's move
 /// plus the auto-moves from the game's own pure functions) and passes it to [play]. Every new
-/// game, the first one included, uses [Rules.defaultOptions]: the player has no way to pick
-/// others yet.
+/// game, the first one included, is dealt with the options `newOptions` gives at that moment
+/// (by default [Rules.defaultOptions]), so a changed default counts from the next deal.
 final class SessionController<O, D, S, M> extends ChangeNotifier {
   /// Deals the first game, kept in memory only: nothing is read or saved.
   ///
   /// [newSeed] gives the deal number of each new game; by default a random uint32. Tests pass
-  /// fixed numbers so that every deal is known.
-  SessionController(this.rules, {int Function() newSeed = _randomSeed})
-    : _newSeed = newSeed,
-      _session = _dealt(rules, newSeed()),
+  /// fixed numbers so that every deal is known. [newOptions] gives the options of each new game;
+  /// by default [Rules.defaultOptions].
+  SessionController(
+    Rules<O, D, S, M> rules, {
+    int Function() newSeed = _randomSeed,
+    O Function()? newOptions,
+  }) : this._inMemory(rules, newSeed, newOptions ?? () => rules.defaultOptions);
+
+  SessionController._inMemory(this.rules, this._newSeed, this._newOptions)
+    : _session = _dealt(rules, _newOptions(), _newSeed()),
       _elapsedMs = 0,
       _storage = null;
 
   SessionController._saved(
     this.rules,
     this._newSeed,
+    this._newOptions,
     this._session,
     this._elapsedMs,
     AppStorage this._storage,
@@ -52,12 +59,14 @@ final class SessionController<O, D, S, M> extends ChangeNotifier {
   /// its save is only dropped, here by the new game's save written over it. A new game is
   /// saved before its first move because the app can be killed without notice: unsaved, the
   /// next open would deal different cards. A resumed game has nothing to redo, and undo works.
-  /// [newSeed] is as for the constructor.
+  /// [newSeed] and [newOptions] are as for the constructor.
   static Future<SessionController<O, D, S, M>> load<O, D, S, M>(
     Rules<O, D, S, M> rules,
     AppStorage storage, {
     int Function() newSeed = _randomSeed,
+    O Function()? newOptions,
   }) async {
+    final options = newOptions ?? () => rules.defaultOptions;
     final json = await storage.readJson(_saveName(rules.id));
     final saved = SaveCodec(rules).decode(json);
     if (saved != null &&
@@ -65,6 +74,7 @@ final class SessionController<O, D, S, M> extends ChangeNotifier {
       return SessionController._saved(
         rules,
         newSeed,
+        options,
         saved.session,
         saved.elapsedMs,
         storage,
@@ -73,7 +83,8 @@ final class SessionController<O, D, S, M> extends ChangeNotifier {
     return SessionController._saved(
       rules,
       newSeed,
-      _dealt(rules, newSeed()),
+      options,
+      _dealt(rules, options(), newSeed()),
       0,
       storage,
     ).._save();
@@ -82,6 +93,8 @@ final class SessionController<O, D, S, M> extends ChangeNotifier {
   final Rules<O, D, S, M> rules;
 
   final int Function() _newSeed;
+
+  final O Function() _newOptions;
 
   Session<O, D, S, M> _session;
 
@@ -148,7 +161,7 @@ final class SessionController<O, D, S, M> extends ChangeNotifier {
   /// Deals a new game with a new deal number. Always allowed: asking before abandoning a started
   /// game is the screen's part (see [started]).
   void newGame() {
-    _session = _dealt(rules, _newSeed());
+    _session = _dealt(rules, _newOptions(), _newSeed());
     _elapsedMs = 0;
     _changed();
   }
@@ -216,8 +229,11 @@ final class SessionController<O, D, S, M> extends ChangeNotifier {
 
 String _saveName(String gameId) => 'saves/$gameId.json';
 
-Session<O, D, S, M> _dealt<O, D, S, M>(Rules<O, D, S, M> rules, int seed) {
-  final options = rules.defaultOptions;
+Session<O, D, S, M> _dealt<O, D, S, M>(
+  Rules<O, D, S, M> rules,
+  O options,
+  int seed,
+) {
   return Session(
     rules: rules,
     options: options,

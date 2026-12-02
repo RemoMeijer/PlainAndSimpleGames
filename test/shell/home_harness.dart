@@ -5,6 +5,7 @@ import 'package:plainsimplegames/platform/storage.dart';
 import 'package:plainsimplegames/registry.dart';
 import 'package:plainsimplegames/retro/colors.dart';
 import 'package:plainsimplegames/retro/cover.dart';
+import 'package:plainsimplegames/session/settings.dart';
 import 'package:plainsimplegames/shell/home_screen.dart';
 import 'package:plainsimplegames_core/games/klondike/deal.dart';
 import 'package:plainsimplegames_core/games/klondike/move.dart';
@@ -58,6 +59,9 @@ Future<void> pumpHome(
   double bottom = 0,
 }) async {
   phone(tester, top: top, bottom: bottom);
+  final settings = await tester.runAsync(
+    () => SettingsController.load(storage),
+  );
   await tester.pumpWidget(
     MaterialApp(
       localizationsDelegates: const [
@@ -65,7 +69,12 @@ Future<void> pumpHome(
         ...GlobalMaterialLocalizations.delegates,
       ],
       supportedLocales: AppLocalizations.supportedLocales,
-      home: HomeScreen(storage: storage, games: games, debugGames: debugGames),
+      home: HomeScreen(
+        storage: storage,
+        settings: settings!,
+        games: games,
+        debugGames: debugGames,
+      ),
     ),
   );
   await tester.pumpAndSettle();

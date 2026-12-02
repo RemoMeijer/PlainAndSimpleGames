@@ -1,0 +1,113 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+import 'package:plainsimplegames_core/engine/rules.dart';
+
+import '../platform/storage.dart';
+
+/// The player's settings (ARCHITECTURE.md §7), as stored in `settings.json`.
+///
+/// Only what a sheet asks for: sound (docs/look.md §8.6, §11) and each game's default options.
+/// There is no theme (the night edition follows the system, look.md §12), no animations switch
+/// (reduced motion follows the system, ARCHITECTURE.md §9) and no auto-move (game sheet C5).
+@immutable
+final class Settings {
+  const Settings({this.sound = true, this.options = const {}});
+
+  /// Reads what [toJson] wrote. Never throws: a broken file counts as no file (§7), unknown keys
+  /// are ignored, and a key with a value of the wrong type keeps its default.
+  factory Settings.fromJson(Object? json) {
+    if (json is! Map<String, Object?>) return const Settings();
+    return Settings(
+      sound: switch (json['sound']) {
+        final bool sound => sound,
+        _ => true,
+      },
+      options: switch (json['options']) {
+        final Map<String, Object?> options => Map.unmodifiable(options),
+        _ => const {},
+      },
+    );
+  }
+
+  /// Whether the app plays sounds; app-wide, on by default (look.md §11).
+  final bool sound;
+
+  /// Per game id, the options a new game of it starts with, as that game's
+  /// [Rules.encodeOptions] wrote them. Kept encoded so this class knows no game; a value its
+  /// game no longer accepts is ignored when read (see [SettingsController.optionsFor]).
+  final Map<String, Object?> options;
+
+  Settings copyWith({bool? sound}) =>
+      Settings(sound: sound ?? this.sound, options: options);
+
+  /// These settings with [encoded] as the default options of game [gameId].
+  Settings withOptions(String gameId, Object? encoded) => Settings(
+    sound: sound,
+    options: Map.unmodifiable({...options, gameId: encoded}),
+  );
+
+  Map<String, Object?> toJson() => {'sound': sound, 'options': options};
+}
+
+/// The app's one [Settings], loaded at start and saved in `settings.json` on every change.
+final class SettingsController extends ChangeNotifier {
+  SettingsController._(this._storage, this._settings);
+
+  /// Reads `settings.json` from [storage]; a missing or broken file gives the defaults.
+  static Future<SettingsController> load(AppStorage storage) async =>
+      SettingsController._(
+        storage,
+        Settings.fromJson(await storage.readJson(_fileName)),
+      );
+
+  static const _fileName = 'settings.json';
+
+  final AppStorage _storage;
+
+  Settings _settings;
+
+  Settings get settings => _settings;
+
+  /// Changes apply at once and are saved; there is no OK button (look.md §8.6).
+  set settings(Settings value) {
+    _settings = value;
+    unawaited(_save(value));
+    notifyListeners();
+  }
+
+  /// The options a new game of [rules] starts with: the stored ones, or the game's defaults
+  /// when none are stored or its rules no longer accept them.
+  O optionsFor<O, D, S, M>(Rules<O, D, S, M> rules) {
+    final stored = _settings.options[rules.id];
+    if (stored == null) return rules.defaultOptions;
+    try {
+      return rules.decodeOptions(stored);
+    } on FormatException {
+      return rules.defaultOptions;
+    }
+  }
+
+  /// Makes [options] the default of [rules]' game. A running game keeps its own options: they
+  /// were copied into its state when it was dealt (§4), so this counts from the next deal.
+  void setOptions<O, D, S, M>(Rules<O, D, S, M> rules, O options) =>
+      settings = _settings.withOptions(rules.id, rules.encodeOptions(options));
+
+  /// Like a game's save (see `SessionController`), a failure cannot reach the screen that
+  /// changed the setting, so it goes to Flutter's error reporting. The next change writes the
+  /// whole file again.
+  Future<void> _save(Settings value) async {
+    try {
+      await _storage.writeJson(_fileName, value.toJson());
+    } on Exception catch (exception, stack) {
+      FlutterError.reportError(
+        FlutterErrorDetails(
+          exception: exception,
+          stack: stack,
+          library: 'session',
+          context: ErrorDescription('while saving the settings'),
+        ),
+      );
+    }
+  }
+}

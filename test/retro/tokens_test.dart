@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:plainsimplegames/app.dart';
 import 'package:plainsimplegames/platform/storage.dart';
+import 'package:plainsimplegames/session/settings.dart';
 import 'package:plainsimplegames/retro/colors.dart';
 import 'package:plainsimplegames/retro/shape.dart';
 import 'package:plainsimplegames/retro/theme.dart';
@@ -87,7 +88,12 @@ void main() {
     final storage = AppStorage(Directory.systemTemp.createTempSync('retro'));
     addTearDown(() => storage.directory.deleteSync(recursive: true));
 
-    await tester.pumpWidget(PlainSimpleGamesApp(storage: storage));
+    final settings = await tester.runAsync(
+      () => SettingsController.load(storage),
+    );
+    await tester.pumpWidget(
+      PlainSimpleGamesApp(storage: storage, settings: settings!),
+    );
     final app = tester.widget<MaterialApp>(find.byType(MaterialApp));
     expect(app.theme!.colorScheme.primary, RetroColors.light.accent);
     expect(app.theme!.scaffoldBackgroundColor, RetroColors.light.bg);

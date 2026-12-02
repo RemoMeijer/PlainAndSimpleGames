@@ -5,10 +5,12 @@ import 'package:plainsimplegames_core/engine/rules.dart';
 
 import '../platform/storage.dart';
 import 'session_controller.dart';
+import 'settings.dart';
 
 /// Shows a game's screen on a [SessionController] of its own, which lives exactly as long as
 /// this widget stays in the tree: the game saved in [storage] if there is one to resume, or a
-/// new one (see [SessionController.load]).
+/// new one (see [SessionController.load]). Every new game starts with the default options stored
+/// in [settings] at the moment it is dealt.
 ///
 /// The controller is made and disposed here rather than by the screen, so every game screen
 /// only listens to it and none can forget to dispose it.
@@ -17,6 +19,7 @@ class SessionHost<O, D, S, M> extends StatefulWidget {
     super.key,
     required this.rules,
     required this.storage,
+    required this.settings,
     required this.screen,
   });
 
@@ -24,6 +27,8 @@ class SessionHost<O, D, S, M> extends StatefulWidget {
 
   /// Where the game is saved. Read once, when the host is first built.
   final AppStorage storage;
+
+  final SettingsController settings;
 
   final Widget Function(SessionController<O, D, S, M> controller) screen;
 
@@ -46,6 +51,7 @@ class _SessionHostState<O, D, S, M> extends State<SessionHost<O, D, S, M>> {
     final controller = await SessionController.load(
       widget.rules,
       widget.storage,
+      newOptions: () => widget.settings.optionsFor(widget.rules),
     );
     if (!mounted) {
       // The player left before the save was read: no screen will ever show this controller.

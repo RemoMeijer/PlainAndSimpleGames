@@ -13,6 +13,7 @@ import '../retro/colors.dart';
 import '../retro/cover.dart';
 import '../retro/shape.dart';
 import '../retro/type.dart';
+import '../session/settings.dart';
 import 'play_button.dart';
 
 /// The home screen (docs/look.md §7): the wordmark, one printed cover per game paged sideways
@@ -24,12 +25,16 @@ class HomeScreen extends StatefulWidget {
   const HomeScreen({
     super.key,
     required this.storage,
+    required this.settings,
     this.games,
     this.debugGames,
   });
 
   /// Where the games are saved, passed on to each game it opens.
   final AppStorage storage;
+
+  /// The player's settings, passed on to each game it opens.
+  final SettingsController settings;
 
   /// The games to show; the registry's [registry.games] when null.
   final List<GameEntry<Object?, Object?, Object?, Object?>>? games;
@@ -91,7 +96,8 @@ class _HomeScreenState extends State<HomeScreen> {
           PageRouteBuilder<void>(
             transitionDuration: duration,
             reverseTransitionDuration: duration,
-            pageBuilder: (context, _, _) => entry.open(widget.storage),
+            pageBuilder: (context, _, _) =>
+                entry.open(widget.storage, widget.settings),
             transitionsBuilder: (context, animation, _, child) =>
                 FadeTransition(
                   opacity: animation,

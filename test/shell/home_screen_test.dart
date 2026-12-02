@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:plainsimplegames/app.dart';
 import 'package:plainsimplegames/platform/storage.dart';
+import 'package:plainsimplegames/session/settings.dart';
 import 'package:plainsimplegames/retro/background.dart';
 import 'package:plainsimplegames/retro/colors.dart';
 import 'package:plainsimplegames/retro/cover.dart';
@@ -57,7 +58,12 @@ void main() {
 
   testWidgets('the app starts on the home screen', (tester) async {
     _phone(tester);
-    await tester.pumpWidget(PlainSimpleGamesApp(storage: _storage));
+    final settings = await tester.runAsync(
+      () => SettingsController.load(_storage),
+    );
+    await tester.pumpWidget(
+      PlainSimpleGamesApp(storage: _storage, settings: settings!),
+    );
     await tester.pumpAndSettle();
     expect(find.byType(HomeScreen), findsOneWidget);
     expect(find.text('PLAIN & SIMPLE'), findsOneWidget);
