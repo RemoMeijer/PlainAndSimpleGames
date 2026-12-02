@@ -47,14 +47,22 @@ void main() {
     expect(findLines(outsidePlatform, osAccess), isEmpty);
   });
 
-  test('pubspec declares no fonts, and assets only under assets/sounds/ and assets/images/', () {
-    final pubspec = File('pubspec.yaml').readAsLinesSync();
+  test('pubspec declares only the Nunito font, and assets only under assets/sounds/ and '
+      'assets/images/', () {
+    const nunito =
+        '  fonts:\n'
+        '    - family: Nunito\n'
+        '      fonts:\n'
+        '        - asset: assets/fonts/Nunito-Latin.ttf\n';
+    final text = File('pubspec.yaml').readAsStringSync();
+    expect(nunito.allMatches(text), hasLength(1), reason: 'the Nunito entry');
+    final pubspec = text.replaceFirst(nunito, '').split('\n');
     final problems = <String>[];
     int? assetsIndent;
     for (final (i, line) in pubspec.indexed) {
       final indent = line.length - line.trimLeft().length;
-      if (RegExp(r'^\s+fonts:').hasMatch(line)) {
-        problems.add('pubspec.yaml:${i + 1}: fonts');
+      if (RegExp(r'^\s+(-\s+)?(fonts|family|asset):').hasMatch(line)) {
+        problems.add('pubspec.yaml: "${line.trim()}": a font beyond Nunito');
       }
       if (RegExp(r'^\s+assets:').hasMatch(line)) {
         assetsIndent = indent;
@@ -73,7 +81,7 @@ void main() {
   });
 
   test('images only in assets/images/ (PNG/WebP), the look sheet\'s docs/look/ '
-      '(WebP) or the launcher icon; no fonts', () {
+      '(WebP) or the launcher icon; one font, Nunito, with its licence', () {
     const media = {
       '.png',
       '.jpg',
@@ -90,14 +98,21 @@ void main() {
         if (!path.startsWith('android/app/src/main/res/mipmap-') &&
             !path.startsWith('ios/Runner/Assets.xcassets/') &&
             !RegExp(r'^assets/images/.+\.(png|webp)$').hasMatch(path) &&
-            !RegExp(r'^docs/look/[a-z0-9-]+\.webp$').hasMatch(path))
+            !RegExp(r'^docs/look/[a-z0-9-]+\.webp$').hasMatch(path) &&
+            path != 'assets/fonts/Nunito-Latin.ttf')
           path,
     ];
     expect(
       problems,
       isEmpty,
-      reason: 'only approved images, in assets/images/ (ARCHITECTURE.md R5)',
+      reason:
+          'only approved images, in assets/images/, and Nunito '
+          '(ARCHITECTURE.md R5)',
     );
+    expect(Directory('assets/fonts').listSync().map((f) => f.path).toSet(), {
+      'assets/fonts/Nunito-Latin.ttf',
+      'assets/fonts/OFL.txt',
+    }, reason: 'the font ships with its licence, and nothing else');
   });
 
   test('only the documented Markdown files exist', () {
