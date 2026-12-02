@@ -451,6 +451,27 @@ the table, like everything else. During the win they fade out (§9).
 
 Columns reserve 86 pt at the bottom for the buttons before they squeeze (§8.4).
 
+**Landscape** (decided by the maintainer, December 2026). When a board wider than tall gets
+bigger cards lying sideways than upright, it lies sideways (a near-square window stays
+upright):
+
+- Stock, waste and the four foundations stand in **one column at the right**, top to bottom:
+  stock, waste, then a bigger gap (22 pt, so the two groups read as separate), then the
+  foundations ♣ ♦ ♥ ♠. Cards in it are a card gap (0.118 w) apart; it starts 10 pt from the
+  top and keeps 10 pt from the right edge.
+- The seven columns start at the same height and use the full height down to 10 pt above the
+  bottom; there is no top bar and no reserved bottom strip.
+- The draw-3 waste fans sideways, **toward the columns**, into room kept free left of the
+  side column (a downward fan would run into the foundations).
+- The columns are centred in what is left, so a gutter (at least 160 pt) lies on each side of
+  them. The chips and the title lie in the gutters: Home at the top and Undo at the bottom of
+  the left one; the title and move count at the top and Deal again at the bottom of the right
+  one, next to the side column. They shrink rather than run onto the cards.
+- The card size is the largest that fits the width (seven columns, side column, fan room and
+  both gutters), the side column (six cards, its gaps and the margins) and the worst-case
+  column (six face-down and thirteen face-up cards at the 0.29 h minimum) in the height:
+  about 39 × 55 pt at 844 × 390.
+
 ### 8.2 Empty places
 
 Every empty place is a slot (§4.2) the size of a card, with a faint mark in `slot-mark`:
@@ -474,7 +495,8 @@ last draw (draw 3, as the game sheet says).
 - **Foundations:** rise by 1 pt per 4 cards.
 - **Columns:** face-down cards overlap by 10 pt (0.147 h), face-up cards by 21 pt (0.31 h).
   When a column would run into the reserved bottom area, the face-up spacing shrinks evenly
-  down to a minimum of 13 pt (0.19 h); face-down spacing never shrinks.
+  down to a minimum of 20 pt (0.29 h), so the corner index (§6.2) always stays readable;
+  face-down spacing never shrinks. Where even that doesn't fit, the cards get smaller instead.
 
 ### 8.5 Selection, illegal taps
 

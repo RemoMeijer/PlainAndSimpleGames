@@ -67,7 +67,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String klondikeMoves(int count) {
-    return 'Moves: $count';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count moves',
+      one: '1 move',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -78,10 +84,24 @@ class AppLocalizationsEn extends AppLocalizations {
       'This game isn\'t finished. It will count as lost.';
 
   @override
-  String get klondikeWon => 'You won!';
+  String get klondikeWon => 'Well played';
+
+  @override
+  String get klondikeWinMoves => 'Moves';
 
   @override
   String get klondikeStock => 'stock';
+
+  @override
+  String get klondikeWaste => 'waste';
+
+  @override
+  String klondikeFoundation(String suit) {
+    return '$suit foundation';
+  }
+
+  @override
+  String get klondikeEmptyColumn => 'empty column';
 
   @override
   String get klondikeFaceDown => 'face-down card';

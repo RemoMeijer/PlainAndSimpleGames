@@ -1,7 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:plainsimplegames/games/klondike/board.dart';
 import 'package:plainsimplegames/games/klondike/motion.dart';
+import 'package:plainsimplegames/games/klondike/win_card.dart';
+import 'package:plainsimplegames/retro/chip_button.dart';
 import 'package:plainsimplegames_core/engine/rules.dart';
 import 'package:plainsimplegames_core/games/klondike/move.dart';
 import 'package:plainsimplegames_core/games/klondike/options.dart';
@@ -29,9 +30,9 @@ void main() {
         expect(c.state.piles[6].last, card('As'), reason: 'no auto-move (C5)');
         expect(c.state.moves, 1);
         expectAllInPlace(tester, c.state);
-        expect(find.text('Moves: 1'), findsOneWidget);
+        expect(find.text('1 MOVE'), findsOneWidget);
 
-        await tester.tap(find.byTooltip('Undo'));
+        await tester.tap(chip('Undo'));
         await tester.pumpAndSettle();
         expect(c.state, same(start));
         expectAllInPlace(tester, start);
@@ -130,7 +131,7 @@ void main() {
       await tester.pumpAndSettle();
       expectAllInPlace(tester, c.state);
 
-      await tester.tap(find.byTooltip('Undo'));
+      await tester.tap(chip('Undo'));
       await tester.pumpAndSettle();
       expect(c.state, same(stepEnd), reason: 'the draw was a group of its own');
     });
@@ -284,26 +285,34 @@ void main() {
       await tester.pump(stepDuration);
       expect(c.outcome, Outcome.won);
       expect(
-        find.text('You won!'),
+        find.text('Well played'),
         findsNothing,
         reason: 'the finish still plays',
       );
 
       await tester.pumpAndSettle();
-      expect(find.text('You won!'), findsOneWidget);
+      expect(find.text('Well played'), findsOneWidget);
       // Q♦ and the seven cards the finish sent up (C11).
       expect(c.state.moves, 8);
       expectAllInPlace(tester, c.state);
       for (var card = 0; card < 52; card++) {
         expect(hasTapHandler(tester, card), isFalse, reason: 'card $card');
       }
-      expect(isEnabled(tester, 'Undo'), isFalse);
+      // The win card's chips take over from those on the table (look.md §9).
+      expect(find.byType(WinCard), findsOneWidget);
+      expect(chip('Undo'), findsNothing);
+      expect(
+        tester.widget<RetroChipButton>(chip('Deal again')).accent,
+        isTrue,
+        reason: "the win card's Deal again is the screen's one accent element",
+      );
 
-      await tester.tap(find.widgetWithText(FilledButton, 'Deal again'));
+      await tester.tap(chip('Deal again'));
       await tester.pumpAndSettle();
       expect(find.byType(AlertDialog), findsNothing);
       expect(c.seed, 2);
-      expect(find.text('You won!'), findsNothing);
+      expect(find.text('Well played'), findsNothing);
+      expect(chip('Undo'), findsOneWidget);
     },
   );
 
@@ -324,33 +333,61 @@ void main() {
     );
     // The cards hidden under the stock's top card are left out.
     expect(find.bySemanticsLabel('stock'), findsOneWidget);
-    // An IconButton's tooltip is its name for screen readers.
     for (final name in ['Home', 'Undo', 'Deal again']) {
       expect(
-        tester.getSemantics(find.byTooltip(name)),
-        isSemantics(tooltip: name, isButton: true),
+        tester.getSemantics(chip(name)),
+        isSemantics(label: name, isButton: true),
         reason: name,
       );
     }
+    // Empty places are named while nothing lies on them; the full columns are not.
+    for (final name in [
+      'waste',
+      'clubs foundation',
+      'diamonds foundation',
+      'hearts foundation',
+      'spades foundation',
+    ]) {
+      expect(find.bySemanticsLabel(name), findsOneWidget, reason: name);
+    }
+    expect(find.bySemanticsLabel('empty column'), findsNothing);
     semantics.dispose();
   });
 
-  testWidgets('the board keeps out of the system gesture zones at the sides', (
+  testWidgets('an empty column and an empty stock are named too', (
     tester,
   ) async {
-    // 30 logical pixels on each side at the harness's pixel ratio of 3.
-    tester.view.systemGestureInsets = const FakeViewPadding(
-      left: 90,
-      right: 90,
+    final semantics = tester.ensureSemantics();
+    await pumpScreen(tester, rules: TestRules(startState: nearWon));
+    expect(find.bySemanticsLabel('empty column'), findsNWidgets(3));
+    expect(
+      tester.getSemantics(find.bySemanticsLabel('stock')),
+      isSemantics(label: 'stock', hasTapAction: false),
     );
-    final c = await pumpScreen(tester);
-    final board = tester.getRect(find.byType(KlondikeBoard));
-    final places = boardLayout(tester, c.state, left: 30, right: 30).cards;
-    for (final MapEntry(key: card, value: rect) in places.entries) {
-      final shown = shownRect(tester, card);
-      expect(shown, rectMoreOrLessEquals(rect, epsilon: 1e-6));
-      expect(shown.left, greaterThanOrEqualTo(board.left + 30));
-      expect(shown.right, lessThanOrEqualTo(board.right - 30));
-    }
+    semantics.dispose();
   });
+
+  testWidgets(
+    'the board and chips keep out of the gesture zones at the sides',
+    (tester) async {
+      // 30 logical pixels on each side at the harness's pixel ratio of 3.
+      tester.view.systemGestureInsets = const FakeViewPadding(
+        left: 90,
+        right: 90,
+      );
+      final c = await pumpScreen(tester);
+      final places = boardLayout(tester, c.state).cards;
+      for (final MapEntry(key: card, value: rect) in places.entries) {
+        final shown = shownRect(tester, card);
+        expect(shown, rectMoreOrLessEquals(rect, epsilon: 1e-6));
+        expect(shown.left, greaterThanOrEqualTo(30));
+        expect(shown.right, lessThanOrEqualTo(360 - 30));
+      }
+      for (final name in ['Home', 'Undo', 'Deal again']) {
+        final rect = tester.getRect(chip(name));
+        expect(rect.left, greaterThanOrEqualTo(30), reason: name);
+        expect(rect.right, lessThanOrEqualTo(360 - 30), reason: name);
+      }
+    },
+  );
 }

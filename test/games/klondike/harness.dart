@@ -7,6 +7,7 @@ import 'package:plainsimplegames/games/klondike/board.dart';
 import 'package:plainsimplegames/games/klondike/layout.dart';
 import 'package:plainsimplegames/games/klondike/screen.dart';
 import 'package:plainsimplegames/l10n/app_localizations.dart';
+import 'package:plainsimplegames/retro/chip_button.dart';
 import 'package:plainsimplegames/session/session_controller.dart';
 import 'package:plainsimplegames_core/engine/rules.dart';
 import 'package:plainsimplegames_core/games/klondike/deal.dart';
@@ -114,19 +115,30 @@ final KlondikeState nearWon = KlondikeState(
   moves: 0,
 );
 
-/// Shows a Klondike screen on a phone-sized view (360 × 780) and returns its controller, whose
-/// games are dealt from [seeds] in order. With [overHome] the screen is pushed over a stand-in
-/// home screen that shows [homeText], as the shell opens it.
+/// Shows a Klondike screen on a phone-sized view ([screen] and its [padding], in logical
+/// pixels) and returns its controller, whose games are dealt from [seeds] in order. With
+/// [overHome] the screen is pushed over a stand-in home screen that shows [homeText], as the
+/// shell opens it.
 Future<KlondikeController> pumpScreen(
   WidgetTester tester, {
   List<int> seeds = const [6, 7],
   Rules<KlondikeOptions, KlondikeDeal, KlondikeState, KlondikeMove>? rules,
   bool reduceMotion = false,
   bool overHome = false,
+  Brightness brightness = Brightness.light,
+  Size screen = const Size(360, 780),
+  EdgeInsets padding = EdgeInsets.zero,
+  double textScale = 1,
 }) async {
   tester.view
-    ..physicalSize = const Size(1080, 2340)
-    ..devicePixelRatio = 3;
+    ..physicalSize = screen * 3
+    ..devicePixelRatio = 3
+    ..padding = FakeViewPadding(
+      left: padding.left * 3,
+      top: padding.top * 3,
+      right: padding.right * 3,
+      bottom: padding.bottom * 3,
+    );
   addTearDown(tester.view.reset);
   final next = seeds.iterator;
   final controller = SessionController(
@@ -142,7 +154,11 @@ Future<KlondikeController> pumpScreen(
       ],
       supportedLocales: AppLocalizations.supportedLocales,
       builder: (context, child) => MediaQuery(
-        data: MediaQuery.of(context).copyWith(disableAnimations: reduceMotion),
+        data: MediaQuery.of(context).copyWith(
+          disableAnimations: reduceMotion,
+          platformBrightness: brightness,
+          textScaler: TextScaler.linear(textScale),
+        ),
         child: child!,
       ),
       home: overHome ? const Text(homeText) : KlondikeScreen(controller),
@@ -169,17 +185,20 @@ Rect shownRect(WidgetTester tester, int card) =>
     tester.getRect(find.byKey(ValueKey(card)));
 
 /// Where `layout()` puts the cards and slots of [state] on the board as shown, in screen
-/// coordinates. [layout] gets the board's size less [left] and [right], the side insets the
-/// board keeps free.
+/// coordinates, with the top the board keeps for the title bar.
 ({Map<int, Rect> cards, List<Rect> slots}) boardLayout(
   WidgetTester tester,
-  KlondikeState state, {
-  double left = 0,
-  double right = 0,
-}) {
-  final board = tester.getRect(find.byType(KlondikeBoard));
-  final l = layout(state, Size(board.width - left - right, board.height));
-  final origin = board.topLeft + Offset(left, 0);
+  KlondikeState state,
+) {
+  final finder = find.byType(KlondikeBoard);
+  final board = tester.getRect(finder);
+  final l = layout(
+    state,
+    board.size,
+    top: tester.widget<KlondikeBoard>(finder).top,
+    bottom: tester.widget<KlondikeBoard>(finder).bottom,
+  );
+  final origin = board.topLeft;
   return (
     cards: {
       for (final MapEntry(:key, :value) in l.cards.entries)
@@ -215,17 +234,14 @@ bool hasTapHandler(WidgetTester tester, int card) =>
         .onTap !=
     null;
 
-/// Whether [tooltip]'s button can be pressed.
-bool isEnabled(WidgetTester tester, String tooltip) =>
-    tester
-        .widget<IconButton>(
-          find.ancestor(
-            of: find.byTooltip(tooltip),
-            matching: find.byType(IconButton),
-          ),
-        )
-        .onPressed !=
-    null;
+/// The chip a screen reader calls [label].
+Finder chip(String label) => find.byWidgetPredicate(
+  (widget) => widget is RetroChipButton && widget.semanticLabel == label,
+);
+
+/// Whether the chip called [label] can be pressed.
+bool isEnabled(WidgetTester tester, String label) =>
+    tester.widget<RetroChipButton>(chip(label)).onPressed != null;
 
 /// The semantics node of [card].
 SemanticsNode semanticsOf(WidgetTester tester, int card) => tester.getSemantics(

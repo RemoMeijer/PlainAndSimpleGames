@@ -1,14 +1,17 @@
 import 'dart:collection';
-import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:material_ui/material_ui.dart';
 import 'package:plainsimplegames_core/games/klondike/cards.dart';
 import 'package:plainsimplegames_core/games/klondike/state.dart';
 
 import '../../l10n/app_localizations.dart';
+import '../../retro/card_back.dart';
+import '../../retro/card_drawings.dart';
+import '../../retro/card_face.dart';
 import '../../retro/colors.dart';
+import '../../retro/slot.dart';
 import 'card_names.dart';
-import 'card_painter.dart';
 import 'input.dart';
 import 'layout.dart';
 import 'motion.dart';
@@ -25,27 +28,64 @@ class KlondikeBoard extends StatefulWidget {
     required this.motion,
     required this.onCardTap,
     required this.onStockTap,
+    this.top = 0,
+    this.bottom = bottomReserve,
   });
 
   final BoardMotion motion;
   final ValueChanged<int> onCardTap;
   final VoidCallback onStockTap;
 
+  /// The heights at the board's top and bottom kept free, upright, for the screen's title bar
+  /// and its chips (see [layout]).
+  final double top;
+  final double bottom;
+
   @override
   State<KlondikeBoard> createState() => _KlondikeBoardState();
 }
 
 class _KlondikeBoardState extends State<KlondikeBoard> {
-  final _text = IndexText();
-
   /// The layouts of the states on screen (a step's two ends), so a frame only interpolates.
   final _layouts = HashMap<KlondikeState, KlondikeLayout>.identity();
   Size _layoutSize = Size.zero;
+  (double, double) _layoutRoom = (0, 0);
 
-  @override
-  void dispose() {
-    _text.dispose();
-    super.dispose();
+  /// The painters of every card face, the back and every slot, built once per token set and
+  /// language rather than on every frame (ARCHITECTURE.md §9, Painting).
+  _Painters? _painters;
+
+  _Painters _paintersFor(RetroColors colors, List<String> letters) {
+    final cached = _painters;
+    if (cached != null &&
+        identical(cached.colors, colors) &&
+        listEquals(cached.letters, letters)) {
+      return cached;
+    }
+    SlotPainter slot(SlotMark mark) => SlotPainter(colors: colors, mark: mark);
+    return _painters = (
+      colors: colors,
+      letters: letters,
+      faces: [
+        for (var card = 0; card < 52; card++)
+          CardFacePainter(
+            rank: rankOf(card),
+            suit: suitOf(card),
+            rankLabel: letters[rankOf(card)],
+            colors: colors,
+          ),
+      ],
+      back: CardBackPainter(colors: colors),
+      // The marks of look.md §8.2: the foundations show their suits in pile order ♣ ♦ ♥ ♠, the
+      // columns the king, the only card that may go there.
+      slots: [
+        slot(SlotMark.recycle),
+        slot(SlotMark.ring),
+        for (final suit in suitPaths) slot(SlotMark.shape(suit)),
+        for (var c = 0; c < columnCount; c++)
+          slot(SlotMark.letter(letters.last)),
+      ],
+    );
   }
 
   @override
@@ -53,42 +93,35 @@ class _KlondikeBoardState extends State<KlondikeBoard> {
     final l10n = AppLocalizations.of(context);
     // Looked up once here rather than on every animation frame.
     final words = (
-      letters: rankLetters(l10n),
       names: cardNames(l10n),
       faceDown: l10n.klondikeFaceDown,
-      stock: l10n.klondikeStock,
+      slots: slotNames(l10n),
     );
-    final colors = cardColors(RetroColors.of(context));
-    // The system's back-gesture zones stay free (ARCHITECTURE.md §8), and so does a display
-    // cutout. Both are measured from the screen's edge, so the larger one counts.
-    final gestures = MediaQuery.systemGestureInsetsOf(context);
-    final padding = MediaQuery.paddingOf(context);
-    return ColoredBox(
-      color: colors.table,
-      child: Padding(
-        padding: EdgeInsets.only(
-          left: math.max(gestures.left, padding.left),
-          right: math.max(gestures.right, padding.right),
-        ),
-        child: LayoutBuilder(
-          builder: (context, constraints) => ListenableBuilder(
-            listenable: widget.motion.frames,
-            builder: (context, _) => _table(constraints.biggest, colors, words),
-          ),
-        ),
+    final painters = _paintersFor(RetroColors.of(context), rankLetters(l10n));
+    return LayoutBuilder(
+      builder: (context, constraints) => ListenableBuilder(
+        listenable: widget.motion.frames,
+        builder: (context, _) => _table(constraints.biggest, painters, words),
       ),
     );
   }
 
   KlondikeLayout _layoutOf(KlondikeState state, Size size) {
-    if (size != _layoutSize) {
+    final room = (widget.top, widget.bottom);
+    if (size != _layoutSize || room != _layoutRoom) {
       _layouts.clear();
       _layoutSize = size;
+      _layoutRoom = room;
     }
-    return _layouts[state] ??= layout(state, size);
+    return _layouts[state] ??= layout(
+      state,
+      size,
+      top: widget.top,
+      bottom: widget.bottom,
+    );
   }
 
-  Widget _table(Size size, CardColors colors, _Words words) {
+  Widget _table(Size size, _Painters painters, _Words words) {
     final motion = widget.motion;
     final state = motion.to;
     final to = _layoutOf(state, size);
@@ -118,7 +151,7 @@ class _KlondikeBoardState extends State<KlondikeBoard> {
         for (var pile = 0; pile < pileCount; pile++)
           Positioned.fromRect(
             rect: to.slots[pile],
-            child: _slot(pile, state, colors, words),
+            child: _slot(pile, state, painters, words),
           ),
         for (final (:card, :place, moving: _) in cards)
           Positioned.fromRect(
@@ -135,34 +168,27 @@ class _KlondikeBoardState extends State<KlondikeBoard> {
                         ? widget.onStockTap
                         : () => widget.onCardTap(card))
                   : null,
-              painter: CardPainter(
-                card: card,
-                faceUp: place.faceUp,
-                rank: words.letters[rankOf(card)],
-                colors: colors,
-                text: _text,
-              ),
+              painter: place.faceUp ? painters.faces[card] : painters.back,
             ),
           ),
       ],
     );
   }
 
-  Widget _slot(int pile, KlondikeState state, CardColors colors, _Words words) {
-    final paint = CustomPaint(
-      painter: SlotPainter(
-        colors: colors,
-        suit: isFoundation(pile) ? pile - firstFoundationPile : null,
-        ring: pile == stockPile,
-      ),
-    );
-    if (pile != stockPile || state.piles[stockPile].isNotEmpty) return paint;
-    return _CardView.slot(
-      label: words.stock,
-      onTap: isEmptyStockTappable(state) ? widget.onStockTap : null,
-      child: paint,
-    );
-  }
+  /// An empty place: named for screen readers while nothing lies on it, and the empty stock
+  /// takes a tap when that turns the waste back over.
+  Widget _slot(
+    int pile,
+    KlondikeState state,
+    _Painters painters,
+    _Words words,
+  ) => _CardView.slot(
+    label: state.piles[pile].isEmpty ? words.slots[pile] : null,
+    onTap: pile == stockPile && isEmptyStockTappable(state)
+        ? widget.onStockTap
+        : null,
+    child: CustomPaint(painter: painters.slots[pile]),
+  );
 
   /// What a screen reader says for [card], or null for a card hidden right under the next one
   /// of its pile (the stock, the waste below its fan, a foundation), which nobody can see.
@@ -174,30 +200,36 @@ class _KlondikeBoardState extends State<KlondikeBoard> {
     _Words words,
   ) {
     final pile = state.piles[place.pile];
-    if (place.order < pile.length - 1 &&
-        layout.cards[pile[place.order + 1]]!.rect == place.rect) {
+    // Outside the columns the next card lies straight on top, at most risen a point or two.
+    if (!isColumn(place.pile) &&
+        place.order < pile.length - 1 &&
+        layout.cards[pile[place.order + 1]]!.rect.left == place.rect.left) {
       return null;
     }
-    if (place.pile == stockPile) return words.stock;
+    if (place.pile == stockPile) return words.slots[stockPile];
     return place.faceUp ? words.names[card] : words.faceDown;
   }
 }
 
 /// The board's words in the player's language, from the ARB files.
-typedef _Words = ({
+typedef _Words = ({List<String> names, String faceDown, List<String> slots});
+
+/// What [_KlondikeBoardState._paintersFor] keeps, with the tokens and letters it was built for.
+typedef _Painters = ({
+  RetroColors colors,
   List<String> letters,
-  List<String> names,
-  String faceDown,
-  String stock,
+  List<CardFacePainter> faces,
+  CardBackPainter back,
+  List<SlotPainter> slots,
 });
 
-/// One card (or the empty stock's slot): its picture, its screen-reader label, and a tap
-/// handler only when a tap may do something.
+/// One card (or a slot): its picture, its screen-reader label, and a tap handler only when a
+/// tap may do something.
 class _CardView extends StatelessWidget {
   _CardView({
     required this.label,
     required this.onTap,
-    required CardPainter painter,
+    required CustomPainter painter,
   }) : child = RepaintBoundary(child: CustomPaint(painter: painter));
 
   const _CardView.slot({

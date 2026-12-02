@@ -172,28 +172,28 @@ abstract class AppLocalizations {
   /// **'1 player'**
   String get klondikeCoverPlayers;
 
-  /// Button at the top left of the game screen: goes back to the home screen. The game is saved, not abandoned.
+  /// Screen-reader label of the chip at the top left of the game screen, and the win card's chip (shown in capitals there): goes back to the home screen. The game is saved, not abandoned.
   ///
   /// In en, this message translates to:
   /// **'Home'**
   String get klondikeHome;
 
-  /// Button at the bottom right of the game screen, the confirmation's button and the win message's button: deals a new game.
+  /// Chip at the bottom right of the game screen, the confirmation's button and the win card's button: deals a new game. Shown in capitals on the chips.
   ///
   /// In en, this message translates to:
   /// **'Deal again'**
   String get klondikeDealAgain;
 
-  /// Button at the bottom left of the game screen: takes back the last move, together with the moves to the foundations it set off.
+  /// Chip at the bottom left of the game screen, shown in capitals: takes back the last move, together with the moves to the foundations it set off.
   ///
   /// In en, this message translates to:
   /// **'Undo'**
   String get klondikeUndo;
 
-  /// Status line: how many moves were played in this game, the automatic ones included.
+  /// Under the screen's title: how many moves were played in this game, the automatic ones included. Shown in capitals.
   ///
   /// In en, this message translates to:
-  /// **'Moves: {count}'**
+  /// **'{count, plural, =1{1 move} other{{count} moves}}'**
   String klondikeMoves(int count);
 
   /// Title of the question asked before a started, unfinished game is left for a new one.
@@ -208,17 +208,41 @@ abstract class AppLocalizations {
   /// **'This game isn\'t finished. It will count as lost.'**
   String get klondikeAbandonMessage;
 
-  /// Shown when every card is on the foundations.
+  /// Headline of the card shown when every card is on the foundations, in sentence case.
   ///
   /// In en, this message translates to:
-  /// **'You won!'**
+  /// **'Well played'**
   String get klondikeWon;
+
+  /// Small label under the number of moves on the win card. Shown in capitals.
+  ///
+  /// In en, this message translates to:
+  /// **'Moves'**
+  String get klondikeWinMoves;
 
   /// Screen-reader label of the stock, the face-down pile that is tapped to turn up cards.
   ///
   /// In en, this message translates to:
   /// **'stock'**
   String get klondikeStock;
+
+  /// Screen-reader label of the empty waste, where cards drawn from the stock go.
+  ///
+  /// In en, this message translates to:
+  /// **'waste'**
+  String get klondikeWaste;
+
+  /// Screen-reader label of an empty foundation, e.g. 'hearts foundation'. The placeholder is a klondikeSuitName.
+  ///
+  /// In en, this message translates to:
+  /// **'{suit} foundation'**
+  String klondikeFoundation(String suit);
+
+  /// Screen-reader label of an empty column, where only a king may go.
+  ///
+  /// In en, this message translates to:
+  /// **'empty column'**
+  String get klondikeEmptyColumn;
 
   /// Screen-reader label of a card lying face down.
   ///

@@ -37,3 +37,13 @@ List<String> cardNames(AppLocalizations l10n) => [
       l10n.klondikeSuitName(_suitKeys[suitOf(card)]),
     ),
 ];
+
+/// What a screen reader says for each empty place, by pile number: "stock", "waste", "clubs
+/// foundation" …, "empty column".
+List<String> slotNames(AppLocalizations l10n) => [
+  l10n.klondikeStock,
+  l10n.klondikeWaste,
+  for (final suit in _suitKeys)
+    l10n.klondikeFoundation(l10n.klondikeSuitName(suit)),
+  for (var c = 0; c < 7; c++) l10n.klondikeEmptyColumn,
+];

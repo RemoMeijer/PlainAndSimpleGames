@@ -14,10 +14,10 @@ void main() {
       (tester) async {
         await pumpScreen(tester);
         for (final name in ['Home', 'Undo', 'Deal again']) {
-          expect(find.byTooltip(name), findsOneWidget, reason: name);
+          expect(chip(name), findsOneWidget, reason: name);
         }
         for (final name in ['Redo', 'Restart', 'New game']) {
-          expect(find.byTooltip(name), findsNothing, reason: name);
+          expect(chip(name), findsNothing, reason: name);
         }
       },
     );
@@ -33,11 +33,11 @@ void main() {
       await tester.pumpAndSettle();
       expect(c.state.piles[6], [card('4s'), card('3d')]);
       expect(isEnabled(tester, 'Undo'), isTrue);
-      expect(find.text('Moves: 1'), findsOneWidget);
+      expect(find.text('1 MOVE'), findsOneWidget);
 
       // Undo moves the cards back in one animated step, not with a jump.
       final there = shownRect(tester, card('3d'));
-      await tester.tap(find.byTooltip('Undo'));
+      await tester.tap(chip('Undo'));
       await tester.pump();
       await tester.pump(stepDuration ~/ 2);
       final back = layoutRect(tester, start, card('3d'));
@@ -47,7 +47,7 @@ void main() {
       expect(c.state, same(start));
       expect(isEnabled(tester, 'Undo'), isFalse);
       // C13: the move count goes back with the move.
-      expect(find.text('Moves: 0'), findsOneWidget);
+      expect(find.text('0 MOVES'), findsOneWidget);
       expectAllInPlace(tester, start);
     });
 
@@ -55,7 +55,7 @@ void main() {
       tester,
     ) async {
       final c = await pumpScreen(tester);
-      await tester.tap(find.byTooltip('Deal again'));
+      await tester.tap(chip('Deal again'));
       await tester.pumpAndSettle();
       expect(find.byType(AlertDialog), findsNothing);
       expect(c.seed, 7);
@@ -69,10 +69,10 @@ void main() {
         final c = await pumpScreen(tester);
         await tapCard(tester, card('3d'));
         await tester.pumpAndSettle();
-        await tester.tap(find.byTooltip('Undo'));
+        await tester.tap(chip('Undo'));
         await tester.pumpAndSettle();
 
-        await tester.tap(find.byTooltip('Deal again'));
+        await tester.tap(chip('Deal again'));
         await tester.pumpAndSettle();
         expect(find.text('Start a new game?'), findsOneWidget);
         await tester.tap(find.text('Cancel'));
@@ -80,7 +80,7 @@ void main() {
         expect(find.byType(AlertDialog), findsNothing);
         expect((c.seed, c.started), (6, true));
 
-        await tester.tap(find.byTooltip('Deal again'));
+        await tester.tap(chip('Deal again'));
         await tester.pumpAndSettle();
         await tester.tap(
           find.descendant(
@@ -102,7 +102,7 @@ void main() {
       await tester.pumpAndSettle();
       final moved = c.state;
 
-      await tester.tap(find.byTooltip('Home'));
+      await tester.tap(chip('Home'));
       await tester.pumpAndSettle();
       expect(find.byType(KlondikeScreen), findsNothing);
       expect(find.text(homeText), findsOneWidget);

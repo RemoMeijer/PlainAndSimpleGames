@@ -8,17 +8,17 @@ import 'grain.dart';
 class BackgroundPainter extends CustomPainter {
   /// The home screen: `bg` with two `bg-print` circles.
   BackgroundPainter.home(this.colors)
-    : _top = 0,
+    : top = 0,
       _circles = ((520.0, -230.0, 420.0), (220.0, 300.0, -60.0)),
       _fill = Paint()..color = colors.bg,
       _print1 = Paint()..color = colors.bgPrint,
       _print2 = Paint()..color = colors.bgPrint,
       super(repaint: RetroGrain.tile);
 
-  /// The Solitaire table: `table` with its two print circles placed below the top bar.
-  BackgroundPainter.table(this.colors)
-    : _top = topBar,
-      _circles = ((560.0, -250.0, 330.0), (250.0, 235.0, 150.0)),
+  /// The Solitaire table: `table` with its two print circles placed below the top bar, [top]
+  /// high: 78 pt at the sheet's 390 × 844, more where the status bar or the title needs it.
+  BackgroundPainter.table(this.colors, {this.top = topBar})
+    : _circles = ((560.0, -250.0, 330.0), (250.0, 235.0, 150.0)),
       _fill = Paint()..color = colors.table,
       _print1 = Paint()..color = colors.tablePrint,
       _print2 = Paint()..color = colors.tablePrint2,
@@ -31,7 +31,9 @@ class BackgroundPainter extends CustomPainter {
   static const referenceWidth = 390.0;
 
   final RetroColors colors;
-  final double _top;
+
+  /// Where the circles are measured from: the bottom of the top bar on the table.
+  final double top;
 
   /// Diameter, left and top of each circle at [referenceWidth].
   final ((double, double, double), (double, double, double)) _circles;
@@ -59,14 +61,16 @@ class BackgroundPainter extends CustomPainter {
   }
 
   Offset _centre((double, double, double) circle, double scale) {
-    final (diameter, left, top) = circle;
+    final (diameter, left, y) = circle;
     return Offset(
       (left + diameter / 2) * scale,
-      _top + (top + diameter / 2) * scale,
+      top + (y + diameter / 2) * scale,
     );
   }
 
   @override
   bool shouldRepaint(BackgroundPainter old) =>
-      !identical(old.colors, colors) || old._circles != _circles;
+      !identical(old.colors, colors) ||
+      old._circles != _circles ||
+      old.top != top;
 }

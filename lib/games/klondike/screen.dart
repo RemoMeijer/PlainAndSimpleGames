@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 import 'package:plainsimplegames_core/engine/rules.dart';
@@ -8,10 +9,18 @@ import 'package:plainsimplegames_core/games/klondike/options.dart';
 import 'package:plainsimplegames_core/games/klondike/state.dart';
 
 import '../../l10n/app_localizations.dart';
+import '../../retro/background.dart';
+import '../../retro/chip_button.dart';
+import '../../retro/colors.dart';
+import '../../retro/shape.dart';
+import '../../retro/system_bars.dart';
 import '../../session/session_controller.dart';
 import 'board.dart';
+import 'hud.dart';
 import 'input.dart';
+import 'layout.dart';
 import 'motion.dart';
+import 'win_card.dart';
 
 typedef KlondikeController =
     SessionController<
@@ -21,8 +30,9 @@ typedef KlondikeController =
       KlondikeMove
     >;
 
-/// The Solitaire screen (docs/games/klondike.md §7–§10): the table, the buttons (Home, Undo,
-/// Deal again; no Redo or Restart, C12), the move count and a message when the game is won.
+/// The Solitaire screen of docs/look.md §8 (rules: docs/games/klondike.md §7–§10): the printed
+/// table, the title and move count, the chips lying on it (Home, Undo, Deal again; no Redo or
+/// Restart, C12) and the win card once the game is won.
 ///
 /// It only listens to [controller] (ARCHITECTURE.md §8), which `SessionHost` owns. Its
 /// constructor fits `GameEntry`'s screen function: `KlondikeScreen.new`.
@@ -60,7 +70,7 @@ class _KlondikeScreenState extends State<KlondikeScreen>
     super.dispose();
   }
 
-  /// Every change of the game is shown at once and the toolbar updated. When the change came
+  /// Every change of the game is shown at once and the chips updated. When the change came
   /// from this screen and has steps to animate, the action starts them right afterwards, before
   /// the next frame, so the jump is never seen.
   void _onGameChanged() {
@@ -146,99 +156,226 @@ class _KlondikeScreenState extends State<KlondikeScreen>
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    return Scaffold(
-      appBar: AppBar(
-        leading: IconButton(
-          tooltip: l10n.klondikeHome,
-          icon: const Icon(Icons.home_outlined),
-          onPressed: () => unawaited(Navigator.maybePop(context)),
+    final colors = RetroColors.of(context);
+    final screen = MediaQuery.sizeOf(context);
+    final padding = MediaQuery.paddingOf(context);
+    final gestures = MediaQuery.systemGestureInsetsOf(context);
+    // The system's gesture zones stay free (ARCHITECTURE.md §8), and so do a display cutout
+    // and the system bars. Both are measured from the screen's edge, so the larger one counts.
+    final left = math.max(gestures.left, padding.left);
+    final right = math.max(gestures.right, padding.right);
+    final top = math.max(gestures.top, padding.top);
+    final bottom = math.max(gestures.bottom, padding.bottom);
+    final area = Size(
+      screen.width - left - right,
+      screen.height - top - bottom,
+    );
+
+    final home = RetroChipButton(
+      semanticLabel: l10n.klondikeHome,
+      icon: const Icon(Icons.home_outlined),
+      onPressed: _home,
+    );
+    final undo = RetroChipButton(
+      semanticLabel: l10n.klondikeUndo,
+      label: l10n.klondikeUndo,
+      icon: const Icon(Icons.undo),
+      onPressed: _game.canUndo ? _undo : null,
+    );
+    final dealAgain = RetroChipButton(
+      semanticLabel: l10n.klondikeDealAgain,
+      label: l10n.klondikeDealAgain,
+      icon: const Icon(Icons.copy_outlined),
+      onPressed: () => unawaited(_newGame()),
+    );
+    Widget hud() => KlondikeHud(
+      // The count of the state on screen, so it counts up with a cascade.
+      moves: l10n.klondikeMoves(_motion.to.moves),
+      colors: colors,
+    );
+
+    // Upright: the top bar is 78 pt with the status bar in it (look.md §8.1); a taller status
+    // bar pushes it down so the Home chip stays clear, and large text so the title clears the
+    // cards. The bottom chips sit 30 pt up, or clear of a taller system inset.
+    final topBarBase = math.max(_topBar, top + _chipGap + _chip);
+    final hudTop = topBarBase - _hudTop;
+    final uprightTop = math.max(
+      topBarBase,
+      hudTop +
+          KlondikeHud.heightFor(MediaQuery.textScalerOf(context)) +
+          _chipGap,
+    );
+    final chipsBottom = math.max(_bottomGap, bottom);
+    // The board is the area between the insets; upright it keeps its top for the title bar and
+    // its bottom for the chips, as far up from its own bottom as the sheet's 86 pt allow.
+    final boardTop = uprightTop - top;
+    final boardBottom = bottomReserve - _bottomGap + chipsBottom - bottom;
+    // The layout picks the way that gives the bigger cards; sideways it has gutters.
+    final gutter = gutters(area, top: boardTop, bottom: boardBottom);
+    final sideways = gutter != null;
+    final topBar = sideways ? top : uprightTop;
+    final half = area.width / 2 - _bottomInset - _chipGap / 2;
+    // The win card's top: 190 pt down the sheet's 766 pt board (§9), scaled with the board.
+    final winTop = 190 / 766 * (screen.height - topBar - bottom);
+
+    // Sideways the chips and the title lie in the gutters beside the columns, each in a half.
+    final origin = Offset(left, top);
+    Widget inGutter(Rect strip, bool top, Alignment align, Widget child) {
+      final half = Rect.fromLTRB(
+        strip.left,
+        top ? strip.top : strip.center.dy,
+        strip.right,
+        top ? strip.center.dy : strip.bottom,
+      ).shift(origin).deflate(_gutterPad);
+      return Positioned.fromRect(
+        rect: half,
+        child: Align(
+          alignment: align,
+          child: FittedBox(fit: BoxFit.scaleDown, child: child),
         ),
-        centerTitle: true,
-        title: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(l10n.klondikeTitle),
-            ListenableBuilder(
-              listenable: _motion,
-              // The count of the state on screen, so it counts up with a cascade.
-              builder: (context, _) => Text(
-                l10n.klondikeMoves(_motion.to.moves),
-                style: Theme.of(context).textTheme.bodySmall,
-              ),
-            ),
-          ],
-        ),
-      ),
-      body: Stack(
-        fit: StackFit.expand,
-        children: [
-          KlondikeBoard(
-            motion: _motion,
-            onCardTap: _onCardTap,
-            onStockTap: _onStockTap,
-          ),
-          ListenableBuilder(
+      );
+    }
+
+    return RetroSystemBars(
+      child: DefaultTextStyle(
+        style: const TextStyle(),
+        child: CustomPaint(
+          painter: BackgroundPainter.table(colors, top: topBar),
+          child: ListenableBuilder(
             listenable: _motion,
-            // Once the last card has arrived, not while the winning cascade still plays.
-            builder: (context, _) =>
-                _game.outcome == Outcome.won && !_motion.isMoving
-                ? _WinMessage(onNewGame: () => unawaited(_newGame()))
-                : const SizedBox.shrink(),
+            // The board follows the motion's frames itself.
+            child: KlondikeBoard(
+              motion: _motion,
+              onCardTap: _onCardTap,
+              onStockTap: _onStockTap,
+              top: boardTop,
+              bottom: boardBottom,
+            ),
+            builder: (context, board) {
+              // Once the last card has arrived, not while the winning cascade still plays.
+              final won = _game.outcome == Outcome.won && !_motion.isMoving;
+              return Stack(
+                fit: StackFit.expand,
+                children: [
+                  Positioned(
+                    top: top,
+                    left: left,
+                    right: right,
+                    bottom: bottom,
+                    child: board!,
+                  ),
+                  if (gutter case (:final left, :final right)) ...[
+                    inGutter(left, true, Alignment.topLeft, home),
+                    inGutter(right, true, Alignment.topCenter, hud()),
+                    // The win card's own chips take over from these (look.md §9).
+                    if (!won) ...[
+                      inGutter(left, false, Alignment.bottomLeft, undo),
+                      inGutter(right, false, Alignment.bottomRight, dealAgain),
+                    ],
+                  ] else ...[
+                    // Between the Home chip and the same margin on the right, so large text
+                    // shrinks the title rather than running it under the chip.
+                    Positioned(
+                      top: hudTop,
+                      left: left + _homeInset + _chip + _chipGap,
+                      right: right + _homeInset + _chip + _chipGap,
+                      child: Align(
+                        alignment: Alignment.topCenter,
+                        child: FittedBox(fit: BoxFit.scaleDown, child: hud()),
+                      ),
+                    ),
+                    Positioned(
+                      top: topBarBase - _chipGap - _chip,
+                      left: left + _homeInset,
+                      child: home,
+                    ),
+                    if (!won) ...[
+                      // Each chip keeps to its half, so large text shrinks the labels rather
+                      // than running one chip into the other.
+                      Positioned(
+                        left: left + _bottomInset,
+                        width: half,
+                        bottom: chipsBottom,
+                        child: Align(
+                          alignment: Alignment.bottomLeft,
+                          child: FittedBox(fit: BoxFit.scaleDown, child: undo),
+                        ),
+                      ),
+                      Positioned(
+                        right: right + _bottomInset,
+                        width: half,
+                        bottom: chipsBottom,
+                        child: Align(
+                          alignment: Alignment.bottomRight,
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: dealAgain,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ],
+                  if (won)
+                    Positioned.fill(
+                      top: topBar,
+                      // Room for the card's edge strip, which paints below its box.
+                      bottom: bottom + RetroShape.edgeWinCard,
+                      child: CustomSingleChildLayout(
+                        delegate: _WinCardPlace(winTop),
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: WinCard(
+                            moves: _game.state.moves,
+                            onHome: _home,
+                            onDealAgain: () => unawaited(_newGame()),
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              );
+            },
           ),
-        ],
-      ),
-      bottomNavigationBar: SafeArea(
-        top: false,
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            IconButton(
-              tooltip: l10n.klondikeUndo,
-              icon: const Icon(Icons.undo),
-              onPressed: _game.canUndo ? _undo : null,
-            ),
-            IconButton(
-              tooltip: l10n.klondikeDealAgain,
-              icon: const Icon(Icons.refresh),
-              onPressed: () => unawaited(_newGame()),
-            ),
-          ],
         ),
       ),
     );
   }
+
+  void _home() => unawaited(Navigator.maybePop(context));
+
+  // Positions of look.md §8.1, in points.
+  static const _topBar = BackgroundPainter.topBar;
+  static const _chip = RetroShape.minTouchTarget;
+  static const _chipGap = 8.0;
+  static const _homeInset = 14.0;
+  static const _bottomInset = 18.0;
+  static const _bottomGap = 30.0;
+
+  /// The title's top above the end of the top bar, as in the mockup: the title and count sit
+  /// a little lower than the Home chip's middle.
+  static const _hudTop = 44.0;
+
+  /// Sideways: how far chips and title keep from the edges of their gutter half, room for a
+  /// chip's edge strip and shadow too.
+  static const _gutterPad = 12.0;
 }
 
-/// A plain win message; the celebration comes later (docs/games/klondike.md §10).
-class _WinMessage extends StatelessWidget {
-  const _WinMessage({required this.onNewGame});
+/// Puts the win card [top] down its area, or higher where it would not fit, centred across.
+class _WinCardPlace extends SingleChildLayoutDelegate {
+  const _WinCardPlace(this.top);
 
-  final VoidCallback onNewGame;
+  final double top;
 
   @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final theme = Theme.of(context);
-    return Center(
-      child: Material(
-        elevation: 6,
-        color: theme.colorScheme.surface,
-        borderRadius: BorderRadius.circular(16),
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(l10n.klondikeWon, style: theme.textTheme.headlineSmall),
-              const SizedBox(height: 16),
-              FilledButton(
-                onPressed: onNewGame,
-                child: Text(l10n.klondikeDealAgain),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
+  BoxConstraints getConstraintsForChild(BoxConstraints constraints) =>
+      constraints.loosen();
+
+  @override
+  Offset getPositionForChild(Size size, Size childSize) => Offset(
+    (size.width - childSize.width) / 2,
+    math.max(0, math.min(top, size.height - childSize.height)),
+  );
+
+  @override
+  bool shouldRelayout(_WinCardPlace old) => old.top != top;
 }

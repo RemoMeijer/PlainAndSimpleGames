@@ -6,12 +6,10 @@ import 'package:plainsimplegames_core/games/klondike/options.dart';
 import 'package:plainsimplegames_core/games/klondike/rules.dart';
 import 'package:plainsimplegames_core/games/klondike/state.dart';
 
-const _sizes = [
-  Size(360, 640),
-  Size(412, 915),
-  Size(915, 412),
-  Size(1024, 768),
-];
+// Upright boards: the screen below the 78 pt top bar (look.md §8.1) of a small phone
+// (320 × 568), the sheet's phone (390 × 844), a large phone (430 × 932) and an upright tablet.
+// Sideways boards are tested in layout_sideways_test.dart.
+const _sizes = [Size(320, 490), Size(390, 766), Size(430, 854), Size(768, 946)];
 
 const _eps = 1e-6;
 
@@ -178,11 +176,14 @@ void main() {
           for (var i = 1; i < col.length; i++) {
             final step =
                 l.cards[col[i]]!.rect.top - l.cards[col[i - 1]]!.rect.top;
-            final min = (i - 1 < 6 ? downOffsetMin : upOffsetMin) * h;
+            final min = (i - 1 < 6 ? downOffset : upOffsetMin) * h;
             expect(step, greaterThanOrEqualTo(min - _eps), reason: 'step $i');
           }
-          // Squeezed to the bottom edge, but not past the margin.
-          expect(_inside(l.cards[col.last]!.rect, size), isTrue);
+          // Squeezed, but never into the chips' area.
+          expect(
+            l.cards[col.last]!.rect.bottom,
+            lessThanOrEqualTo(size.height - bottomReserve + _eps),
+          );
         },
       );
     }
@@ -194,19 +195,19 @@ void main() {
       double step(int i) =>
           l.cards[s.piles[12][i]]!.rect.top -
           l.cards[s.piles[12][i - 1]]!.rect.top;
-      expect(step(1), closeTo(downOffsetMax * h, _eps));
+      expect(step(1), closeTo(downOffset * h, _eps));
       expect(step(4), closeTo(upOffsetMax * h, _eps));
       expect(step(1), lessThan(step(4)));
     });
 
-    test('face-down stays tighter than face-up when squeezed', () {
+    test('a squeeze shrinks only the face-up steps', () {
       final s = _tall();
-      final l = layout(s, const Size(915, 412));
+      final l = layout(s, const Size(390, 560));
       final h = l.cardSize.height;
       double step(int i) =>
           l.cards[s.piles[12][i]]!.rect.top -
           l.cards[s.piles[12][i - 1]]!.rect.top;
-      expect(step(1), lessThan(step(10)));
+      expect(step(1), closeTo(downOffset * h, _eps));
       expect(step(10), lessThan(upOffsetMax * h));
     });
 
@@ -224,32 +225,35 @@ void main() {
         fan: 0,
         moves: 0,
       );
-      final l = layout(s, const Size(915, 412));
+      final l = layout(s, const Size(390, 560));
       final h = l.cardSize.height;
       double step(int pile, int i) =>
           l.cards[s.piles[pile][i]]!.rect.top -
           l.cards[s.piles[pile][i - 1]]!.rect.top;
-      expect(step(6, 1), closeTo(downOffsetMax * h, _eps));
+      expect(step(6, 1), closeTo(downOffset * h, _eps));
       expect(step(6, 2), closeTo(upOffsetMax * h, _eps));
-      expect(step(12, 1), lessThan(step(6, 1)));
       expect(step(12, 10), lessThan(step(6, 2)));
     });
 
-    test('a partial squeeze lands exactly on the bottom margin', () {
-      const size = Size(800, 800);
+    test('a partial squeeze ends exactly where the chips\' area begins', () {
+      // 48 pt cards; the 19-card column needs 570 pt unsqueezed, 555 at the minimum.
+      const size = Size(390, 560);
       final s = _tall();
       final l = layout(s, size);
       final h = l.cardSize.height;
       final col = s.piles[12];
       expect(
         l.cards[col.last]!.rect.bottom,
-        closeTo(size.height - l.cardSize.width * gapRatio, _eps),
+        closeTo(size.height - bottomReserve, _eps),
       );
       for (var i = 1; i < col.length; i++) {
         final step = l.cards[col[i]]!.rect.top - l.cards[col[i - 1]]!.rect.top;
-        final down = i - 1 < 6;
-        expect(step, greaterThan((down ? downOffsetMin : upOffsetMin) * h));
-        expect(step, lessThan((down ? downOffsetMax : upOffsetMax) * h));
+        if (i - 1 < 6) {
+          expect(step, closeTo(downOffset * h, _eps));
+        } else {
+          expect(step, greaterThan(upOffsetMin * h));
+          expect(step, lessThan(upOffsetMax * h));
+        }
       }
     });
 
@@ -341,10 +345,22 @@ void main() {
         moves: 0,
       );
       final l = layout(s, const Size(412, 915));
-      for (final c in s.piles[stockPile]) {
+      // Piles rise a point per 6 cards (stock) or per 4 (foundations), look.md §8.4.
+      final point = l.cardSize.width / 48;
+      for (final (i, c) in s.piles[stockPile].indexed) {
         expect(l.cards[c]!.faceUp, isFalse);
-        expect(l.cards[c]!.rect, l.slots[stockPile]);
+        expect(
+          l.cards[c]!.rect,
+          rectMoreOrLessEquals(
+            l.slots[stockPile].shift(Offset(0, -(i ~/ 6) * point)),
+          ),
+        );
       }
+      expect(
+        l.cards[s.piles[stockPile].last]!.rect.top,
+        closeTo(l.slots[stockPile].top - 7 * point, _eps),
+        reason: '44 cards: the top one is the 44th, 7 sixes up',
+      );
       for (var suit = 0; suit < 4; suit++) {
         for (var i = 0; i < s.piles[2 + suit].length; i++) {
           final c = s.piles[2 + suit][i];
@@ -375,11 +391,25 @@ void main() {
       expect(() => l.cards.remove(0), throwsUnsupportedError);
     });
 
-    test('landscape is limited by height, portrait by width', () {
-      final portrait = layout(_start(DrawCount.one), const Size(360, 640));
-      final landscape = layout(_start(DrawCount.one), const Size(915, 412));
-      expect(portrait.cardSize.width, closeTo(360 / (7 + 8 * gapRatio), _eps));
-      expect(landscape.cardSize.width, lessThan(915 / (7 + 8 * gapRatio)));
+    test('a phone is limited by width, a short board by height', () {
+      final phone = layout(_start(DrawCount.one), const Size(360, 640));
+      final short = layout(_start(DrawCount.one), const Size(500, 500));
+      double byWidth(double w) => (w - 2 * sideMargin) / (7 + 6 * gapRatio);
+      expect(phone.cardSize.width, closeTo(byWidth(360), _eps));
+      expect(short.cardSize.width, lessThan(byWidth(500)));
+    });
+
+    test('the top kept for the title bar moves the whole board down', () {
+      final s = _start(DrawCount.one);
+      final plain = layout(s, const Size(390, 766));
+      final kept = layout(s, const Size(390, 844), top: 78);
+      expect(kept.cardSize.width, closeTo(plain.cardSize.width, _eps));
+      for (var p = 0; p < pileCount; p++) {
+        expect(
+          kept.slots[p],
+          rectMoreOrLessEquals(plain.slots[p].shift(const Offset(0, 78))),
+        );
+      }
     });
   });
 }

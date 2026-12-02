@@ -94,22 +94,22 @@
 
   "klondikeHome": "Home",
   "@klondikeHome": {
-    "description": "Button at the top left of the game screen: goes back to the home screen. The game is saved, not abandoned."
+    "description": "Screen-reader label of the chip at the top left of the game screen, and the win card's chip (shown in capitals there): goes back to the home screen. The game is saved, not abandoned."
   },
 
   "klondikeDealAgain": "Deal again",
   "@klondikeDealAgain": {
-    "description": "Button at the bottom right of the game screen, the confirmation's button and the win message's button: deals a new game."
+    "description": "Chip at the bottom right of the game screen, the confirmation's button and the win card's button: deals a new game. Shown in capitals on the chips."
   },
 
   "klondikeUndo": "Undo",
   "@klondikeUndo": {
-    "description": "Button at the bottom left of the game screen: takes back the last move, together with the moves to the foundations it set off."
+    "description": "Chip at the bottom left of the game screen, shown in capitals: takes back the last move, together with the moves to the foundations it set off."
   },
 
-  "klondikeMoves": "Moves: {count}",
+  "klondikeMoves": "{count, plural, =1{1 move} other{{count} moves}}",
   "@klondikeMoves": {
-    "description": "Status line: how many moves were played in this game, the automatic ones included.",
+    "description": "Under the screen's title: how many moves were played in this game, the automatic ones included. Shown in capitals.",
     "placeholders": {
       "count": {
         "type": "int"
@@ -127,14 +127,39 @@
     "description": "Text of the question asked before a started, unfinished game is left for a new one."
   },
 
-  "klondikeWon": "You won!",
+  "klondikeWon": "Well played",
   "@klondikeWon": {
-    "description": "Shown when every card is on the foundations."
+    "description": "Headline of the card shown when every card is on the foundations, in sentence case."
+  },
+
+  "klondikeWinMoves": "Moves",
+  "@klondikeWinMoves": {
+    "description": "Small label under the number of moves on the win card. Shown in capitals."
   },
 
   "klondikeStock": "stock",
   "@klondikeStock": {
     "description": "Screen-reader label of the stock, the face-down pile that is tapped to turn up cards."
+  },
+
+  "klondikeWaste": "waste",
+  "@klondikeWaste": {
+    "description": "Screen-reader label of the empty waste, where cards drawn from the stock go."
+  },
+
+  "klondikeFoundation": "{suit} foundation",
+  "@klondikeFoundation": {
+    "description": "Screen-reader label of an empty foundation, e.g. 'hearts foundation'. The placeholder is a klondikeSuitName.",
+    "placeholders": {
+      "suit": {
+        "type": "String"
+      }
+    }
+  },
+
+  "klondikeEmptyColumn": "empty column",
+  "@klondikeEmptyColumn": {
+    "description": "Screen-reader label of an empty column, where only a king may go."
   },
 
   "klondikeFaceDown": "face-down card",
