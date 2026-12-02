@@ -20,6 +20,7 @@ import '../../session/sound_effects.dart';
 import 'abandon_dialog.dart';
 import 'board.dart';
 import 'cascade.dart';
+import 'drag.dart';
 import 'frame.dart';
 import 'hud.dart';
 import 'input.dart';
@@ -182,11 +183,28 @@ class _KlondikeScreenState extends State<KlondikeScreen>
     if (tapGroup(state, stockPile, 0) case final group?) _play(state, group);
   }
 
-  void _play(KlondikeState before, List<KlondikeMove> group) {
-    // bestTarget and autoComplete give only legal moves, so the group is never refused.
-    final steps = _game.play(group)!;
+  /// A drop plays its explicit move as a tap plays the best one (sheet §7). Any other drop is
+  /// no move: the cards slide back, with the "can't" sound unless they went back to their pile.
+  void _onDrop(CardDrop drop) {
+    final state = _settle();
+    final group = dragGroup(state, drop.pile, drop.index, drop.to);
+    if (group == null && drop.to != drop.pile) {
+      widget.sound.play(SoundEffect.cant);
+    }
+    _play(state, group ?? const [], drop.rects);
+  }
+
+  /// Plays [group] from [before]; cards [dropped] after a drag set off from where they lie.
+  /// An empty group plays nothing and only brings those cards back.
+  void _play(
+    KlondikeState before,
+    List<KlondikeMove> group, [
+    Map<int, Rect> dropped = const {},
+  ]) {
+    // bestTarget, dragGroup and autoComplete give only legal moves: no group is refused.
+    final steps = group.isEmpty ? [before] : _game.play(group)!;
     _sounds.play(before, group, steps, animate: _animate);
-    _motion.play(before, steps, animate: _animate);
+    _motion.play(before, steps, animate: _animate, dropped: dropped);
   }
 
   /// The cards of the undone group go back to their places in one step.
@@ -248,7 +266,6 @@ class _KlondikeScreenState extends State<KlondikeScreen>
       moves: l10n.klondikeMoves(_motion.to.moves),
       colors: colors,
     );
-    const chipGap = TableFrame.chipGap, inset = TableFrame.homeInset;
 
     return Listener(
       onPointerDown: (_) => _skip(),
@@ -267,6 +284,7 @@ class _KlondikeScreenState extends State<KlondikeScreen>
                   cascade: _cascade,
                   onCardTap: _onCardTap,
                   onStockTap: _onStockTap,
+                  onCardDrop: _onDrop,
                   top: f.boardTop,
                   bottom: f.boardBottom,
                 ),
@@ -292,78 +310,14 @@ class _KlondikeScreenState extends State<KlondikeScreen>
                         bottom: f.bottom,
                         child: board!,
                       ),
-                      // Sideways the chips and the title lie in the gutters beside the columns.
-                      if (f.gutter case (:final left, :final right)) ...[
-                        f.inGutter(
-                          left,
-                          true,
-                          Alignment.topLeft,
-                          Row(
-                            children: [
-                              home,
-                              const SizedBox(width: chipGap),
-                              settings,
-                            ],
-                          ),
-                        ),
-                        f.inGutter(right, true, Alignment.topCenter, hud()),
+                      ...f.chipsAndTitle(
+                        home: home,
+                        settings: settings,
+                        hud: hud(),
                         // The win card's own chips take over from these (look.md §9).
-                        if (chips > 0) ...[
-                          f.inGutter(
-                            left,
-                            false,
-                            Alignment.bottomLeft,
-                            undoChip,
-                          ),
-                          f.inGutter(
-                            right,
-                            false,
-                            Alignment.bottomRight,
-                            dealChip,
-                          ),
-                        ],
-                      ] else ...[
-                        // Between the Home and settings chips, so large text shrinks the title
-                        // rather than running it under a chip.
-                        Positioned(
-                          top: f.hudTop,
-                          left: f.left + inset + TableFrame.chip + chipGap,
-                          right: f.right + inset + TableFrame.chip + chipGap,
-                          child: TableFrame.fitted(Alignment.topCenter, hud()),
-                        ),
-                        Positioned(
-                          top: f.chipTop,
-                          left: f.left + inset,
-                          child: home,
-                        ),
-                        Positioned(
-                          top: f.chipTop,
-                          right: f.right + inset,
-                          child: settings,
-                        ),
-                        if (chips > 0) ...[
-                          // Each chip keeps to its half, so large text shrinks the labels rather
-                          // than running one chip into the other.
-                          Positioned(
-                            left: f.left + TableFrame.bottomInset,
-                            width: f.halfWidth,
-                            bottom: f.chipsBottom,
-                            child: TableFrame.fitted(
-                              Alignment.bottomLeft,
-                              undoChip,
-                            ),
-                          ),
-                          Positioned(
-                            right: f.right + TableFrame.bottomInset,
-                            width: f.halfWidth,
-                            bottom: f.chipsBottom,
-                            child: TableFrame.fitted(
-                              Alignment.bottomRight,
-                              dealChip,
-                            ),
-                          ),
-                        ],
-                      ],
+                        undo: chips > 0 ? undoChip : null,
+                        dealAgain: chips > 0 ? dealChip : null,
+                      ),
                       if (won && !_win.isDismissed)
                         Positioned.fill(
                           top: f.topBar,

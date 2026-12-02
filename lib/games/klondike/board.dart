@@ -1,6 +1,7 @@
 import 'dart:collection';
 
 import 'package:flutter/foundation.dart' show listEquals;
+import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:plainsimplegames_core/games/klondike/cards.dart';
 import 'package:plainsimplegames_core/games/klondike/state.dart';
@@ -14,6 +15,7 @@ import '../../retro/slot.dart';
 import 'card_motion.dart';
 import 'card_names.dart';
 import 'cascade.dart';
+import 'drag.dart';
 import 'input.dart';
 import 'layout.dart';
 import 'motion.dart';
@@ -22,14 +24,17 @@ import 'motion.dart';
 /// [layout] (ARCHITECTURE.md §8), moving as [motion] says.
 ///
 /// Taps reach [onCardTap] with the card, or [onStockTap], only from the cards and the slot
-/// [isTappable] and [isEmptyStockTappable] allow in the state the cards are moving to; every
-/// other card has no handler at all.
+/// [isTappable] and [isEmptyStockTappable] allow, in the step on screen or where the group
+/// ends (the controller's state, which every input acts on); every other card has no handler
+/// at all. The cards [isDraggable] allows there can be dragged, and their drop reaches
+/// [onCardDrop] (sheet §7).
 class KlondikeBoard extends StatefulWidget {
   const KlondikeBoard({
     super.key,
     required this.motion,
     required this.onCardTap,
     required this.onStockTap,
+    required this.onCardDrop,
     this.top = 0,
     this.bottom = bottomReserve,
     this.cascade,
@@ -38,6 +43,7 @@ class KlondikeBoard extends StatefulWidget {
   final BoardMotion motion;
   final ValueChanged<int> onCardTap;
   final VoidCallback onStockTap;
+  final ValueChanged<CardDrop> onCardDrop;
 
   /// The heights at the board's top and bottom kept free, upright, for the screen's title bar
   /// and its chips (see [layout]).
@@ -51,7 +57,7 @@ class KlondikeBoard extends StatefulWidget {
   State<KlondikeBoard> createState() => _KlondikeBoardState();
 }
 
-class _KlondikeBoardState extends State<KlondikeBoard> {
+class _KlondikeBoardState extends State<KlondikeBoard> with BoardDragging {
   /// The layouts of the states on screen (a step's two ends), so a frame only interpolates.
   final _layouts = HashMap<KlondikeState, KlondikeLayout>.identity();
   Size _layoutSize = Size.zero;
@@ -127,6 +133,10 @@ class _KlondikeBoardState extends State<KlondikeBoard> {
     };
   }
 
+  @override
+  KlondikeLayout layoutNow(KlondikeState state) =>
+      _layoutOf(state, _layoutSize);
+
   KlondikeLayout _layoutOf(KlondikeState state, Size size) {
     final room = (widget.top, widget.bottom);
     if (size != _layoutSize || room != _layoutRoom) {
@@ -147,19 +157,22 @@ class _KlondikeBoardState extends State<KlondikeBoard> {
   Map<int, List<Leg>> _legsOf(Size size) {
     final motion = widget.motion;
     final states = motion.states;
-    final key = (states, size, widget.top, widget.bottom);
+    final key = (states, motion.dropped, size, widget.top, widget.bottom);
     if (key == _legsFor) return _legs;
     _layouts.removeWhere((s, _) => !states.any((k) => identical(k, s)));
     final legs = <int, List<Leg>>{};
     for (var i = 1; i < states.length; i++) {
       final from = _layoutOf(states[i - 1], size);
       final point = from.cardSize.width / 48;
-      final style = motion.styles[i];
       for (final MapEntry(key: card, value: place) in _layoutOf(
         states[i],
         size,
       ).cards.entries) {
-        final was = from.cards[card]!;
+        var (was, style) = (from.cards[card]!, motion.styles[i]);
+        // Cards let go after a drag set off from where they were dropped.
+        if (i == 1 && motion.dropped.containsKey(card)) {
+          (was, style) = (was.at(motion.dropped[card]!), LegStyle.drop);
+        }
         if (was.rect == place.rect && was.faceUp == place.faceUp) continue;
         final delay = legDelay(
           style,
@@ -185,8 +198,21 @@ class _KlondikeBoardState extends State<KlondikeBoard> {
     final time = motion.time;
     final point = to.cardSize.width / 48;
     final hidden = widget.cascade?.hidden.value ?? const {};
+    final end = motion.states.last;
+    final last = _layoutOf(end, size);
+    // Whether [card], at [place] in the step on screen, may take [input] there or at the end.
+    bool either(
+      bool Function(KlondikeState, int, int) input,
+      int card,
+      CardPlacement place,
+    ) {
+      final at = last.cards[card]!;
+      return input(end, at.pile, at.order) ||
+          input(state, place.pile, place.order);
+    }
 
-    // Cards on the move are painted above the others (§10.1), each pile bottom → top.
+    // Cards on the move are painted above the others (§10.1), held ones above all, each pile
+    // bottom → top.
     final cards =
         [
           for (final MapEntry(key: card, value: place) in to.cards.entries)
@@ -194,12 +220,16 @@ class _KlondikeBoardState extends State<KlondikeBoard> {
               (
                 card: card,
                 place: place,
-                pose: switch (legs[card]) {
-                  final legs? => cardPose(legs, time, point),
-                  null => restingPose(place),
-                },
+                pose:
+                    heldPoseOf(card, place, point) ??
+                    switch (legs[card]) {
+                      final legs? => cardPose(legs, time, point),
+                      null => restingPose(place),
+                    },
               ),
         ]..sort((a, b) {
+          final (heldA, heldB) = (isHeld(a.card), isHeld(b.card));
+          if (heldA != heldB) return heldA ? 1 : -1;
           if (a.pose.moving != b.pose.moving) return a.pose.moving ? 1 : -1;
           return a.pose.order.compareTo(b.pose.order);
         });
@@ -209,7 +239,7 @@ class _KlondikeBoardState extends State<KlondikeBoard> {
         for (var pile = 0; pile < pileCount; pile++)
           Positioned.fromRect(
             rect: to.slots[pile],
-            child: _slot(pile, state, painters, words),
+            child: _slot(pile, state, end, painters, words),
           ),
         for (final (:card, :place, :pose) in cards)
           Positioned.fromRect(
@@ -224,10 +254,13 @@ class _KlondikeBoardState extends State<KlondikeBoard> {
               ),
               child: _CardView(
                 label: _label(card, place, state, to, words),
-                onTap: isTappable(state, place.pile, place.order)
-                    ? (place.pile == stockPile
-                          ? widget.onStockTap
-                          : () => widget.onCardTap(card))
+                onTap: !either(isTappable, card, place)
+                    ? null
+                    : last.cards[card]!.pile == stockPile
+                    ? widget.onStockTap
+                    : () => widget.onCardTap(card),
+                onDrag: either(isDraggable, card, place)
+                    ? (at) => startDrag(card, at)
                     : null,
                 painter: _painterOf(card, pose, painters),
               ),
@@ -257,15 +290,18 @@ class _KlondikeBoardState extends State<KlondikeBoard> {
   }
 
   /// An empty place: named for screen readers while nothing lies on it, and the empty stock
-  /// takes a tap when that turns the waste back over.
+  /// takes a tap when that turns the waste back over, in the step on screen or at the end.
   Widget _slot(
     int pile,
     KlondikeState state,
+    KlondikeState end,
     _Painters painters,
     _Words words,
   ) => _CardView.slot(
     label: state.piles[pile].isEmpty ? words.slots[pile] : null,
-    onTap: pile == stockPile && isEmptyStockTappable(state)
+    onTap:
+        pile == stockPile &&
+            (isEmptyStockTappable(state) || isEmptyStockTappable(end))
         ? widget.onStockTap
         : null,
     child: CustomPaint(painter: painters.slots[pile]),
@@ -310,6 +346,7 @@ class _CardView extends StatelessWidget {
   _CardView({
     required this.label,
     required this.onTap,
+    required this.onDrag,
     required CustomPainter painter,
   }) : child = RepaintBoundary(child: CustomPaint(painter: painter));
 
@@ -317,11 +354,15 @@ class _CardView extends StatelessWidget {
     required this.label,
     required this.onTap,
     required this.child,
-  });
+  }) : onDrag = null;
 
   /// Null for a card nobody can see: it is left out of the semantics tree.
   final String? label;
   final VoidCallback? onTap;
+
+  /// Starts a drag once the finger has moved past the touch slop, where a tap no longer
+  /// counts. A pointer-only convenience: screen readers keep the tap.
+  final GestureMultiDragStartCallback? onDrag;
   final Widget child;
 
   @override
@@ -330,11 +371,24 @@ class _CardView extends StatelessWidget {
     child: Semantics(
       container: label != null,
       label: label,
-      child: GestureDetector(
-        // Opaque, so a tap on a card never reaches the card below it.
-        behavior: HitTestBehavior.opaque,
-        onTap: onTap,
-        child: child,
+      child: RawGestureDetector(
+        excludeFromSemantics: true,
+        gestures: {
+          if (onDrag case final onDrag?)
+            ImmediateMultiDragGestureRecognizer:
+                GestureRecognizerFactoryWithHandlers<
+                  ImmediateMultiDragGestureRecognizer
+                >(
+                  ImmediateMultiDragGestureRecognizer.new,
+                  (recognizer) => recognizer.onStart = onDrag,
+                ),
+        },
+        child: GestureDetector(
+          // Opaque, so a tap on a card never reaches the card below it.
+          behavior: HitTestBehavior.opaque,
+          onTap: onTap,
+          child: child,
+        ),
       ),
     ),
   );

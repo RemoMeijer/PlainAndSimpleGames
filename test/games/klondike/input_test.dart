@@ -113,4 +113,50 @@ void main() {
       expect(tapGroup(board(piles: {6: 'Kd'}), stockPile, 0), isNull);
     });
   });
+
+  test('isDraggable: what takes a tap, but never the stock', () {
+    final s = board(
+      piles: {0: '2d 3d', 1: '5c 6c', 2: 'Ac', 6: 'Kd Qc'},
+      down: {6: 1},
+    );
+    expect(isDraggable(s, 0, 1), isFalse);
+    expect([isDraggable(s, 1, 0), isDraggable(s, 1, 1)], [false, true]);
+    expect(isDraggable(s, 2, 0), isTrue);
+    expect([isDraggable(s, 6, 0), isDraggable(s, 6, 1)], [false, true]);
+  });
+
+  group('dragGroup', () {
+    // The 2♥ and the run on it fit on the 3♠ and the 3♣; the J♦ fits nowhere.
+    final s = board(
+      piles: {1: '2c', 2: 'Ac', 6: '5d 2h', 7: '3s', 8: '3c', 9: 'Jd'},
+      down: {6: 1},
+    );
+
+    test('is the explicit move to the pile asked for, not the best one', () {
+      expect(tapGroup(s, 6, 1), [move(6, 7)]);
+      expect(dragGroup(s, 6, 1, 8), [move(6, 8)]);
+      expect(dragGroup(s, wastePile, 0, 2), [move(wastePile, 2)]);
+    });
+
+    test('moves the card with everything on top of it', () {
+      final run = board(piles: {6: 'Kd Qc Jh', 7: ''}, down: {6: 0});
+      expect(dragGroup(run, 6, 1, 7), isNull, reason: 'only a king goes there');
+      expect(dragGroup(run, 6, 0, 7), [move(6, 7, 3)]);
+    });
+
+    test(
+      'is null for an illegal move, no pile, or a card not to be picked up',
+      () {
+        expect(dragGroup(s, 9, 0, 7), isNull);
+        expect(dragGroup(s, 6, 1, 6), isNull, reason: 'its own pile');
+        expect(dragGroup(s, 6, 1, null), isNull);
+        expect(dragGroup(s, 6, 0, 8), isNull, reason: 'face down');
+        expect(dragGroup(s, 6, 1, wastePile), isNull);
+      },
+    );
+
+    test('is followed by the finish like a tap', () {
+      expect(dragGroup(nearWon, 6, 1, 3), tapGroup(nearWon, 6, 1));
+    });
+  });
 }

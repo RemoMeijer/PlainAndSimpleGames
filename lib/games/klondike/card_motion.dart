@@ -15,6 +15,7 @@ final class LegStyle {
     required this.flipAt,
     required this.stagger,
     this.anyPile = false,
+    this.held = false,
   });
 
   final Duration length;
@@ -23,12 +24,26 @@ final class LegStyle {
   final Duration stagger;
   final bool anyPile;
 
+  /// Whether the cards set off already lifted, from a move's 20 % key (§10.1): held up by the
+  /// player's finger and let go. A short way doesn't make them a plain slide.
+  final bool held;
+
   /// A move (§10.1); a card it exposes flips with it (§10.2).
   static const move = LegStyle._(
     length: Duration(milliseconds: 190),
     lift: 8,
     flipAt: Duration.zero,
     stagger: Duration(milliseconds: 14),
+  );
+
+  /// Cards let go after a drag (docs/games/klondike.md §7) travel and settle from where they
+  /// were dropped, held up as [heldPose] draws them: the last 80 % of a [move].
+  static const drop = LegStyle._(
+    length: Duration(milliseconds: 152),
+    lift: 8,
+    flipAt: Duration.zero,
+    stagger: Duration(milliseconds: 14),
+    held: true,
   );
 
   /// One card of the deal: a higher lift, and the last card of a column flips as it lands
@@ -62,6 +77,9 @@ const _flipClose = Duration(milliseconds: 70);
 /// A move shorter than this, in sheet points, is a plain slide without a lift (§10.1).
 const _shortMove = 10.0;
 const _shortLength = Duration(milliseconds: 140);
+
+/// How much bigger a lifted card is drawn: a move's 20 % key (§10.1).
+const _liftScale = 1.07;
 
 const _rise = Cubic(.3, 0, .3, 1);
 const _travel = Cubic(.45, 0, .2, 1);
@@ -155,6 +173,18 @@ CardPose restingPose(CardPlacement place) => (
   moving: false,
 );
 
+/// A card held up by the player's finger, moved [offset] from [place] (sheet §7): in the
+/// lifted look of a move's 20 % key, where its [LegStyle.drop] leg sets off once it is let go.
+CardPose heldPose(CardPlacement place, Offset offset, double point) => (
+  rect: place.rect.shift(offset).translate(0, -LegStyle.drop.lift * point),
+  scale: _liftScale,
+  flip: 1,
+  faceUp: place.faceUp,
+  lift: 1,
+  order: place.order,
+  moving: true,
+);
+
 /// The card with [legs], ordered by step, [time] into its group.
 CardPose cardPose(List<Leg> legs, Duration time, double point) {
   var current = legs.first;
@@ -168,25 +198,30 @@ CardPose cardPose(List<Leg> legs, Duration time, double point) {
 /// The card of [leg] [time] after its step began, on a table where a sheet point is [point].
 CardPose legPose(Leg leg, Duration time, double point) {
   final since = time - leg.start;
+  final held = leg.style.held;
   if (since >= leg.style.span) return restingPose(leg.to);
-  if (since <= Duration.zero) return restingPose(leg.from);
+  // A held card waits for its turn up in the air, as it was let go.
+  if (since <= Duration.zero && !held) return restingPose(leg.from);
 
   final from = leg.from.rect;
   final to = leg.to.rect;
-  final short = (to.topLeft - from.topLeft).distance / point < _shortMove;
+  final short =
+      !held && (to.topLeft - from.topLeft).distance / point < _shortMove;
   var way = 1.0, rise = 0.0, scale = 1.0, lifted = 0.0;
-  final t = _part(since, leg.style.length);
+  final part = math.max(0.0, _part(since, leg.style.length));
+  final t = held ? .2 + .8 * part : part;
   if (short) {
     way = Curves.easeOut.transform(math.min(1, _part(since, _shortLength)));
   } else if (t < .2) {
     final e = _rise.transform(t / .2);
-    (way, rise, scale, lifted) = (.05 * e, e, 1 + .07 * e, e);
+    (way, rise, scale, lifted) = (.05 * e, e, 1 + (_liftScale - 1) * e, e);
   } else if (t < .8) {
     final e = _travel.transform((t - .2) / .6);
     (way, rise, scale, lifted) = (
-      .05 + .95 * e,
+      // A held card sets off from where it was let go, not 5 % of the way on.
+      held ? e : .05 + .95 * e,
       1 - .65 * e,
-      1.07 - .04 * e,
+      _liftScale - .04 * e,
       1,
     );
   } else if (t < 1) {

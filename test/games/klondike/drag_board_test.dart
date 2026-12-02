@@ -1,0 +1,163 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:plainsimplegames/games/klondike/board.dart';
+import 'package:plainsimplegames/games/klondike/drag.dart';
+import 'package:plainsimplegames/games/klondike/layout.dart';
+import 'package:plainsimplegames/games/klondike/motion.dart';
+import 'package:plainsimplegames/l10n/app_localizations.dart';
+
+import 'harness.dart';
+
+// The drag on a bare board (no screen around it, so no insets kept free) and the pure
+// helpers of drag.dart. Deal 6 (draw 1): 4♠ alone tops pile 6.
+
+const _ms = Duration(milliseconds: 1);
+
+/// A bare board on the whole view, showing [motion], with [gestureInsets] at its sides.
+Future<void> _pumpBoard(
+  WidgetTester tester,
+  BoardMotion motion, {
+  ValueChanged<int>? onCardTap,
+  ValueChanged<CardDrop>? onCardDrop,
+  double gestureInsets = 0,
+}) async {
+  tester.view
+    ..physicalSize = const Size(360, 780) * 3
+    ..devicePixelRatio = 3
+    ..systemGestureInsets = FakeViewPadding(
+      left: gestureInsets * 3,
+      right: gestureInsets * 3,
+    );
+  addTearDown(tester.view.reset);
+  await tester.pumpWidget(
+    MaterialApp(
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+      home: KlondikeBoard(
+        motion: motion,
+        onCardTap: onCardTap ?? (_) {},
+        onStockTap: () {},
+        onCardDrop: onCardDrop ?? (_) {},
+      ),
+    ),
+  );
+}
+
+void main() {
+  testWidgets('a drag starting in a system gesture zone is left to it', (
+    tester,
+  ) async {
+    final motion = BoardMotion(vsync: tester, shown: dealt(6));
+    addTearDown(motion.dispose);
+    final drops = <CardDrop>[];
+    await _pumpBoard(tester, motion, onCardDrop: drops.add, gestureInsets: 30);
+    // 4♠ tops the first column, which reaches into the zone: a bare board ignores the insets.
+    final rect = shownRect(tester, card('4s'));
+    expect(rect.left, lessThan(30));
+    expect(rect.right, greaterThan(30));
+    for (final x in [rect.left + 5, 29.0, rect.right - 5]) {
+      final gesture = await tester.startGesture(Offset(x, rect.center.dy));
+      await gesture.moveBy(const Offset(0, 100));
+      await tester.pump();
+      await gesture.up();
+      await tester.pump();
+    }
+    expect(drops, hasLength(1), reason: 'only the drag from outside the zone');
+    expect(drops.single.pile, 6);
+  });
+
+  group('during a group, the board where it ends decides', () {
+    // The first step uncovers K♦ but leaves it face down; it turns up only in the second.
+    final start = board(piles: {6: 'Kd Qc', 8: 'Ah'}, down: {6: 1});
+    final step = board(piles: {4: 'Ah', 6: 'Kd Qc'}, down: {6: 1});
+    final end = board(piles: {4: 'Ah', 7: 'Qc', 6: 'Kd'});
+
+    Future<BoardMotion> pumpStep(
+      WidgetTester tester, {
+      ValueChanged<int>? onCardTap,
+      ValueChanged<CardDrop>? onCardDrop,
+    }) async {
+      final motion = BoardMotion(vsync: tester, shown: start);
+      addTearDown(motion.dispose);
+      await _pumpBoard(
+        tester,
+        motion,
+        onCardTap: onCardTap,
+        onCardDrop: onCardDrop,
+      );
+      motion.play(start, [step, end], animate: true);
+      await tester.pump();
+      await tester.pump(_ms * 100);
+      expect(motion.to, same(step), reason: 'still in the first step');
+      return motion;
+    }
+
+    testWidgets('a tap on a card face down now but free at the end', (
+      tester,
+    ) async {
+      final tapped = <int>[];
+      await pumpStep(tester, onCardTap: tapped.add);
+      await tapCard(tester, card('Kd'));
+      expect(tapped, [card('Kd')]);
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('a drag of it shows the end first, then holds the card', (
+      tester,
+    ) async {
+      final drops = <CardDrop>[];
+      final motion = await pumpStep(tester, onCardDrop: drops.add);
+      final rect = shownRect(tester, card('Kd'));
+      final gesture = await tester.startGesture(
+        rect.topCenter + Offset(0, rect.height * 0.05),
+      );
+      await gesture.moveBy(const Offset(0, 200));
+      await tester.pump();
+      expect(motion.isMoving, isFalse);
+      expect(motion.to, same(end));
+      await gesture.up();
+      await tester.pump();
+      expect(drops.single.pile, 6);
+      expect(drops.single.index, 0);
+      expect(drops.single.rects.keys, [card('Kd')]);
+    });
+  });
+
+  group('dropTarget', () {
+    final state = dealt(6);
+    final l = layout(state, const Size(360, 700));
+
+    Rect at(Rect place, double dx, double dy) => Rect.fromLTWH(
+      place.left + dx,
+      place.top + dy,
+      l.cardSize.width,
+      l.cardSize.height,
+    );
+
+    test('is the pile whose card or slot the card overlaps most', () {
+      final six = l.cards[state.piles[6].last]!.rect;
+      expect(dropTarget(l, state, at(six, 0, 20)), 6);
+      // Mostly over the next column.
+      expect(dropTarget(l, state, at(six, l.cardSize.width * 0.8, 0)), 7);
+      expect(dropTarget(l, state, at(l.slots[3], 0, 5)), 3);
+    });
+
+    test('takes a column anywhere along its cards', () {
+      final column = state.piles[12];
+      final low = l.cards[column.first]!.rect;
+      expect(dropTarget(l, state, at(low, 0, 0)), 12);
+    });
+
+    test('is null over no pile', () {
+      expect(dropTarget(l, state, at(l.slots[6], 0, 500)), isNull);
+    });
+  });
+
+  test('inGestureZone: only the strips at the sides', () {
+    const insets = EdgeInsets.only(left: 20, right: 30);
+    expect(inGestureZone(const Offset(10, 5), 400, insets), isTrue);
+    expect(inGestureZone(const Offset(20, 5), 400, insets), isFalse);
+    expect(inGestureZone(const Offset(370, 5), 400, insets), isFalse);
+    expect(inGestureZone(const Offset(371, 5), 400, insets), isTrue);
+  });
+}

@@ -48,6 +48,30 @@ bool isEmptyStockTappable(KlondikeState state) =>
 /// (ARCHITECTURE.md §6).
 List<KlondikeMove>? tapGroup(KlondikeState state, int pile, int index) {
   final move = bestTarget(state, pile, index);
-  if (move == null) return null;
-  return [move, ...autoComplete(_rules.apply(state, move))];
+  return move == null ? null : _withFinish(state, move);
 }
+
+/// Whether card [index] of [pile] may be picked up in [state] (sheet §7): every card that takes
+/// a tap but the stock's, which only draws.
+bool isDraggable(KlondikeState state, int pile, int index) =>
+    pile != stockPile && isTappable(state, pile, index);
+
+/// The group a drop of card [index] of [pile], with every card on top of it, onto pile [to]
+/// plays in [state]: that explicit move, followed by the finish like [tapGroup]'s. Null when the
+/// cards may not be picked up, when they were let go over no pile, or when the move is illegal.
+List<KlondikeMove>? dragGroup(
+  KlondikeState state,
+  int pile,
+  int index,
+  int? to,
+) {
+  if (to == null || !isDraggable(state, pile, index)) return null;
+  final count = state.piles[pile].length - index;
+  final move = KlondikeMove.move(from: pile, to: to, count: count);
+  return _rules.isLegal(state, move) ? _withFinish(state, move) : null;
+}
+
+List<KlondikeMove> _withFinish(KlondikeState state, KlondikeMove move) => [
+  move,
+  ...autoComplete(_rules.apply(state, move)),
+];

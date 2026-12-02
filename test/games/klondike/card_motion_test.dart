@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:plainsimplegames/games/klondike/card_motion.dart';
+import 'package:plainsimplegames/games/klondike/drag.dart';
 import 'package:plainsimplegames/games/klondike/layout.dart';
 import 'package:plainsimplegames_core/games/klondike/state.dart';
 
@@ -161,6 +162,50 @@ void main() {
 
     test('is no deal for a game already under way', () {
       expect(dealStates(nearWon), isNull);
+    });
+  });
+
+  group('a drop after a drag', () {
+    final place = _at(0);
+    final held = heldPose(place, const Offset(120, 30), 1);
+
+    test(
+      'the held card is up 8 pt, scale 1.07, lifted, where the finger has it',
+      () {
+        expect(held.rect, place.rect.shift(const Offset(120, 30 - 8)));
+        expect(held.scale, closeTo(1.07, 1e-6));
+        expect(held.lift, 1);
+        expect(held.moving, isTrue);
+      },
+    );
+
+    test('sets off held, as it was let go, then settles in 152 ms', () {
+      final leg = Leg(
+        _ms * 10,
+        place.at(place.rect.shift(const Offset(120, 30))),
+        _at(200),
+        LegStyle.drop,
+      );
+      for (final ms in [-5, 0]) {
+        final pose = _pose(leg, ms);
+        expect(pose.rect, rectMoreOrLessEquals(held.rect), reason: '$ms ms');
+        expect(pose.scale, closeTo(1.07, 1e-6));
+        expect(pose.lift, 1);
+      }
+      expect(_pose(leg, 60).rect.left, inExclusiveRange(120, 200));
+      expect(_pose(leg, 114).rect.left, closeTo(200, 1e-6));
+      expect(_pose(leg, 180), restingPose(leg.to));
+    });
+
+    test('even a short way keeps the lift and settles', () {
+      final leg = Leg(
+        Duration.zero,
+        place.at(place.rect.shift(const Offset(3, 0))),
+        place,
+        LegStyle.drop,
+      );
+      expect(legPose(leg, _ms * 60, 1).lift, 1);
+      expect(legPose(leg, _ms * 180, 1), restingPose(place));
     });
   });
 }

@@ -52,6 +52,7 @@ final class BoardMotion extends ChangeNotifier {
   bool _playing = false;
   bool _dealing = false;
   Set<int> _shaking = const {};
+  Map<int, Rect> _dropped = const {};
 
   /// The group's states: where it starts, then every step.
   List<KlondikeState> get states => _states;
@@ -61,6 +62,10 @@ final class BoardMotion extends ChangeNotifier {
 
   /// How the cards of each step move.
   List<LegStyle> get styles => _styles;
+
+  /// The cards let go after a drag, and where on the board: the first step's legs of these set
+  /// off from there, held up ([LegStyle.drop]), rather than from their places.
+  Map<int, Rect> get dropped => _dropped;
 
   /// How far into the group the board is.
   Duration get time => _length * _group.value;
@@ -99,21 +104,28 @@ final class BoardMotion extends ChangeNotifier {
 
   /// Moves the cards from [from] through [steps]: the first is the player's move, any after it
   /// the finish (input.dart's `tapGroup`), whose cards set off [finishGap] apart once the move
-  /// has landed (§8.7). Without [animate] (the system asks for reduced motion) the last step is
-  /// shown at once.
+  /// has landed (§8.7). Cards [dropped] after a drag set off from there; with [from] as the only
+  /// step they slide back to their places. Without [animate] (the system asks for reduced
+  /// motion) the last step is shown at once.
   void play(
     KlondikeState from,
     List<KlondikeState> steps, {
     required bool animate,
+    Map<int, Rect> dropped = const {},
   }) {
     if (!animate) return show(steps.last);
     final states = [from, ...steps];
     final landed = stepLength(LegStyle.move, from, steps.first);
-    _start(states, [
-      Duration.zero,
-      Duration.zero,
-      for (var k = 0; k < steps.length - 1; k++) landed + finishGap * k,
-    ], List.filled(states.length, LegStyle.move));
+    _start(
+      states,
+      [
+        Duration.zero,
+        Duration.zero,
+        for (var k = 0; k < steps.length - 1; k++) landed + finishGap * k,
+      ],
+      List.filled(states.length, LegStyle.move),
+      dropped: dropped,
+    );
   }
 
   /// Deals [dealt] by hand, row by row, from all its cards on the stock place (§10.4). With
@@ -147,10 +159,12 @@ final class BoardMotion extends ChangeNotifier {
     List<Duration> starts,
     List<LegStyle> styles, {
     bool dealing = false,
+    Map<int, Rect> dropped = const {},
   }) {
     _reset(states.first);
     _playing = true;
     _dealing = dealing;
+    _dropped = dropped;
     _states = states;
     _starts = starts;
     _styles = styles;
@@ -200,6 +214,7 @@ final class BoardMotion extends ChangeNotifier {
     _reached = 0;
     _playing = false;
     _dealing = false;
+    _dropped = const {};
   }
 
   void _onShakeStatus(AnimationStatus status) {

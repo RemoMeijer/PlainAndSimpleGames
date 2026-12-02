@@ -122,6 +122,67 @@ final class TableFrame {
         child: fitted(align, child),
       );
 
+  /// The Home and settings chips, the title ([hud]) and, unless null, the Undo and Deal again
+  /// chips, each placed on the screen's [Stack].
+  List<Widget> chipsAndTitle({
+    required Widget home,
+    required Widget settings,
+    required Widget hud,
+    required Widget? undo,
+    required Widget? dealAgain,
+  }) {
+    const inset = homeInset;
+    // Sideways the chips and the title lie in the gutters beside the columns.
+    if (gutter case (:final left, :final right)) {
+      return [
+        inGutter(
+          left,
+          true,
+          Alignment.topLeft,
+          Row(
+            children: [
+              home,
+              const SizedBox(width: chipGap),
+              settings,
+            ],
+          ),
+        ),
+        inGutter(right, true, Alignment.topCenter, hud),
+        if (undo != null) inGutter(left, false, Alignment.bottomLeft, undo),
+        if (dealAgain != null)
+          inGutter(right, false, Alignment.bottomRight, dealAgain),
+      ];
+    }
+    return [
+      // Between the Home and settings chips, so large text shrinks the title rather than
+      // running it under a chip.
+      Positioned(
+        top: hudTop,
+        left: left + inset + chip + chipGap,
+        right: right + inset + chip + chipGap,
+        child: fitted(Alignment.topCenter, hud),
+      ),
+      Positioned(top: chipTop, left: left + inset, child: home),
+      Positioned(top: chipTop, right: right + inset, child: settings),
+      // Each chip keeps to its half, so large text shrinks the labels rather than running one
+      // chip into the other.
+      if (undo != null)
+        Positioned(
+          left: left + bottomInset,
+          width: halfWidth,
+          bottom: chipsBottom,
+          child: fitted(Alignment.bottomLeft, undo),
+        ),
+      if (dealAgain != null)
+        Positioned(
+          right: right + bottomInset,
+          width: halfWidth,
+          bottom: chipsBottom,
+          child: fitted(Alignment.bottomRight, dealAgain),
+        ),
+    ];
+  }
+
   /// [child] at [align], shrinking to fit its box.
   static Widget fitted(Alignment align, Widget child) => Align(
     alignment: align,
