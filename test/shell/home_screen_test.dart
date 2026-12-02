@@ -322,4 +322,18 @@ void main() {
       expect(dotOn(tester), RetroColors.night.dotOn);
     });
   });
+
+  testWidgets(
+    'the home sets readable system bar icons (dark on the light look)',
+    (tester) async {
+      await _pump(tester, games: _two);
+      final style = tester
+          .widget<AnnotatedRegion<SystemUiOverlayStyle>>(
+            find.byType(AnnotatedRegion<SystemUiOverlayStyle>).first,
+          )
+          .value;
+      expect(style.statusBarIconBrightness, Brightness.dark);
+      expect(style.systemNavigationBarIconBrightness, Brightness.dark);
+    },
+  );
 }

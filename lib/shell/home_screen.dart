@@ -12,6 +12,7 @@ import '../retro/background.dart';
 import '../retro/colors.dart';
 import '../retro/cover.dart';
 import '../retro/shape.dart';
+import '../retro/system_bars.dart';
 import '../retro/type.dart';
 import '../session/settings.dart';
 import 'play_button.dart';
@@ -132,75 +133,77 @@ class _HomeScreenState extends State<HomeScreen> {
     final l10n = AppLocalizations.of(context);
     final padding = MediaQuery.paddingOf(context);
     final entries = _entries;
-    return CustomPaint(
-      painter: BackgroundPainter.home(colors),
-      // Not a Material Scaffold: this screen paints itself (§15.1). The style only replaces
-      // the app's fallback text style, so every Text below sets its own.
-      child: DefaultTextStyle(
-        style: const TextStyle(fontFamily: RetroType.fontFamily),
-        child: Column(
-          children: [
-            // At 390 × 844 every position below is the sheet's (§7.1): the pager takes the
-            // slack, so it is 470 tall there and shrinks the cover on shorter screens. The
-            // minimum heights keep the layout independent of the font's line height.
-            SizedBox(height: padding.top + 11),
-            ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: _wordmarkHeight),
-              child: _Wordmark(colors: colors, label: l10n.shellAppTitle),
-            ),
-            Expanded(
-              child: entries.isEmpty
-                  ? Center(
-                      child: Text(
-                        l10n.shellNoGames,
-                        textAlign: TextAlign.center,
-                        style: RetroType.chipLabel.copyWith(
-                          color: colors.chromeSoft,
+    return RetroSystemBars(
+      child: CustomPaint(
+        painter: BackgroundPainter.home(colors),
+        // Not a Material Scaffold: this screen paints itself (§15.1). The style only replaces
+        // the app's fallback text style, so every Text below sets its own.
+        child: DefaultTextStyle(
+          style: const TextStyle(fontFamily: RetroType.fontFamily),
+          child: Column(
+            children: [
+              // At 390 × 844 every position below is the sheet's (§7.1): the pager takes the
+              // slack, so it is 470 tall there and shrinks the cover on shorter screens. The
+              // minimum heights keep the layout independent of the font's line height.
+              SizedBox(height: padding.top + 11),
+              ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: _wordmarkHeight),
+                child: _Wordmark(colors: colors, label: l10n.shellAppTitle),
+              ),
+              Expanded(
+                child: entries.isEmpty
+                    ? Center(
+                        child: Text(
+                          l10n.shellNoGames,
+                          textAlign: TextAlign.center,
+                          style: RetroType.chipLabel.copyWith(
+                            color: colors.chromeSoft,
+                          ),
                         ),
+                      )
+                    : Focus(
+                        autofocus: true,
+                        onKeyEvent: (node, event) =>
+                            _onKey(node, event, entries.length),
+                        child: _pager(entries, l10n),
                       ),
-                    )
-                  : Focus(
-                      autofocus: true,
-                      onKeyEvent: (node, event) =>
-                          _onKey(node, event, entries.length),
-                      child: _pager(entries, l10n),
-                    ),
-            ),
-            if (entries.isNotEmpty) ...[
-              // One page has no dots (§7.4); the row keeps its place so Play doesn't move.
-              SizedBox(
-                height: RetroShape.minTouchTarget,
-                child: entries.length > 1
-                    ? _dots(entries.length, colors, l10n)
-                    : null,
               ),
-              const SizedBox(height: 18),
-              ValueListenableBuilder(
-                valueListenable: _page,
-                builder: (context, page, _) {
-                  final entry = entries[math.min(page, entries.length - 1)];
-                  return FractionallySizedBox(
-                    widthFactor:
-                        RetroCover.width / BackgroundPainter.referenceWidth,
-                    child: PlayButton(
-                      label: l10n.shellPlay,
-                      semanticLabel: l10n.shellPlayGame(entry.title(l10n)),
-                      onPressed: () => _open(entry),
-                    ),
-                  );
-                },
+              if (entries.isNotEmpty) ...[
+                // One page has no dots (§7.4); the row keeps its place so Play doesn't move.
+                SizedBox(
+                  height: RetroShape.minTouchTarget,
+                  child: entries.length > 1
+                      ? _dots(entries.length, colors, l10n)
+                      : null,
+                ),
+                const SizedBox(height: 18),
+                ValueListenableBuilder(
+                  valueListenable: _page,
+                  builder: (context, page, _) {
+                    final entry = entries[math.min(page, entries.length - 1)];
+                    return FractionallySizedBox(
+                      widthFactor:
+                          RetroCover.width / BackgroundPainter.referenceWidth,
+                      child: PlayButton(
+                        label: l10n.shellPlay,
+                        semanticLabel: l10n.shellPlayGame(entry.title(l10n)),
+                        onPressed: () => _open(entry),
+                      ),
+                    );
+                  },
+                ),
+              ],
+              const SizedBox(height: 75),
+              ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: _footerHeight),
+                child: _SmallCaps(
+                  l10n.shellPromise,
+                  RetroType.footer.copyWith(color: colors.chromeSoft),
+                ),
               ),
+              SizedBox(height: math.max(padding.bottom, 34)),
             ],
-            const SizedBox(height: 75),
-            ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: _footerHeight),
-              child: _SmallCaps(
-                l10n.shellPromise,
-                RetroType.footer.copyWith(color: colors.chromeSoft),
-              ),
-            ),
-            SizedBox(height: math.max(padding.bottom, 34)),
-          ],
+          ),
         ),
       ),
     );
