@@ -1,10 +1,20 @@
 package org.plainsimplegames.collection
 
+import android.media.AudioAttributes
+import android.media.SoundPool
+import android.util.Log
+import io.flutter.FlutterInjector
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
+import java.io.IOException
 
 class MainActivity : FlutterActivity() {
+    private var soundPool: SoundPool? = null
+
+    /** SoundPool ids by file name, e.g. "place_1.wav". */
+    private val sounds = HashMap<String, Int>()
+
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
 
@@ -17,5 +27,52 @@ class MainActivity : FlutterActivity() {
                     else -> result.notImplemented()
                 }
             }
+
+        // Sound channel (docs/look.md §11): every clip in assets/sounds/ is loaded now (SoundPool
+        // decodes in the background), and "play" starts one. A clip that isn't loaded (yet) is
+        // skipped: a sound is never worth an error in the game.
+        val pool = SoundPool.Builder()
+            .setMaxStreams(4)
+            .setAudioAttributes(
+                AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_GAME)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                    .build()
+            )
+            .build()
+        soundPool = pool
+        val folder = FlutterInjector.instance().flutterLoader().getLookupKeyForAsset("assets/sounds")
+        val names = try {
+            assets.list(folder).orEmpty()
+        } catch (e: IOException) {
+            Log.w("plainsimplegames", "sounds not listed", e)
+            emptyArray()
+        }
+        for (name in names) {
+            // One file failing must not cost the others, so each is loaded on its own.
+            try {
+                // WAVs are stored uncompressed in the APK, so they can be opened as a file.
+                assets.openFd("$folder/$name").use { sounds[name] = pool.load(it, 1) }
+            } catch (e: IOException) {
+                Log.w("plainsimplegames", "sound $name not loaded", e)
+            }
+        }
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "plainsimplegames/sound")
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "play" -> {
+                        sounds[call.arguments as? String]?.let { pool.play(it, 1f, 1f, 1, 0, 1f) }
+                        result.success(null)
+                    }
+                    else -> result.notImplemented()
+                }
+            }
+    }
+
+    override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
+        soundPool?.release()
+        soundPool = null
+        sounds.clear()
+        super.cleanUpFlutterEngine(flutterEngine)
     }
 }
