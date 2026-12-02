@@ -1,16 +1,26 @@
+import 'dart:math' as math;
+
 import 'package:flutter/foundation.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
 
 import '../l10n/app_localizations.dart';
 import '../platform/storage.dart';
 import '../registry.dart' show GameEntry;
 import '../registry.dart' as registry;
+import '../retro/background.dart';
+import '../retro/colors.dart';
+import '../retro/cover.dart';
+import '../retro/shape.dart';
+import '../retro/type.dart';
+import 'play_button.dart';
 
-/// The home screen: the registry's games, each opening its screen (ARCHITECTURE.md §8).
+/// The home screen (docs/look.md §7): the wordmark, one printed cover per game paged sideways
+/// with page dots, and one big Play button that opens the game whose cover is shown.
 ///
 /// The lists default to the registry's; [debugGames] is only used in debug builds. Both are
 /// parameters so widget tests can pass fake entries.
-class HomeScreen extends StatelessWidget {
+class HomeScreen extends StatefulWidget {
   const HomeScreen({
     super.key,
     required this.storage,
@@ -21,80 +31,329 @@ class HomeScreen extends StatelessWidget {
   /// Where the games are saved, passed on to each game it opens.
   final AppStorage storage;
 
-  /// The games to list; the registry's [registry.games] when null.
+  /// The games to show; the registry's [registry.games] when null.
   final List<GameEntry<Object?, Object?, Object?, Object?>>? games;
 
-  /// Games still being built, listed after [games] and marked as in development; when null, the
-  /// registry's [registry.debugGames] in debug builds and none otherwise.
+  /// Games still being built, shown after [games]; when null, the registry's
+  /// [registry.debugGames] in debug builds and none otherwise.
   final List<GameEntry<Object?, Object?, Object?, Object?>>? debugGames;
+
+  /// Dots resize and recolour in 180 ms (§10.7); a dot tap or an arrow key pages as fast.
+  static const pageDuration = Duration(milliseconds: 180);
+
+  /// Home ↔ game cross-fade (§10.8).
+  static const transitionDuration = Duration(milliseconds: 180);
+
+  @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> {
+  final _pages = PageController();
+
+  /// The page shown; the dots and the Play button follow it without rebuilding the pager.
+  final _page = ValueNotifier(0);
+
+  @override
+  void dispose() {
+    _pages.dispose();
+    _page.dispose();
+    super.dispose();
+  }
+
+  List<GameEntry<Object?, Object?, Object?, Object?>> get _entries => [
+    ...widget.games ?? registry.games,
+    ...widget.debugGames ?? (kDebugMode ? registry.debugGames : const []),
+  ];
+
+  bool get _reducedMotion => MediaQuery.disableAnimationsOf(context);
+
+  void _show(int page) {
+    if (_reducedMotion) {
+      _pages.jumpToPage(page);
+    } else {
+      _pages
+          .animateToPage(
+            page,
+            duration: HomeScreen.pageDuration,
+            curve: Curves.ease,
+          )
+          .ignore();
+    }
+  }
+
+  void _open(GameEntry<Object?, Object?, Object?, Object?> entry) {
+    final duration = _reducedMotion
+        ? Duration.zero
+        : HomeScreen.transitionDuration;
+    Navigator.of(context)
+        .push(
+          PageRouteBuilder<void>(
+            transitionDuration: duration,
+            reverseTransitionDuration: duration,
+            pageBuilder: (context, _, _) => entry.open(widget.storage),
+            transitionsBuilder: (context, animation, _, child) =>
+                FadeTransition(
+                  opacity: animation,
+                  child: ScaleTransition(
+                    scale: Tween(begin: 0.985, end: 1.0).animate(animation),
+                    child: child,
+                  ),
+                ),
+          ),
+        )
+        .ignore();
+  }
+
+  KeyEventResult _onKey(FocusNode node, KeyEvent event, int count) {
+    if (event is! KeyDownEvent) return KeyEventResult.ignored;
+    final page = _page.value;
+    final next = switch (event.logicalKey) {
+      LogicalKeyboardKey.arrowLeft => page - 1,
+      LogicalKeyboardKey.arrowRight => page + 1,
+      _ => null,
+    };
+    if (next == null || next < 0 || next >= count) {
+      return KeyEventResult.ignored;
+    }
+    _show(next);
+    return KeyEventResult.handled;
+  }
 
   @override
   Widget build(BuildContext context) {
+    final colors = RetroColors.of(context);
     final l10n = AppLocalizations.of(context);
-    final games = this.games ?? registry.games;
-    final debugGames =
-        this.debugGames ?? (kDebugMode ? registry.debugGames : const []);
-    return Scaffold(
-      appBar: AppBar(title: Text(l10n.shellAppTitle)),
-      body: SafeArea(
+    final padding = MediaQuery.paddingOf(context);
+    final entries = _entries;
+    return CustomPaint(
+      painter: BackgroundPainter.home(colors),
+      // Not a Material Scaffold: this screen paints itself (§15.1). The style only replaces
+      // the app's fallback text style, so every Text below sets its own.
+      child: DefaultTextStyle(
+        style: const TextStyle(fontFamily: RetroType.fontFamily),
         child: Column(
           children: [
+            // At 390 × 844 every position below is the sheet's (§7.1): the pager takes the
+            // slack, so it is 470 tall there and shrinks the cover on shorter screens. The
+            // minimum heights keep the layout independent of the font's line height.
+            SizedBox(height: padding.top + 11),
+            ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: _wordmarkHeight),
+              child: _Wordmark(colors: colors, label: l10n.shellAppTitle),
+            ),
             Expanded(
-              child: games.isEmpty && debugGames.isEmpty
-                  ? Center(child: Text(l10n.shellNoGames))
-                  : ListView(
-                      children: [
-                        for (final entry in games)
-                          _GameTile(
-                            entry: entry,
-                            storage: storage,
-                            inDevelopment: false,
-                          ),
-                        for (final entry in debugGames)
-                          _GameTile(
-                            entry: entry,
-                            storage: storage,
-                            inDevelopment: true,
-                          ),
-                      ],
+              child: entries.isEmpty
+                  ? Center(
+                      child: Text(
+                        l10n.shellNoGames,
+                        textAlign: TextAlign.center,
+                        style: RetroType.chipLabel.copyWith(
+                          color: colors.chromeSoft,
+                        ),
+                      ),
+                    )
+                  : Focus(
+                      autofocus: true,
+                      onKeyEvent: (node, event) =>
+                          _onKey(node, event, entries.length),
+                      child: _pager(entries, l10n),
                     ),
             ),
-            Padding(
-              padding: const EdgeInsets.all(16),
-              child: Text(
+            if (entries.isNotEmpty) ...[
+              // One page has no dots (§7.4); the row keeps its place so Play doesn't move.
+              SizedBox(
+                height: RetroShape.minTouchTarget,
+                child: entries.length > 1
+                    ? _dots(entries.length, colors, l10n)
+                    : null,
+              ),
+              const SizedBox(height: 18),
+              ValueListenableBuilder(
+                valueListenable: _page,
+                builder: (context, page, _) {
+                  final entry = entries[math.min(page, entries.length - 1)];
+                  return FractionallySizedBox(
+                    widthFactor:
+                        RetroCover.width / BackgroundPainter.referenceWidth,
+                    child: PlayButton(
+                      label: l10n.shellPlay,
+                      semanticLabel: l10n.shellPlayGame(entry.title(l10n)),
+                      onPressed: () => _open(entry),
+                    ),
+                  );
+                },
+              ),
+            ],
+            const SizedBox(height: 75),
+            ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: _footerHeight),
+              child: _SmallCaps(
                 l10n.shellPromise,
-                textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.bodySmall,
+                RetroType.footer.copyWith(color: colors.chromeSoft),
               ),
             ),
+            SizedBox(height: math.max(padding.bottom, 34)),
           ],
         ),
       ),
     );
   }
+
+  Widget _pager(
+    List<GameEntry<Object?, Object?, Object?, Object?>> entries,
+    AppLocalizations l10n,
+  ) {
+    final maxWidth =
+        MediaQuery.sizeOf(context).width *
+        RetroCover.width /
+        BackgroundPainter.referenceWidth;
+    return PageView.builder(
+      controller: _pages,
+      itemCount: entries.length,
+      onPageChanged: (page) => _page.value = page,
+      // The cover's shadow and edge reach below the page.
+      clipBehavior: Clip.none,
+      itemBuilder: (context, index) {
+        final entry = entries[index];
+        final art = entry.cover(context);
+        final title = entry.title(l10n);
+        return Padding(
+          // The cover's top is 22 pt into the page and the page is 470 tall (§7.1); on taller
+          // screens the room goes below the cover, on shorter ones the cover shrinks.
+          padding: const EdgeInsets.only(top: 22, bottom: 48),
+          child: Align(
+            alignment: Alignment.topCenter,
+            child: ConstrainedBox(
+              constraints: BoxConstraints(maxWidth: maxWidth),
+              child: AspectRatio(
+                aspectRatio: RetroCover.width / RetroCover.height,
+                child: Pressable(
+                  semanticLabel: l10n.shellCoverLabel(title, art.subtitle),
+                  pressDuration: Pressable.coverPressDuration,
+                  onPressed: () => _open(entry),
+                  builder: (press) => RetroCover(
+                    art: art,
+                    title: title,
+                    number: l10n.shellCoverNumber(index + 1),
+                    press: press,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _dots(int count, RetroColors colors, AppLocalizations l10n) {
+    final duration = _reducedMotion ? Duration.zero : HomeScreen.pageDuration;
+    return ValueListenableBuilder(
+      valueListenable: _page,
+      builder: (context, page, _) => Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (var i = 0; i < count; i++)
+            Semantics(
+              button: true,
+              selected: i == page,
+              label: l10n.shellPage(i + 1, count),
+              onTap: () => _show(i),
+              excludeSemantics: true,
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () => _show(i),
+                child: Padding(
+                  // 8 pt between the dots; the dot 16 pt into the 44 pt tap row (§7.1).
+                  padding: const EdgeInsets.fromLTRB(4, 16, 4, 20),
+                  child: AnimatedOpacity(
+                    duration: duration,
+                    curve: Curves.ease,
+                    // The mockup's other dots are faded, about 60 %.
+                    opacity: i == page ? 1 : 0.6,
+                    child: AnimatedContainer(
+                      duration: duration,
+                      curve: Curves.ease,
+                      width: i == page ? 24 : 8,
+                      decoration: BoxDecoration(
+                        color: i == page ? colors.dotOn : colors.dot,
+                        borderRadius: BorderRadius.circular(4),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
 }
 
-class _GameTile extends StatelessWidget {
-  const _GameTile({
-    required this.entry,
-    required this.storage,
-    required this.inDevelopment,
-  });
+/// From the wordmark dot's top (11 below the status bar) to the pager's top at 128 (§7.1).
+const _wordmarkHeight = 70.0;
 
-  final GameEntry<Object?, Object?, Object?, Object?> entry;
-  final AppStorage storage;
-  final bool inDevelopment;
+/// One line of the 9.5 pt footer in Nunito, whose bottom sits 34 above the screen's.
+const _footerHeight = 13.0;
+
+/// The dot and the two lines of "Plain & Simple Games" (§5, §7.1).
+class _Wordmark extends StatelessWidget {
+  const _Wordmark({required this.colors, required this.label});
+
+  final RetroColors colors;
+  final String label;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    return ListTile(
-      title: Text(entry.title(l10n)),
-      subtitle: inDevelopment ? Text(l10n.shellInDevelopment) : null,
-      trailing: const Icon(Icons.chevron_right),
-      onTap: () => Navigator.of(context).push(
-        MaterialPageRoute<void>(builder: (context) => entry.open(storage)),
+    return Semantics(
+      header: true,
+      label: label,
+      excludeSemantics: true,
+      child: Column(
+        children: [
+          Container(
+            width: 22,
+            height: 22,
+            decoration: BoxDecoration(
+              color: colors.mark,
+              shape: BoxShape.circle,
+              boxShadow: [
+                // The sheet's `0 2 0 chip-edge`: a crisp edge, and the night halo (§12).
+                BoxShadow(color: colors.chipEdge, offset: const Offset(0, 2)),
+                BoxShadow(color: colors.glow, blurRadius: 30),
+              ],
+            ),
+          ),
+          const SizedBox(height: 10),
+          _SmallCaps(
+            l10n.shellWordmark,
+            RetroType.wordmark.copyWith(color: colors.chrome),
+          ),
+          const SizedBox(height: 4),
+          _SmallCaps(
+            l10n.shellWordmarkGames,
+            RetroType.wordmarkGames.copyWith(color: colors.chromeSoft),
+          ),
+        ],
       ),
     );
   }
+}
+
+/// A centred label in spaced capitals (§5).
+class _SmallCaps extends StatelessWidget {
+  const _SmallCaps(this.text, this.style);
+
+  final String text;
+  final TextStyle style;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    // Tracking adds space after the last letter; the same on the left keeps it centred.
+    padding: EdgeInsets.only(left: style.letterSpacing!),
+    child: Text(text.toUpperCase(), style: style, textAlign: TextAlign.center),
+  );
 }

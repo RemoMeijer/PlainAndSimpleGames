@@ -3,7 +3,7 @@
 
   "shellAppTitle": "Plain & Simple Games",
   "@shellAppTitle": {
-    "description": "The app's name, shown in the home screen's title bar and as the task title."
+    "description": "The app's name: the task title, and what a screen reader says for the wordmark at the top of the home screen."
   },
 
   "shellNoGames": "The first game is on its way.",
@@ -11,19 +11,85 @@
     "description": "Shown on the home screen while no game is available yet."
   },
 
-  "shellPromise": "No ads. No tracking. No network. Your progress stays on this device.",
-  "@shellPromise": {
-    "description": "One-line promise shown at the bottom of the home screen."
+  "shellWordmark": "Plain & Simple",
+  "@shellWordmark": {
+    "description": "First line of the wordmark at the top of the home screen, shown in spaced capitals."
   },
 
-  "shellInDevelopment": "In development",
-  "@shellInDevelopment": {
-    "description": "Small label under a game's name on the home screen, shown only in debug builds for games that are not finished."
+  "shellWordmarkGames": "Games",
+  "@shellWordmarkGames": {
+    "description": "Second, smaller line of the wordmark at the top of the home screen, shown in spaced capitals."
+  },
+
+  "shellPlay": "Play",
+  "@shellPlay": {
+    "description": "The big button under the game covers on the home screen, shown in spaced capitals: opens the game whose cover is shown."
+  },
+
+  "shellPlayGame": "Play {title}",
+  "@shellPlayGame": {
+    "description": "What a screen reader says for the Play button on the home screen. The placeholder is the title of the game whose cover is shown.",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+
+  "shellCoverLabel": "{title}, {subtitle}",
+  "@shellCoverLabel": {
+    "description": "What a screen reader says for a game's cover on the home screen; tapping the cover opens the game. The placeholders are the game's title and its cover subtitle.",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "subtitle": {
+        "type": "String"
+      }
+    }
+  },
+
+  "shellCoverNumber": "Nº {number}",
+  "@shellCoverNumber": {
+    "description": "Tag at the top left of a game's cover on the home screen: the game's number in the collection, shown in spaced capitals.",
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+
+  "shellPage": "Cover {page} of {count}",
+  "@shellPage": {
+    "description": "What a screen reader says for one of the page dots under the game covers on the home screen; tapping a dot shows that cover.",
+    "placeholders": {
+      "page": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+
+  "shellPromise": "No ads · No tracking · No network",
+  "@shellPromise": {
+    "description": "The promise at the bottom of the home screen, shown in spaced capitals. Keep it short: one line on a small phone."
   },
 
   "klondikeTitle": "Solitaire",
   "@klondikeTitle": {
     "description": "The name of the game Klondike, as players know it: shown on the home screen and in the game's title bar."
+  },
+
+  "klondikeCoverSubtitle": "Klondike · Draw one",
+  "@klondikeCoverSubtitle": {
+    "description": "Subtitle on Solitaire's cover on the home screen, shown in spaced capitals: the variant and its draw mode."
+  },
+
+  "klondikeCoverPlayers": "1 player",
+  "@klondikeCoverPlayers": {
+    "description": "Tag at the top right of Solitaire's cover on the home screen, shown in spaced capitals: how many people play."
   },
 
   "klondikeHome": "Home",

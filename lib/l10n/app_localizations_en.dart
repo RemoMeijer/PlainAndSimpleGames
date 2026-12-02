@@ -16,14 +16,45 @@ class AppLocalizationsEn extends AppLocalizations {
   String get shellNoGames => 'The first game is on its way.';
 
   @override
-  String get shellPromise =>
-      'No ads. No tracking. No network. Your progress stays on this device.';
+  String get shellWordmark => 'Plain & Simple';
 
   @override
-  String get shellInDevelopment => 'In development';
+  String get shellWordmarkGames => 'Games';
+
+  @override
+  String get shellPlay => 'Play';
+
+  @override
+  String shellPlayGame(String title) {
+    return 'Play $title';
+  }
+
+  @override
+  String shellCoverLabel(String title, String subtitle) {
+    return '$title, $subtitle';
+  }
+
+  @override
+  String shellCoverNumber(int number) {
+    return 'Nº $number';
+  }
+
+  @override
+  String shellPage(int page, int count) {
+    return 'Cover $page of $count';
+  }
+
+  @override
+  String get shellPromise => 'No ads · No tracking · No network';
 
   @override
   String get klondikeTitle => 'Solitaire';
+
+  @override
+  String get klondikeCoverSubtitle => 'Klondike · Draw one';
+
+  @override
+  String get klondikeCoverPlayers => '1 player';
 
   @override
   String get klondikeHome => 'Home';

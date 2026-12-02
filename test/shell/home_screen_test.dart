@@ -1,23 +1,319 @@
 import 'dart:io';
 
+import 'package:flutter/scheduler.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:plainsimplegames/app.dart';
 import 'package:plainsimplegames/platform/storage.dart';
+import 'package:plainsimplegames/retro/background.dart';
+import 'package:plainsimplegames/retro/colors.dart';
+import 'package:plainsimplegames/retro/cover.dart';
+import 'package:plainsimplegames/shell/home_screen.dart';
+
+import '../session/real_io.dart';
+import 'home_harness.dart';
+
+const _entry = fakeEntry;
+const _phone = phone;
+
+final _two = [_entry('One'), _entry('Two')];
+
+late AppStorage _storage;
+
+Future<void> _pump(
+  WidgetTester tester, {
+  Entries games = const [],
+  Entries debugGames = const [],
+}) => pumpHome(tester, _storage, games: games, debugGames: debugGames);
+
+/// The page the pager shows, by the Play button's screen-reader label.
+Finder _play(String name) => find.bySemanticsLabel('Play $name');
+
+int get _runningAnimations => SchedulerBinding.instance.transientCallbackCount;
+
+/// Opens the game by tapping Play and waits until its screen shows and its new deal is saved.
+Future<void> _openWithPlay(WidgetTester tester, String name) async {
+  await tester.tap(_play(name));
+  // The action waits 110 ms so the press is seen (look.md §10.6).
+  await tester.pump(const Duration(milliseconds: 110));
+  await tester.pumpAndSettle();
+  await pumpUntil(
+    tester,
+    () =>
+        find.text('$name screen').evaluate().isNotEmpty &&
+        File('${_storage.directory.path}/saves/klondike.json').existsSync(),
+  );
+}
 
 void main() {
+  late SemanticsHandle semantics;
+
+  setUp(() {
+    _storage = AppStorage(Directory.systemTemp.createTempSync('home_test'));
+  });
+
+  tearDown(() => _storage.directory.deleteSync(recursive: true));
+
   testWidgets('the app starts on the home screen', (tester) async {
-    final storage = AppStorage(
-      Directory.systemTemp.createTempSync('home_test'),
-    );
-    addTearDown(() => storage.directory.deleteSync(recursive: true));
-
-    await tester.pumpWidget(PlainSimpleGamesApp(storage: storage));
+    _phone(tester);
+    await tester.pumpWidget(PlainSimpleGamesApp(storage: _storage));
     await tester.pumpAndSettle();
+    expect(find.byType(HomeScreen), findsOneWidget);
+    expect(find.text('PLAIN & SIMPLE'), findsOneWidget);
+    expect(find.text('GAMES'), findsOneWidget);
+    expect(find.text('NO ADS · NO TRACKING · NO NETWORK'), findsOneWidget);
+  });
 
-    expect(find.text('Plain & Simple Games'), findsOneWidget);
+  testWidgets('the games and then the debug games show as covers, in order', (
+    tester,
+  ) async {
+    await _pump(tester, games: [_entry('One')], debugGames: [_entry('Two')]);
+    expect(find.byType(RetroCover), findsOneWidget);
+    expect(find.text('ONE'), findsOneWidget);
+    expect(find.text('ONE SUBTITLE'), findsOneWidget);
+    expect(find.text('ONE PLAYERS'), findsOneWidget);
+    expect(find.text('Nº 1'), findsOneWidget);
+    expect(find.text('PLAY'), findsOneWidget);
+
+    await tester.drag(find.byType(PageView), const Offset(-300, 0));
+    await tester.pumpAndSettle();
+    expect(find.text('TWO'), findsOneWidget);
+    expect(find.text('Nº 2'), findsOneWidget);
+    expect(find.text('ONE'), findsNothing);
+  });
+
+  testWidgets('one game has a cover and no page dots', (tester) async {
+    semantics = tester.ensureSemantics();
+    await _pump(tester, games: [_entry('One')]);
+    expect(find.byType(RetroCover), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp('^Cover ')), findsNothing);
+    semantics.dispose();
+  });
+
+  testWidgets('without games there is no cover and no Play button', (
+    tester,
+  ) async {
+    await _pump(tester);
+    expect(find.text('The first game is on its way.'), findsOneWidget);
+    expect(find.byType(RetroCover), findsNothing);
+    expect(find.text('PLAY'), findsNothing);
+  });
+
+  testWidgets('screen-reader labels come from the ARB file', (tester) async {
+    semantics = tester.ensureSemantics();
+    await _pump(tester, games: _two);
     expect(
-      find.textContaining('No ads. No tracking. No network.'),
-      findsOneWidget,
+      tester.getSemantics(find.bySemanticsLabel('Plain & Simple Games')),
+      matchesSemantics(label: 'Plain & Simple Games', isHeader: true),
     );
+    expect(
+      tester.getSemantics(find.bySemanticsLabel('One, One subtitle')),
+      matchesSemantics(
+        label: 'One, One subtitle',
+        isButton: true,
+        hasTapAction: true,
+      ),
+    );
+    expect(
+      tester.getSemantics(_play('One')),
+      matchesSemantics(label: 'Play One', isButton: true, hasTapAction: true),
+    );
+    expect(
+      tester.getSemantics(find.bySemanticsLabel('Cover 1 of 2')),
+      matchesSemantics(
+        label: 'Cover 1 of 2',
+        isButton: true,
+        hasSelectedState: true,
+        isSelected: true,
+        hasTapAction: true,
+      ),
+    );
+    expect(
+      tester.getSemantics(find.bySemanticsLabel('Cover 2 of 2')),
+      matchesSemantics(
+        label: 'Cover 2 of 2',
+        isButton: true,
+        hasSelectedState: true,
+        hasTapAction: true,
+      ),
+    );
+    semantics.dispose();
+  });
+
+  testWidgets('a dot, a swipe and the arrow keys page the covers', (
+    tester,
+  ) async {
+    semantics = tester.ensureSemantics();
+    await _pump(tester, games: _two);
+    await tester.tap(find.bySemanticsLabel('Cover 2 of 2'));
+    await tester.pumpAndSettle();
+    expect(_play('Two'), findsOneWidget);
+
+    await tester.drag(find.byType(PageView), const Offset(300, 0));
+    await tester.pumpAndSettle();
+    expect(_play('One'), findsOneWidget);
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+    await tester.pumpAndSettle();
+    expect(_play('Two'), findsOneWidget);
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
+    await tester.pumpAndSettle();
+    expect(_play('One'), findsOneWidget);
+    semantics.dispose();
+  });
+
+  testWidgets('the page dots are taps of at least 44 pt in height', (
+    tester,
+  ) async {
+    semantics = tester.ensureSemantics();
+    await _pump(tester, games: _two);
+    final dot = tester.getRect(find.bySemanticsLabel('Cover 1 of 2'));
+    expect(dot.height, greaterThanOrEqualTo(44));
+    semantics.dispose();
+  });
+
+  testWidgets('Play opens the game whose cover is shown; back returns home', (
+    tester,
+  ) async {
+    semantics = tester.ensureSemantics();
+    await _pump(tester, games: _two);
+    await tester.drag(find.byType(PageView), const Offset(-300, 0));
+    await tester.pumpAndSettle();
+    await _openWithPlay(tester, 'Two');
+    expect(find.text('One screen'), findsNothing);
+    expect(find.byType(HomeScreen), findsNothing);
+
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('Two screen'), findsNothing);
+    expect(find.text('TWO'), findsOneWidget);
+    semantics.dispose();
+  });
+
+  testWidgets('tapping the cover opens its game', (tester) async {
+    await _pump(tester, games: [_entry('One')]);
+    await tester.tap(find.byType(RetroCover));
+    await tester.pump(const Duration(milliseconds: 110));
+    await tester.pumpAndSettle();
+    await pumpUntil(
+      tester,
+      () => find.text('One screen').evaluate().isNotEmpty,
+    );
+  });
+
+  testWidgets('the game fades in over 180 ms', (tester) async {
+    semantics = tester.ensureSemantics();
+    await _pump(tester, games: [_entry('One')]);
+    await tester.tap(_play('One'));
+    // The action waits 110 ms for the press to show, then the cross-fade starts.
+    await tester.pump(const Duration(milliseconds: 110));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 90));
+    final fade = tester.widget<FadeTransition>(
+      find
+          .ancestor(
+            of: find.byType(ScaleTransition),
+            matching: find.byType(FadeTransition),
+          )
+          .first,
+    );
+    expect(fade.opacity.value, closeTo(0.5, 0.05));
+    await tester.pumpAndSettle();
+    await pumpUntil(
+      tester,
+      () => File('${_storage.directory.path}/saves/klondike.json').existsSync(),
+    );
+    semantics.dispose();
+  });
+
+  group('reduced motion', () {
+    setUp(() {
+      TestWidgetsFlutterBinding
+          .instance
+          .platformDispatcher
+          .accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(
+        disableAnimations: true,
+      );
+    });
+
+    tearDown(
+      TestWidgetsFlutterBinding
+          .instance
+          .platformDispatcher
+          .clearAccessibilityFeaturesTestValue,
+    );
+
+    testWidgets('a dot pages at once, with nothing animating', (tester) async {
+      semantics = tester.ensureSemantics();
+      await _pump(tester, games: _two);
+      await tester.tap(find.bySemanticsLabel('Cover 2 of 2'));
+      await tester.pump();
+      expect(_play('Two'), findsOneWidget);
+      expect(_runningAnimations, 0);
+      semantics.dispose();
+    });
+
+    testWidgets('Play opens the game at once, without a fade', (tester) async {
+      semantics = tester.ensureSemantics();
+      await _pump(tester, games: [_entry('One')]);
+      await tester.tap(_play('One'));
+      await tester.pump();
+      await tester.pump();
+      expect(_runningAnimations, 0);
+      expect(find.byType(HomeScreen), findsNothing);
+      await pumpUntil(
+        tester,
+        () =>
+            find.text('One screen').evaluate().isNotEmpty &&
+            File('${_storage.directory.path}/saves/klondike.json').existsSync(),
+      );
+      semantics.dispose();
+    });
+  });
+
+  testWidgets('nothing ticks while the home screen is idle', (tester) async {
+    semantics = tester.ensureSemantics();
+    await _pump(tester, games: _two);
+    expect(_runningAnimations, 0);
+    await tester.tap(find.bySemanticsLabel('Cover 2 of 2'));
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(seconds: 5));
+    expect(_runningAnimations, 0);
+    expect(tester.binding.hasScheduledFrame, isFalse);
+    semantics.dispose();
+  });
+
+  group('light and night', () {
+    Color dotOn(WidgetTester tester) =>
+        (tester
+                    .widgetList<AnimatedContainer>(
+                      find.byType(AnimatedContainer),
+                    )
+                    .first
+                    .decoration!
+                as BoxDecoration)
+            .color!;
+
+    RetroColors background(WidgetTester tester) => tester
+        .widgetList<CustomPaint>(find.byType(CustomPaint))
+        .map((paint) => paint.painter)
+        .whereType<BackgroundPainter>()
+        .single
+        .colors;
+
+    testWidgets('light uses the light tokens', (tester) async {
+      await _pump(tester, games: _two);
+      expect(background(tester), same(RetroColors.light));
+      expect(dotOn(tester), RetroColors.light.dotOn);
+    });
+
+    testWidgets('a dark system uses the night tokens', (tester) async {
+      tester.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
+      addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
+      await _pump(tester, games: _two);
+      expect(background(tester), same(RetroColors.night));
+      expect(dotOn(tester), RetroColors.night.dotOn);
+    });
   });
 }

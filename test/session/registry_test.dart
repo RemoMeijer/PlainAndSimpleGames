@@ -4,6 +4,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:plainsimplegames/platform/storage.dart';
 import 'package:plainsimplegames/registry.dart';
+import 'package:plainsimplegames/retro/cover.dart';
 import 'package:plainsimplegames/session/session_controller.dart';
 import 'package:plainsimplegames_core/engine/rules.dart';
 import 'package:plainsimplegames_core/games/klondike/deal.dart';
@@ -38,8 +39,21 @@ final List<GameEntry<Object?, Object?, Object?, Object?>> _erased = [
     const KlondikeRules(),
     _TestScreen.new,
     title: (l10n) => 'Klondike',
+    cover: (context) => _art,
   ),
 ];
+
+final _art = CoverArt(
+  face: const Color(0xFF000001),
+  edge: const Color(0xFF000002),
+  circle: const Color(0xFF000003),
+  title: const Color(0xFF000004),
+  line: const Color(0xFF000005),
+  glow: const Color(0x00000000),
+  subtitle: 'Fake subtitle',
+  players: 'Fake players',
+  drawing: (canvas, circle) {},
+);
 
 /// The least a screen needs around it; the loading page (a Scaffold) needs a text direction.
 Widget _ltr(Widget child) =>
@@ -82,6 +96,19 @@ void main() {
 
     test('gives the id of its rules', () {
       expect(_erased.single.id, 'klondike');
+    });
+
+    testWidgets('gives its cover', (tester) async {
+      late CoverArt cover;
+      await tester.pumpWidget(
+        Builder(
+          builder: (context) {
+            cover = _erased.single.cover(context);
+            return const SizedBox();
+          },
+        ),
+      );
+      expect(cover, same(_art));
     });
 
     testWidgets('opens its screen on a game of its rules from the storage', (

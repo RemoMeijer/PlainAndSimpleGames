@@ -1,0 +1,72 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:plainsimplegames/l10n/app_localizations.dart';
+import 'package:plainsimplegames/platform/storage.dart';
+import 'package:plainsimplegames/registry.dart';
+import 'package:plainsimplegames/retro/colors.dart';
+import 'package:plainsimplegames/retro/cover.dart';
+import 'package:plainsimplegames/shell/home_screen.dart';
+import 'package:plainsimplegames_core/games/klondike/deal.dart';
+import 'package:plainsimplegames_core/games/klondike/move.dart';
+import 'package:plainsimplegames_core/games/klondike/options.dart';
+import 'package:plainsimplegames_core/games/klondike/rules.dart';
+import 'package:plainsimplegames_core/games/klondike/state.dart';
+
+typedef Entries = List<GameEntry<Object?, Object?, Object?, Object?>>;
+
+/// A game whose screen and cover show its [name].
+GameEntry<Object?, Object?, Object?, Object?> fakeEntry(String name) {
+  final covers = <RetroColors, CoverArt>{};
+  return GameEntry<KlondikeOptions, KlondikeDeal, KlondikeState, KlondikeMove>(
+    const KlondikeRules(),
+    (controller) => Text('$name screen'),
+    title: (l10n) => name,
+    // One instance per token set, as a game hands them out.
+    cover: (context) => covers.putIfAbsent(
+      RetroColors.of(context),
+      () => CoverArt(
+        face: RetroColors.of(context).solCover,
+        edge: RetroColors.of(context).solCoverEdge,
+        circle: RetroColors.of(context).solCircle,
+        title: RetroColors.of(context).solTitle,
+        line: RetroColors.of(context).solLine,
+        glow: RetroColors.of(context).glow,
+        subtitle: '$name subtitle',
+        players: '$name players',
+        drawing: (canvas, circle) {},
+      ),
+    ),
+  );
+}
+
+/// The sheet's 390 × 844 pt phone, with [top] and [bottom] safe-area insets.
+void phone(WidgetTester tester, {double top = 0, double bottom = 0}) {
+  tester.view
+    ..physicalSize = const Size(390, 844)
+    ..devicePixelRatio = 1
+    ..padding = FakeViewPadding(top: top, bottom: bottom);
+  addTearDown(tester.view.reset);
+}
+
+/// Shows the home screen with [games] and [debugGames] on [phone] and lets it settle.
+Future<void> pumpHome(
+  WidgetTester tester,
+  AppStorage storage, {
+  Entries games = const [],
+  Entries debugGames = const [],
+  double top = 0,
+  double bottom = 0,
+}) async {
+  phone(tester, top: top, bottom: bottom);
+  await tester.pumpWidget(
+    MaterialApp(
+      localizationsDelegates: const [
+        AppLocalizations.delegate,
+        ...GlobalMaterialLocalizations.delegates,
+      ],
+      supportedLocales: AppLocalizations.supportedLocales,
+      home: HomeScreen(storage: storage, games: games, debugGames: debugGames),
+    ),
+  );
+  await tester.pumpAndSettle();
+}

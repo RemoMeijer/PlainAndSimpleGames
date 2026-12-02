@@ -94,7 +94,7 @@ abstract class AppLocalizations {
   /// A list of this localizations delegate's supported locales.
   static const List<Locale> supportedLocales = <Locale>[Locale('en')];
 
-  /// The app's name, shown in the home screen's title bar and as the task title.
+  /// The app's name: the task title, and what a screen reader says for the wordmark at the top of the home screen.
   ///
   /// In en, this message translates to:
   /// **'Plain & Simple Games'**
@@ -106,23 +106,71 @@ abstract class AppLocalizations {
   /// **'The first game is on its way.'**
   String get shellNoGames;
 
-  /// One-line promise shown at the bottom of the home screen.
+  /// First line of the wordmark at the top of the home screen, shown in spaced capitals.
   ///
   /// In en, this message translates to:
-  /// **'No ads. No tracking. No network. Your progress stays on this device.'**
-  String get shellPromise;
+  /// **'Plain & Simple'**
+  String get shellWordmark;
 
-  /// Small label under a game's name on the home screen, shown only in debug builds for games that are not finished.
+  /// Second, smaller line of the wordmark at the top of the home screen, shown in spaced capitals.
   ///
   /// In en, this message translates to:
-  /// **'In development'**
-  String get shellInDevelopment;
+  /// **'Games'**
+  String get shellWordmarkGames;
+
+  /// The big button under the game covers on the home screen, shown in spaced capitals: opens the game whose cover is shown.
+  ///
+  /// In en, this message translates to:
+  /// **'Play'**
+  String get shellPlay;
+
+  /// What a screen reader says for the Play button on the home screen. The placeholder is the title of the game whose cover is shown.
+  ///
+  /// In en, this message translates to:
+  /// **'Play {title}'**
+  String shellPlayGame(String title);
+
+  /// What a screen reader says for a game's cover on the home screen; tapping the cover opens the game. The placeholders are the game's title and its cover subtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{title}, {subtitle}'**
+  String shellCoverLabel(String title, String subtitle);
+
+  /// Tag at the top left of a game's cover on the home screen: the game's number in the collection, shown in spaced capitals.
+  ///
+  /// In en, this message translates to:
+  /// **'Nº {number}'**
+  String shellCoverNumber(int number);
+
+  /// What a screen reader says for one of the page dots under the game covers on the home screen; tapping a dot shows that cover.
+  ///
+  /// In en, this message translates to:
+  /// **'Cover {page} of {count}'**
+  String shellPage(int page, int count);
+
+  /// The promise at the bottom of the home screen, shown in spaced capitals. Keep it short: one line on a small phone.
+  ///
+  /// In en, this message translates to:
+  /// **'No ads · No tracking · No network'**
+  String get shellPromise;
 
   /// The name of the game Klondike, as players know it: shown on the home screen and in the game's title bar.
   ///
   /// In en, this message translates to:
   /// **'Solitaire'**
   String get klondikeTitle;
+
+  /// Subtitle on Solitaire's cover on the home screen, shown in spaced capitals: the variant and its draw mode.
+  ///
+  /// In en, this message translates to:
+  /// **'Klondike · Draw one'**
+  String get klondikeCoverSubtitle;
+
+  /// Tag at the top right of Solitaire's cover on the home screen, shown in spaced capitals: how many people play.
+  ///
+  /// In en, this message translates to:
+  /// **'1 player'**
+  String get klondikeCoverPlayers;
 
   /// Button at the top left of the game screen: goes back to the home screen. The game is saved, not abandoned.
   ///
