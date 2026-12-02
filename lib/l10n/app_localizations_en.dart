@@ -26,16 +26,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get klondikeTitle => 'Solitaire';
 
   @override
-  String get klondikeNewGame => 'New game';
+  String get klondikeHome => 'Home';
+
+  @override
+  String get klondikeDealAgain => 'Deal again';
 
   @override
   String get klondikeUndo => 'Undo';
-
-  @override
-  String get klondikeRedo => 'Redo';
-
-  @override
-  String get klondikeRestart => 'Restart';
 
   @override
   String klondikeMoves(int count) {

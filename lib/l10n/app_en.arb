@@ -26,24 +26,19 @@
     "description": "The name of the game Klondike, as players know it: shown on the home screen and in the game's title bar."
   },
 
-  "klondikeNewGame": "New game",
-  "@klondikeNewGame": {
-    "description": "Toolbar button, the confirmation's button and the win message's button: deals a new game."
+  "klondikeHome": "Home",
+  "@klondikeHome": {
+    "description": "Button at the top left of the game screen: goes back to the home screen. The game is saved, not abandoned."
+  },
+
+  "klondikeDealAgain": "Deal again",
+  "@klondikeDealAgain": {
+    "description": "Button at the bottom right of the game screen, the confirmation's button and the win message's button: deals a new game."
   },
 
   "klondikeUndo": "Undo",
   "@klondikeUndo": {
-    "description": "Toolbar button: takes back the last move, together with the moves to the foundations it set off."
-  },
-
-  "klondikeRedo": "Redo",
-  "@klondikeRedo": {
-    "description": "Toolbar button: plays the last undone move again."
-  },
-
-  "klondikeRestart": "Restart",
-  "@klondikeRestart": {
-    "description": "Toolbar button: goes back to the start of the same deal."
+    "description": "Button at the bottom left of the game screen: takes back the last move, together with the moves to the foundations it set off."
   },
 
   "klondikeMoves": "Moves: {count}",
