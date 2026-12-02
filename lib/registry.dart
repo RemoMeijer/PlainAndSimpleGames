@@ -14,6 +14,7 @@ import 'retro/cover.dart';
 import 'session/session_controller.dart';
 import 'session/session_host.dart';
 import 'session/settings.dart';
+import 'session/sound_effects.dart';
 import 'session/stats.dart';
 
 /// The games the app ships (ARCHITECTURE.md §8): one line per game, with explicit type
@@ -50,7 +51,12 @@ final class GameEntry<O, D, S, M> {
 
   final Rules<O, D, S, M> _rules;
 
-  final Widget Function(SessionController<O, D, S, M> controller) _screen;
+  final Widget Function(
+    SessionController<O, D, S, M> controller,
+    SettingsController settings,
+    SoundEffects sound,
+  )
+  _screen;
 
   final String Function(AppLocalizations l10n) _title;
 
@@ -69,16 +75,19 @@ final class GameEntry<O, D, S, M> {
   CoverArt cover(BuildContext context) => _cover(context);
 
   /// The game's screen, on the game saved in [storage] or a new one with the default options in
-  /// [settings], owned by the returned widget (see [SessionHost]). Its results go to [stats].
+  /// [settings], owned by the returned widget (see [SessionHost]). Its results go to [stats];
+  /// it plays its sounds through [sound].
   Widget open(
     AppStorage storage,
     SettingsController settings,
     StatsController stats,
+    SoundEffects sound,
   ) => SessionHost<O, D, S, M>(
     rules: _rules,
     storage: storage,
     settings: settings,
     stats: stats,
+    sound: sound,
     screen: _screen,
   );
 }

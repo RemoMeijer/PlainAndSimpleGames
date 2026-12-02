@@ -23,7 +23,7 @@ void _expectNothingOnTheCards(WidgetTester tester, KlondikeState state) {
   final places = boardLayout(tester, state);
   final things = [...places.cards.values, ...places.slots];
   final chrome = {
-    for (final name in ['Home', 'Undo', 'Deal again'])
+    for (final name in ['Home', 'Settings', 'Undo', 'Deal again'])
       name: tester.getRect(chip(name)),
     'title': tester.getRect(find.byType(KlondikeHud)),
   };
@@ -78,7 +78,7 @@ void main() {
         textScale: textScale,
       );
       _expectNothingOnTheCards(tester, _tall);
-      for (final name in ['Home', 'Undo', 'Deal again']) {
+      for (final name in ['Home', 'Settings', 'Undo', 'Deal again']) {
         final rect = tester.getRect(chip(name));
         expect(rect.left, greaterThanOrEqualTo(padding.left), reason: name);
         expect(

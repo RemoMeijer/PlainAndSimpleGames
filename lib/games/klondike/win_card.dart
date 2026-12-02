@@ -37,7 +37,7 @@ class WinCard extends StatelessWidget {
       child: Text(text.toUpperCase(), style: style),
     );
     return CustomPaint(
-      painter: _WinCardPainter(colors),
+      painter: PrintedCardPainter(colors, radius: RetroShape.radiusLid + 2),
       child: SizedBox(
         width: 300,
         child: Padding(
@@ -141,9 +141,10 @@ class WinCardPlace extends SingleChildLayoutDelegate {
   bool shouldRelayout(WinCardPlace old) => old.top != top;
 }
 
-/// The card itself: paper with grain, a 5 pt `paper-edge` strip and the win shadow (§4).
-class _WinCardPainter extends CustomPainter {
-  _WinCardPainter(this.colors)
+/// A printed card with [radius]: paper with grain, a 5 pt `paper-edge` strip and the win shadow
+/// (§4). The win card, and the settings menu (§8.6).
+class PrintedCardPainter extends CustomPainter {
+  PrintedCardPainter(this.colors, {required this.radius})
     : _surface = _surfaces[colors] ??= SurfacePaints(
         face: colors.paper,
         edge: colors.paperEdge,
@@ -160,19 +161,18 @@ class _WinCardPainter extends CustomPainter {
   static final _surfaces = <RetroColors, SurfacePaints>{};
 
   final RetroColors colors;
+  final double radius;
   final SurfacePaints _surface;
 
   @override
   void paint(Canvas canvas, Size size) => _surface.paint(
     canvas,
-    RRect.fromRectAndRadius(
-      Offset.zero & size,
-      const Radius.circular(RetroShape.radiusLid + 2),
-    ),
+    RRect.fromRectAndRadius(Offset.zero & size, Radius.circular(radius)),
   );
 
   @override
-  bool shouldRepaint(_WinCardPainter old) => !identical(old.colors, colors);
+  bool shouldRepaint(PrintedCardPainter old) =>
+      !identical(old.colors, colors) || old.radius != radius;
 }
 
 /// The `win-circle` disc with a small sun in `win-draw`: a ring r 15 and eight short rays,

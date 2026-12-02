@@ -69,6 +69,22 @@ class SlotPainter extends CustomPainter {
   final Paint _markFill;
   final Paint _markStroke;
 
+  /// Paints a hollow pressed into the table at [slot], filled with [fill] and grain (§4.2): the
+  /// inner shadow at the top and the light rim along the bottom. Also the hollow of a switch
+  /// (§8.6).
+  static void paintHollow(Canvas canvas, RRect slot, Paint fill) {
+    canvas
+      ..drawRRect(slot, fill)
+      ..save()
+      ..clipRRect(slot);
+    RetroGrain.paintOver(canvas, slot);
+    // A frame around the hollow, shifted down and blurred, shows only along its top inside.
+    canvas
+      ..drawPath(_frame(slot, _innerShadow.offset), _innerShadowPaint)
+      ..drawPath(_frame(slot, const Offset(0, -1)), _rimPaint)
+      ..restore();
+  }
+
   /// Laid-out letters by letter and colour, for one slot scale at a time: the board has one
   /// card size, so this stays at a few entries (ARCHITECTURE.md §9, Painting).
   static final _letters = <(String, Color), TextPainter>{};
@@ -87,17 +103,7 @@ class SlotPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final slot = cardOutline(size);
-    canvas
-      ..drawRRect(slot, _fill)
-      ..save()
-      ..clipRRect(slot);
-    RetroGrain.paintOver(canvas, slot);
-    // A frame around the hollow, shifted down and blurred, shows only along its top inside.
-    canvas
-      ..drawPath(_frame(slot, _innerShadow.offset), _innerShadowPaint)
-      ..drawPath(_frame(slot, const Offset(0, -1)), _rimPaint)
-      ..restore();
+    paintHollow(canvas, cardOutline(size), _fill);
     _paintMark(canvas, size);
   }
 

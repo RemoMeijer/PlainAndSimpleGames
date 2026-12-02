@@ -90,6 +90,39 @@ class AppLocalizationsEn extends AppLocalizations {
   String get klondikeWinMoves => 'Moves';
 
   @override
+  String get klondikeSettings => 'Settings';
+
+  @override
+  String get klondikeSettingDraw => 'Draw';
+
+  @override
+  String get klondikeDrawOne => '1';
+
+  @override
+  String get klondikeDrawThree => '3';
+
+  @override
+  String get klondikeDrawOneCard => 'Draw 1 card, from the next game';
+
+  @override
+  String get klondikeDrawThreeCards => 'Draw 3 cards, from the next game';
+
+  @override
+  String get klondikeSettingSound => 'Sound';
+
+  @override
+  String get klondikeOn => 'On';
+
+  @override
+  String get klondikeOff => 'Off';
+
+  @override
+  String get klondikeSoundOn => 'Sound on';
+
+  @override
+  String get klondikeSoundOff => 'Sound off';
+
+  @override
   String get klondikeStock => 'stock';
 
   @override

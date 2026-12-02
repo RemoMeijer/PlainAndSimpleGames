@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/widgets.dart';
 
+import '../retro/chip_button.dart';
 import '../retro/colors.dart';
 import '../retro/grain.dart';
 import '../retro/shape.dart';
@@ -10,7 +11,8 @@ import '../retro/type.dart';
 
 /// Something on the home screen that is pressed to open a game: the Play button or a cover
 /// (docs/look.md §10.6). Pressing pushes it down onto its edge; the action runs 110 ms after
-/// the tap so the press is seen, or at once with reduced motion (§10.9).
+/// the tap so the press is seen, or at once with reduced motion (§10.9). A tap plays the "press"
+/// sound of the [RetroPressSound] above it.
 class Pressable extends StatefulWidget {
   const Pressable({
     required this.semanticLabel,
@@ -69,6 +71,7 @@ class _PressableState extends State<Pressable>
   }
 
   void _tap() {
+    RetroPressSound.play(context);
     if (_reducedMotion) {
       widget.onPressed();
     } else {
@@ -81,7 +84,10 @@ class _PressableState extends State<Pressable>
   Widget build(BuildContext context) => Semantics(
     button: true,
     label: widget.semanticLabel,
-    onTap: widget.onPressed,
+    onTap: () {
+      RetroPressSound.play(context);
+      widget.onPressed();
+    },
     excludeSemantics: true,
     child: GestureDetector(
       onTapDown: (_) => _setPressed(true),

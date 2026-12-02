@@ -7,6 +7,7 @@ import 'package:plainsimplegames/registry.dart';
 import 'package:plainsimplegames/retro/cover.dart';
 import 'package:plainsimplegames/session/session_controller.dart';
 import 'package:plainsimplegames/session/settings.dart';
+import 'package:plainsimplegames/session/sound_effects.dart';
 import 'package:plainsimplegames/session/stats.dart';
 import 'package:plainsimplegames_core/engine/rules.dart';
 import 'package:plainsimplegames_core/games/klondike/deal.dart';
@@ -15,6 +16,7 @@ import 'package:plainsimplegames_core/games/klondike/options.dart';
 import 'package:plainsimplegames_core/games/klondike/rules.dart';
 import 'package:plainsimplegames_core/games/klondike/state.dart';
 
+import '../platform/fake_sound.dart';
 import 'real_io.dart';
 
 typedef _Klondike =
@@ -25,11 +27,13 @@ typedef _Klondike =
       KlondikeMove
     >;
 
-/// A stand-in for a game screen: shows nothing, keeps the controller it was given.
+/// A stand-in for a game screen: shows nothing, keeps what it was given.
 class _TestScreen extends StatelessWidget {
-  const _TestScreen(this.controller);
+  const _TestScreen(this.controller, this.settings, this.sound);
 
   final _Klondike controller;
+  final SettingsController settings;
+  final SoundEffects sound;
 
   @override
   Widget build(BuildContext context) => const SizedBox();
@@ -79,6 +83,7 @@ void main() {
     late AppStorage storage;
     late SettingsController settings;
     late StatsController stats;
+    late SoundEffects sound;
 
     setUp(() async {
       storage = AppStorage(
@@ -86,6 +91,7 @@ void main() {
       );
       settings = await SettingsController.load(storage);
       stats = await StatsController.load(storage);
+      sound = SoundEffects(settings, FakeSound());
     });
 
     tearDown(() => storage.directory.deleteSync(recursive: true));
@@ -121,11 +127,14 @@ void main() {
       tester,
     ) async {
       await tester.pumpWidget(
-        _ltr(_erased.single.open(storage, settings, stats)),
+        _ltr(_erased.single.open(storage, settings, stats, sound)),
       );
       await loaded(tester);
       final controller = _shownController(tester);
       expect(controller.rules, isA<KlondikeRules>());
+      final screen = tester.widget<_TestScreen>(find.byType(_TestScreen));
+      expect(screen.settings, same(settings));
+      expect(screen.sound, same(sound));
       expect(controller.state.piles.expand((pile) => pile), hasLength(52));
       expect(
         (controller.started, controller.outcome),
@@ -137,12 +146,16 @@ void main() {
       'keeps the controller across rebuilds and disposes it with the screen',
       (tester) async {
         final entry = _erased.single;
-        await tester.pumpWidget(_ltr(entry.open(storage, settings, stats)));
+        await tester.pumpWidget(
+          _ltr(entry.open(storage, settings, stats, sound)),
+        );
         await loaded(tester);
         final controller = _shownController(tester);
         controller.play([const KlondikeMove.draw()]);
 
-        await tester.pumpWidget(_ltr(entry.open(storage, settings, stats)));
+        await tester.pumpWidget(
+          _ltr(entry.open(storage, settings, stats, sound)),
+        );
         expect(_shownController(tester), same(controller));
         expect(ChangeNotifier.debugAssertNotDisposed(controller), isTrue);
 
@@ -165,8 +178,8 @@ void main() {
         _ltr(
           Column(
             children: [
-              Expanded(child: entry.open(storage, settings, stats)),
-              Expanded(child: entry.open(storage, settings, stats)),
+              Expanded(child: entry.open(storage, settings, stats, sound)),
+              Expanded(child: entry.open(storage, settings, stats, sound)),
             ],
           ),
         ),

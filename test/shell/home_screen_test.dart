@@ -5,14 +5,17 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:plainsimplegames/app.dart';
+import 'package:plainsimplegames/platform/sound.dart';
 import 'package:plainsimplegames/platform/storage.dart';
 import 'package:plainsimplegames/session/settings.dart';
+import 'package:plainsimplegames/session/sound_effects.dart';
 import 'package:plainsimplegames/session/stats.dart';
 import 'package:plainsimplegames/retro/background.dart';
 import 'package:plainsimplegames/retro/colors.dart';
 import 'package:plainsimplegames/retro/cover.dart';
 import 'package:plainsimplegames/shell/home_screen.dart';
 
+import '../platform/fake_sound.dart';
 import '../session/real_io.dart';
 import 'home_harness.dart';
 
@@ -68,6 +71,7 @@ void main() {
         storage: _storage,
         settings: settings!,
         stats: stats!,
+        sound: SoundEffects(settings, FakeSound()),
       ),
     );
     await tester.pumpAndSettle();
@@ -172,6 +176,32 @@ void main() {
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
     await tester.pumpAndSettle();
     expect(_play('One'), findsOneWidget);
+    semantics.dispose();
+  });
+
+  testWidgets('paging flips; pressing a cover or Play presses (look.md §10.6, '
+      '§10.7)', (tester) async {
+    semantics = tester.ensureSemantics();
+    final sound = FakeSound();
+    await pumpHome(tester, _storage, sound: sound, games: _two);
+    await tester.tap(find.bySemanticsLabel('Cover 2 of 2'));
+    await tester.pumpAndSettle();
+    await tester.drag(find.byType(PageView), const Offset(300, 0));
+    await tester.pumpAndSettle();
+    expect(sound.played, [SoundEffect.flip, SoundEffect.flip]);
+
+    sound.played.clear();
+    await tester.tap(find.byType(RetroCover));
+    await tester.pump();
+    expect(sound.played, [
+      SoundEffect.press,
+    ], reason: 'at the tap, not 110 ms on');
+    await tester.pump(const Duration(milliseconds: 110));
+    await tester.pumpAndSettle();
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    await _openWithPlay(tester, 'One');
+    expect(sound.played, [SoundEffect.press, SoundEffect.press]);
     semantics.dispose();
   });
 

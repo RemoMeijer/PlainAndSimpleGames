@@ -69,6 +69,9 @@ final class BoardMotion extends ChangeNotifier {
   /// it. Once the board is idle, what it shows.
   KlondikeState get to => _states[_reached];
 
+  /// The index of [to] in [states]: how many steps have begun.
+  int get step => _reached;
+
   /// Whether a group is under way.
   bool get isMoving => _playing;
 

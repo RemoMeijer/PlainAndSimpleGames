@@ -220,6 +220,72 @@ abstract class AppLocalizations {
   /// **'Moves'**
   String get klondikeWinMoves;
 
+  /// Screen-reader label of the chip at the top right of the game screen: opens or closes the settings menu.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings'**
+  String get klondikeSettings;
+
+  /// Row label in the settings menu, shown in capitals: how many cards a tap on the stock turns over. Takes effect from the next game.
+  ///
+  /// In en, this message translates to:
+  /// **'Draw'**
+  String get klondikeSettingDraw;
+
+  /// Choice on the settings menu's Draw switch: one card at a time.
+  ///
+  /// In en, this message translates to:
+  /// **'1'**
+  String get klondikeDrawOne;
+
+  /// Choice on the settings menu's Draw switch: three cards at a time.
+  ///
+  /// In en, this message translates to:
+  /// **'3'**
+  String get klondikeDrawThree;
+
+  /// Screen-reader label of the Draw switch's choice klondikeDrawOne.
+  ///
+  /// In en, this message translates to:
+  /// **'Draw 1 card, from the next game'**
+  String get klondikeDrawOneCard;
+
+  /// Screen-reader label of the Draw switch's choice klondikeDrawThree.
+  ///
+  /// In en, this message translates to:
+  /// **'Draw 3 cards, from the next game'**
+  String get klondikeDrawThreeCards;
+
+  /// Row label in the settings menu, shown in capitals: whether the app plays its sounds. App-wide.
+  ///
+  /// In en, this message translates to:
+  /// **'Sound'**
+  String get klondikeSettingSound;
+
+  /// Choice on the settings menu's Sound switch, shown in capitals.
+  ///
+  /// In en, this message translates to:
+  /// **'On'**
+  String get klondikeOn;
+
+  /// Choice on the settings menu's Sound switch, shown in capitals.
+  ///
+  /// In en, this message translates to:
+  /// **'Off'**
+  String get klondikeOff;
+
+  /// Screen-reader label of the Sound switch's choice klondikeOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Sound on'**
+  String get klondikeSoundOn;
+
+  /// Screen-reader label of the Sound switch's choice klondikeOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Sound off'**
+  String get klondikeSoundOff;
+
   /// Screen-reader label of the stock, the face-down pile that is tapped to turn up cards.
   ///
   /// In en, this message translates to:

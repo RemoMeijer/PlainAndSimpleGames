@@ -6,12 +6,15 @@ import 'package:plainsimplegames_core/engine/rules.dart';
 import '../platform/storage.dart';
 import 'session_controller.dart';
 import 'settings.dart';
+import 'sound_effects.dart';
 import 'stats.dart';
 
 /// Shows a game's screen on a [SessionController] of its own, which lives exactly as long as
 /// this widget stays in the tree: the game saved in [storage] if there is one to resume, or a
 /// new one (see [SessionController.load]). Every new game starts with the default options stored
-/// in [settings] at the moment it is dealt, and each ended game is recorded in [stats].
+/// in [settings] at the moment it is dealt, and each ended game is recorded in [stats]. The
+/// screen gets [settings] and [sound] too: its settings menu and its sounds (docs/look.md §8.6,
+/// §11).
 ///
 /// The controller is made and disposed here rather than by the screen, so every game screen
 /// only listens to it and none can forget to dispose it.
@@ -22,6 +25,7 @@ class SessionHost<O, D, S, M> extends StatefulWidget {
     required this.storage,
     required this.settings,
     required this.stats,
+    required this.sound,
     required this.screen,
   });
 
@@ -34,7 +38,14 @@ class SessionHost<O, D, S, M> extends StatefulWidget {
 
   final StatsController stats;
 
-  final Widget Function(SessionController<O, D, S, M> controller) screen;
+  final SoundEffects sound;
+
+  final Widget Function(
+    SessionController<O, D, S, M> controller,
+    SettingsController settings,
+    SoundEffects sound,
+  )
+  screen;
 
   @override
   State<SessionHost<O, D, S, M>> createState() =>
@@ -77,6 +88,8 @@ class _SessionHostState<O, D, S, M> extends State<SessionHost<O, D, S, M>> {
     final controller = _controller;
     // An empty page in the theme's colours: reading a save of a few KB takes milliseconds, less
     // than the page transition, so anything more would only flash.
-    return controller == null ? const Scaffold() : widget.screen(controller);
+    return controller == null
+        ? const Scaffold()
+        : widget.screen(controller, widget.settings, widget.sound);
   }
 }

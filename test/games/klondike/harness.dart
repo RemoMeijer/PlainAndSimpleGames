@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter/semantics.dart';
@@ -7,14 +8,19 @@ import 'package:plainsimplegames/games/klondike/board.dart';
 import 'package:plainsimplegames/games/klondike/layout.dart';
 import 'package:plainsimplegames/games/klondike/screen.dart';
 import 'package:plainsimplegames/l10n/app_localizations.dart';
+import 'package:plainsimplegames/platform/storage.dart';
 import 'package:plainsimplegames/retro/chip_button.dart';
 import 'package:plainsimplegames/session/session_controller.dart';
+import 'package:plainsimplegames/session/settings.dart';
+import 'package:plainsimplegames/session/sound_effects.dart';
 import 'package:plainsimplegames_core/engine/rules.dart';
 import 'package:plainsimplegames_core/games/klondike/deal.dart';
 import 'package:plainsimplegames_core/games/klondike/move.dart';
 import 'package:plainsimplegames_core/games/klondike/options.dart';
 import 'package:plainsimplegames_core/games/klondike/rules.dart';
 import 'package:plainsimplegames_core/games/klondike/state.dart';
+
+import '../../platform/fake_sound.dart';
 
 /// Shared by the Klondike screen tests: a screen on a known deal, card names, and where
 /// `layout()` puts things on screen.
@@ -115,13 +121,31 @@ final KlondikeState nearWon = KlondikeState(
   moves: 0,
 );
 
+/// A storage folder of the test's own, deleted after it.
+AppStorage tempStorage() {
+  final storage = AppStorage(
+    Directory.systemTemp.createTempSync('klondike_screen'),
+  );
+  addTearDown(() => storage.directory.deleteSync(recursive: true));
+  return storage;
+}
+
+/// The settings stored in [storage], read as the app reads them at start.
+Future<SettingsController> loadSettings(
+  WidgetTester tester,
+  AppStorage storage,
+) async => (await tester.runAsync(() => SettingsController.load(storage)))!;
+
 /// Shows a Klondike screen on a phone-sized view ([screen] and its [padding], in logical
-/// pixels) and returns its controller, whose games are dealt from [seeds] in order. With
-/// [overHome] the screen is pushed over a stand-in home screen that shows [homeText], as the
-/// shell opens it. [played] is played before the screen opens, as in a resumed game. Unless
-/// [settle] is false, it returns once the opening deal is over.
+/// pixels) and returns its controller, whose games are dealt from [seeds] in order, each with
+/// the options [settings] hold when it is dealt, as `SessionHost` deals them. The screen's
+/// sounds go to [sound]. With [overHome] the screen is pushed over a stand-in home screen that
+/// shows [homeText], as the shell opens it. [played] is played before the screen opens, as in
+/// a resumed game. Unless [settle] is false, it returns once the opening deal is over.
 Future<KlondikeController> pumpScreen(
   WidgetTester tester, {
+  SettingsController? settings,
+  FakeSound? sound,
   List<int> seeds = const [6, 7],
   Rules<KlondikeOptions, KlondikeDeal, KlondikeState, KlondikeMove>? rules,
   bool reduceMotion = false,
@@ -144,9 +168,13 @@ Future<KlondikeController> pumpScreen(
     );
   addTearDown(tester.view.reset);
   final next = seeds.iterator;
+  final theRules = rules ?? TestRules();
+  final theSettings = settings ?? await loadSettings(tester, tempStorage());
+  final effects = SoundEffects(theSettings, sound ?? FakeSound());
   final controller = SessionController(
-    rules ?? TestRules(),
+    theRules,
     newSeed: () => (next..moveNext()).current,
+    newOptions: () => theSettings.optionsFor(theRules),
   );
   addTearDown(controller.dispose);
   if (played.isNotEmpty) controller.play(played);
@@ -165,7 +193,9 @@ Future<KlondikeController> pumpScreen(
         ),
         child: child!,
       ),
-      home: overHome ? const Text(homeText) : KlondikeScreen(controller),
+      home: overHome
+          ? const Text(homeText)
+          : KlondikeScreen(controller, theSettings, effects),
     ),
   );
   if (overHome) {
@@ -173,7 +203,9 @@ Future<KlondikeController> pumpScreen(
       tester
           .state<NavigatorState>(find.byType(Navigator))
           .push(
-            MaterialPageRoute<void>(builder: (_) => KlondikeScreen(controller)),
+            MaterialPageRoute<void>(
+              builder: (_) => KlondikeScreen(controller, theSettings, effects),
+            ),
           ),
     );
     await tester.pumpAndSettle();

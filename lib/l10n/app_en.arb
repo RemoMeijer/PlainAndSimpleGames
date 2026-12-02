@@ -137,6 +137,61 @@
     "description": "Small label under the number of moves on the win card. Shown in capitals."
   },
 
+  "klondikeSettings": "Settings",
+  "@klondikeSettings": {
+    "description": "Screen-reader label of the chip at the top right of the game screen: opens or closes the settings menu."
+  },
+
+  "klondikeSettingDraw": "Draw",
+  "@klondikeSettingDraw": {
+    "description": "Row label in the settings menu, shown in capitals: how many cards a tap on the stock turns over. Takes effect from the next game."
+  },
+
+  "klondikeDrawOne": "1",
+  "@klondikeDrawOne": {
+    "description": "Choice on the settings menu's Draw switch: one card at a time."
+  },
+
+  "klondikeDrawThree": "3",
+  "@klondikeDrawThree": {
+    "description": "Choice on the settings menu's Draw switch: three cards at a time."
+  },
+
+  "klondikeDrawOneCard": "Draw 1 card, from the next game",
+  "@klondikeDrawOneCard": {
+    "description": "Screen-reader label of the Draw switch's choice klondikeDrawOne."
+  },
+
+  "klondikeDrawThreeCards": "Draw 3 cards, from the next game",
+  "@klondikeDrawThreeCards": {
+    "description": "Screen-reader label of the Draw switch's choice klondikeDrawThree."
+  },
+
+  "klondikeSettingSound": "Sound",
+  "@klondikeSettingSound": {
+    "description": "Row label in the settings menu, shown in capitals: whether the app plays its sounds. App-wide."
+  },
+
+  "klondikeOn": "On",
+  "@klondikeOn": {
+    "description": "Choice on the settings menu's Sound switch, shown in capitals."
+  },
+
+  "klondikeOff": "Off",
+  "@klondikeOff": {
+    "description": "Choice on the settings menu's Sound switch, shown in capitals."
+  },
+
+  "klondikeSoundOn": "Sound on",
+  "@klondikeSoundOn": {
+    "description": "Screen-reader label of the Sound switch's choice klondikeOn."
+  },
+
+  "klondikeSoundOff": "Sound off",
+  "@klondikeSoundOff": {
+    "description": "Screen-reader label of the Sound switch's choice klondikeOff."
+  },
+
   "klondikeStock": "stock",
   "@klondikeStock": {
     "description": "Screen-reader label of the stock, the face-down pile that is tapped to turn up cards."

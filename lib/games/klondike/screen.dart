@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 import 'package:plainsimplegames_core/engine/rules.dart';
@@ -9,18 +8,23 @@ import 'package:plainsimplegames_core/games/klondike/options.dart';
 import 'package:plainsimplegames_core/games/klondike/state.dart';
 
 import '../../l10n/app_localizations.dart';
+import '../../platform/sound.dart';
 import '../../retro/background.dart';
 import '../../retro/chip_button.dart';
 import '../../retro/colors.dart';
 import '../../retro/shape.dart';
 import '../../retro/system_bars.dart';
 import '../../session/session_controller.dart';
+import '../../session/settings.dart';
+import '../../session/sound_effects.dart';
 import 'abandon_dialog.dart';
 import 'board.dart';
+import 'frame.dart';
 import 'hud.dart';
 import 'input.dart';
-import 'layout.dart';
 import 'motion.dart';
+import 'settings_menu.dart';
+import 'sounds.dart';
 import 'win_card.dart';
 
 typedef KlondikeController =
@@ -32,15 +36,19 @@ typedef KlondikeController =
     >;
 
 /// The Solitaire screen of docs/look.md §8 (rules: docs/games/klondike.md §7–§10): the printed
-/// table, the title and move count, the chips lying on it (Home, Undo, Deal again; no Redo or
-/// Restart, C12) and the win card once the game is won.
+/// table, the title and move count, the chips lying on it (Home, settings, Undo, Deal again; no
+/// Redo or Restart, C12) and the win card once the game is won, with the sounds of §11.
 ///
 /// It only listens to [controller] (ARCHITECTURE.md §8), which `SessionHost` owns. Its
 /// constructor fits `GameEntry`'s screen function: `KlondikeScreen.new`.
 class KlondikeScreen extends StatefulWidget {
-  const KlondikeScreen(this.controller, {super.key});
+  const KlondikeScreen(this.controller, this.settings, this.sound, {super.key});
 
   final KlondikeController controller;
+
+  final SettingsController settings;
+
+  final SoundEffects sound;
 
   @override
   State<KlondikeScreen> createState() => _KlondikeScreenState();
@@ -60,6 +68,8 @@ class _KlondikeScreenState extends State<KlondikeScreen>
     value: _won ? 1 : 0,
   );
 
+  late final BoardSounds _sounds;
+
   KlondikeController get _game => widget.controller;
 
   /// Once the last card has arrived, not while the finish still sends cards home. The rise
@@ -74,6 +84,7 @@ class _KlondikeScreenState extends State<KlondikeScreen>
     super.initState();
     _game.addListener(_onGameChanged);
     _motion.addListener(_onMotion);
+    _sounds = BoardSounds(_motion, widget.sound);
   }
 
   /// A fresh game is dealt by hand when its screen opens (look.md §10.4); a started one shows
@@ -83,7 +94,7 @@ class _KlondikeScreenState extends State<KlondikeScreen>
     super.didChangeDependencies();
     if (_opened) return;
     _opened = true;
-    if (!_game.started) _motion.deal(null, _game.state, animate: _animate);
+    if (!_game.started) _deal(null);
   }
 
   bool _opened = false;
@@ -91,6 +102,7 @@ class _KlondikeScreenState extends State<KlondikeScreen>
   @override
   void dispose() {
     _game.removeListener(_onGameChanged);
+    _sounds.dispose();
     _motion.dispose();
     _win.dispose();
     super.dispose();
@@ -137,6 +149,7 @@ class _KlondikeScreenState extends State<KlondikeScreen>
   /// Where every tap without a legal move ends up: [cards] shake (look.md §8.5, §10.5). The
   /// "can't" sound belongs here; it plays with reduced motion too.
   void _refuse(Set<int> cards) {
+    widget.sound.play(SoundEffect.cant);
     if (_animate) _motion.shake(cards);
   }
 
@@ -151,6 +164,7 @@ class _KlondikeScreenState extends State<KlondikeScreen>
   void _play(KlondikeState before, List<KlondikeMove> group) {
     // bestTarget and autoComplete give only legal moves, so the group is never refused.
     final steps = _game.play(group)!;
+    _sounds.play(before, group, steps, animate: _animate);
     _motion.play(before, steps, animate: _animate);
   }
 
@@ -158,7 +172,15 @@ class _KlondikeScreenState extends State<KlondikeScreen>
   void _undo() {
     if (_motion.isDealing) return;
     final before = _settle();
-    if (_game.undo()) _motion.play(before, [_game.state], animate: _animate);
+    if (!_game.undo()) return;
+    _sounds.play(before, const [], [_game.state], animate: _animate);
+    _motion.play(before, [_game.state], animate: _animate);
+  }
+
+  /// Deals the controller's game by hand, after the cards of [before] sweep off the table.
+  void _deal(KlondikeState? before) {
+    _sounds.deal(animate: _animate);
+    _motion.deal(before, _game.state, animate: _animate);
   }
 
   Future<void> _newGame() async {
@@ -170,31 +192,23 @@ class _KlondikeScreenState extends State<KlondikeScreen>
       if (!confirmed || !mounted) return;
     }
     _game.newGame();
-    _motion.deal(before, _game.state, animate: _animate);
+    _deal(before);
   }
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final colors = RetroColors.of(context);
-    final screen = MediaQuery.sizeOf(context);
-    final padding = MediaQuery.paddingOf(context);
-    final gestures = MediaQuery.systemGestureInsetsOf(context);
-    // The system's gesture zones stay free (ARCHITECTURE.md §8), and so do a display cutout
-    // and the system bars. Both are measured from the screen's edge, so the larger one counts.
-    final left = math.max(gestures.left, padding.left);
-    final right = math.max(gestures.right, padding.right);
-    final top = math.max(gestures.top, padding.top);
-    final bottom = math.max(gestures.bottom, padding.bottom);
-    final area = Size(
-      screen.width - left - right,
-      screen.height - top - bottom,
-    );
-
+    final f = TableFrame.of(context);
     final home = RetroChipButton(
       semanticLabel: l10n.klondikeHome,
       icon: const Icon(Icons.home_outlined),
       onPressed: _home,
+    );
+    final settings = SettingsButton(
+      settings: widget.settings,
+      rules: _game.rules,
+      alignRight: !f.sideways,
     );
     final undo = RetroChipButton(
       semanticLabel: l10n.klondikeUndo,
@@ -213,160 +227,135 @@ class _KlondikeScreenState extends State<KlondikeScreen>
       moves: l10n.klondikeMoves(_motion.to.moves),
       colors: colors,
     );
+    const chipGap = TableFrame.chipGap, inset = TableFrame.homeInset;
 
-    // Upright: the top bar is 78 pt with the status bar in it (look.md §8.1); a taller status
-    // bar pushes it down so the Home chip stays clear, and large text so the title clears the
-    // cards. The bottom chips sit 30 pt up, or clear of a taller system inset.
-    final topBarBase = math.max(_topBar, top + _chipGap + _chip);
-    final hudTop = topBarBase - _hudTop;
-    final uprightTop = math.max(
-      topBarBase,
-      hudTop +
-          KlondikeHud.heightFor(MediaQuery.textScalerOf(context)) +
-          _chipGap,
-    );
-    final chipsBottom = math.max(_bottomGap, bottom);
-    // The board is the area between the insets; upright it keeps its top for the title bar and
-    // its bottom for the chips, as far up from its own bottom as the sheet's 86 pt allow.
-    final boardTop = uprightTop - top;
-    final boardBottom = bottomReserve - _bottomGap + chipsBottom - bottom;
-    // The layout picks the way that gives the bigger cards; sideways it has gutters.
-    final gutter = gutters(area, top: boardTop, bottom: boardBottom);
-    final sideways = gutter != null;
-    final topBar = sideways ? top : uprightTop;
-    final half = area.width / 2 - _bottomInset - _chipGap / 2;
-    // The win card's top: 190 pt down the sheet's 766 pt board (§9), scaled with the board.
-    final winTop = 190 / 766 * (screen.height - topBar - bottom);
-
-    // Sideways the chips and the title lie in the gutters beside the columns, each in a half.
-    final origin = Offset(left, top);
-    Widget inGutter(Rect strip, bool top, Alignment align, Widget child) {
-      final half = Rect.fromLTRB(
-        strip.left,
-        top ? strip.top : strip.center.dy,
-        strip.right,
-        top ? strip.center.dy : strip.bottom,
-      ).shift(origin).deflate(_gutterPad);
-      return Positioned.fromRect(
-        rect: half,
-        child: Align(
-          alignment: align,
-          child: FittedBox(fit: BoxFit.scaleDown, child: child),
-        ),
-      );
-    }
-
-    return RetroSystemBars(
-      child: DefaultTextStyle(
-        style: const TextStyle(),
-        child: CustomPaint(
-          painter: BackgroundPainter.table(colors, top: topBar),
-          child: ListenableBuilder(
-            listenable: Listenable.merge([_motion, _win]),
-            // The board follows the motion's frames itself.
-            child: KlondikeBoard(
-              motion: _motion,
-              onCardTap: _onCardTap,
-              onStockTap: _onStockTap,
-              top: boardTop,
-              bottom: boardBottom,
-            ),
-            builder: (context, board) {
-              final won = _won;
-              // The table's Undo and Deal again fade out as the win card rises (§9).
-              final chips = won ? chipsLeft(_win.value) : 1.0;
-              Widget fading(Widget chip) => IgnorePointer(
-                ignoring: won,
-                child: Opacity(opacity: chips, child: chip),
-              );
-              final (undoChip, dealChip) = (fading(undo), fading(dealAgain));
-              return Stack(
-                fit: StackFit.expand,
-                children: [
-                  Positioned(
-                    top: top,
-                    left: left,
-                    right: right,
-                    bottom: bottom,
-                    child: board!,
-                  ),
-                  if (gutter case (:final left, :final right)) ...[
-                    inGutter(left, true, Alignment.topLeft, home),
-                    inGutter(right, true, Alignment.topCenter, hud()),
-                    // The win card's own chips take over from these (look.md §9).
-                    if (chips > 0) ...[
-                      inGutter(left, false, Alignment.bottomLeft, undoChip),
-                      inGutter(right, false, Alignment.bottomRight, dealChip),
-                    ],
-                  ] else ...[
-                    // Between the Home chip and the same margin on the right, so large text
-                    // shrinks the title rather than running it under the chip.
+    return RetroPressSound(
+      onPress: () => widget.sound.play(SoundEffect.press),
+      child: RetroSystemBars(
+        child: DefaultTextStyle(
+          style: const TextStyle(),
+          child: CustomPaint(
+            painter: BackgroundPainter.table(colors, top: f.topBar),
+            child: ListenableBuilder(
+              listenable: Listenable.merge([_motion, _win]),
+              // The board follows the motion's frames itself.
+              child: KlondikeBoard(
+                motion: _motion,
+                onCardTap: _onCardTap,
+                onStockTap: _onStockTap,
+                top: f.boardTop,
+                bottom: f.boardBottom,
+              ),
+              builder: (context, board) {
+                final won = _won;
+                // The table's Undo and Deal again fade out as the win card rises (§9).
+                final chips = won ? chipsLeft(_win.value) : 1.0;
+                Widget fading(Widget chip) => IgnorePointer(
+                  ignoring: won,
+                  child: Opacity(opacity: chips, child: chip),
+                );
+                final (undoChip, dealChip) = (fading(undo), fading(dealAgain));
+                return Stack(
+                  fit: StackFit.expand,
+                  children: [
                     Positioned(
-                      top: hudTop,
-                      left: left + _homeInset + _chip + _chipGap,
-                      right: right + _homeInset + _chip + _chipGap,
-                      child: Align(
-                        alignment: Alignment.topCenter,
-                        child: FittedBox(fit: BoxFit.scaleDown, child: hud()),
-                      ),
+                      top: f.top,
+                      left: f.left,
+                      right: f.right,
+                      bottom: f.bottom,
+                      child: board!,
                     ),
-                    Positioned(
-                      top: topBarBase - _chipGap - _chip,
-                      left: left + _homeInset,
-                      child: home,
-                    ),
-                    if (chips > 0) ...[
-                      // Each chip keeps to its half, so large text shrinks the labels rather
-                      // than running one chip into the other.
-                      Positioned(
-                        left: left + _bottomInset,
-                        width: half,
-                        bottom: chipsBottom,
-                        child: Align(
-                          alignment: Alignment.bottomLeft,
-                          child: FittedBox(
-                            fit: BoxFit.scaleDown,
-                            child: undoChip,
-                          ),
+                    // Sideways the chips and the title lie in the gutters beside the columns.
+                    if (f.gutter case (:final left, :final right)) ...[
+                      f.inGutter(
+                        left,
+                        true,
+                        Alignment.topLeft,
+                        Row(
+                          children: [
+                            home,
+                            const SizedBox(width: chipGap),
+                            settings,
+                          ],
                         ),
                       ),
+                      f.inGutter(right, true, Alignment.topCenter, hud()),
+                      // The win card's own chips take over from these (look.md §9).
+                      if (chips > 0) ...[
+                        f.inGutter(left, false, Alignment.bottomLeft, undoChip),
+                        f.inGutter(
+                          right,
+                          false,
+                          Alignment.bottomRight,
+                          dealChip,
+                        ),
+                      ],
+                    ] else ...[
+                      // Between the Home and settings chips, so large text shrinks the title
+                      // rather than running it under a chip.
                       Positioned(
-                        right: right + _bottomInset,
-                        width: half,
-                        bottom: chipsBottom,
-                        child: Align(
-                          alignment: Alignment.bottomRight,
-                          child: FittedBox(
-                            fit: BoxFit.scaleDown,
-                            child: dealChip,
+                        top: f.hudTop,
+                        left: f.left + inset + TableFrame.chip + chipGap,
+                        right: f.right + inset + TableFrame.chip + chipGap,
+                        child: TableFrame.fitted(Alignment.topCenter, hud()),
+                      ),
+                      Positioned(
+                        top: f.chipTop,
+                        left: f.left + inset,
+                        child: home,
+                      ),
+                      Positioned(
+                        top: f.chipTop,
+                        right: f.right + inset,
+                        child: settings,
+                      ),
+                      if (chips > 0) ...[
+                        // Each chip keeps to its half, so large text shrinks the labels rather
+                        // than running one chip into the other.
+                        Positioned(
+                          left: f.left + TableFrame.bottomInset,
+                          width: f.halfWidth,
+                          bottom: f.chipsBottom,
+                          child: TableFrame.fitted(
+                            Alignment.bottomLeft,
+                            undoChip,
                           ),
                         ),
-                      ),
+                        Positioned(
+                          right: f.right + TableFrame.bottomInset,
+                          width: f.halfWidth,
+                          bottom: f.chipsBottom,
+                          child: TableFrame.fitted(
+                            Alignment.bottomRight,
+                            dealChip,
+                          ),
+                        ),
+                      ],
                     ],
-                  ],
-                  if (won)
-                    Positioned.fill(
-                      top: topBar,
-                      // Room for the card's edge strip, which paints below its box.
-                      bottom: bottom + RetroShape.edgeWinCard,
-                      child: CustomSingleChildLayout(
-                        delegate: WinCardPlace(winTop),
-                        child: WinEntrance(
-                          progress: _win.value,
-                          child: FittedBox(
-                            fit: BoxFit.scaleDown,
-                            child: WinCard(
-                              moves: _game.state.moves,
-                              onHome: _home,
-                              onDealAgain: () => unawaited(_newGame()),
+                    if (won)
+                      Positioned.fill(
+                        top: f.topBar,
+                        // Room for the card's edge strip, which paints below its box.
+                        bottom: f.bottom + RetroShape.edgeWinCard,
+                        child: CustomSingleChildLayout(
+                          delegate: WinCardPlace(f.winTop),
+                          child: WinEntrance(
+                            progress: _win.value,
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: WinCard(
+                                moves: _game.state.moves,
+                                onHome: _home,
+                                onDealAgain: () => unawaited(_newGame()),
+                              ),
                             ),
                           ),
                         ),
                       ),
-                    ),
-                ],
-              );
-            },
+                  ],
+                );
+              },
+            ),
           ),
         ),
       ),
@@ -378,20 +367,4 @@ class _KlondikeScreenState extends State<KlondikeScreen>
     _settle();
     unawaited(Navigator.maybePop(context));
   }
-
-  // Positions of look.md §8.1, in points.
-  static const _topBar = BackgroundPainter.topBar;
-  static const _chip = RetroShape.minTouchTarget;
-  static const _chipGap = 8.0;
-  static const _homeInset = 14.0;
-  static const _bottomInset = 18.0;
-  static const _bottomGap = 30.0;
-
-  /// The title's top above the end of the top bar, as in the mockup: the title and count sit
-  /// a little lower than the Home chip's middle.
-  static const _hudTop = 44.0;
-
-  /// Sideways: how far chips and title keep from the edges of their gutter half, room for a
-  /// chip's edge strip and shadow too.
-  static const _gutterPad = 12.0;
 }

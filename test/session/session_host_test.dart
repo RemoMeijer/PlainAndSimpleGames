@@ -7,6 +7,7 @@ import 'package:plainsimplegames/platform/storage.dart';
 import 'package:plainsimplegames/session/session_controller.dart';
 import 'package:plainsimplegames/session/session_host.dart';
 import 'package:plainsimplegames/session/settings.dart';
+import 'package:plainsimplegames/session/sound_effects.dart';
 import 'package:plainsimplegames/session/stats.dart';
 import 'package:plainsimplegames_core/engine/save_codec.dart';
 import 'package:plainsimplegames_core/engine/session.dart';
@@ -16,6 +17,7 @@ import 'package:plainsimplegames_core/games/klondike/options.dart';
 import 'package:plainsimplegames_core/games/klondike/rules.dart';
 import 'package:plainsimplegames_core/games/klondike/state.dart';
 
+import '../platform/fake_sound.dart';
 import 'real_io.dart';
 
 typedef _Klondike =
@@ -44,7 +46,8 @@ void main() {
       storage: AppStorage(dir),
       settings: settings,
       stats: stats,
-      screen: (_Klondike controller) {
+      sound: SoundEffects(settings, FakeSound()),
+      screen: (_Klondike controller, _, _) {
         shown = controller;
         return const SizedBox();
       },

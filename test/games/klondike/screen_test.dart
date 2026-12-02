@@ -386,7 +386,7 @@ void main() {
         expect(shown.left, greaterThanOrEqualTo(30));
         expect(shown.right, lessThanOrEqualTo(360 - 30));
       }
-      for (final name in ['Home', 'Undo', 'Deal again']) {
+      for (final name in ['Home', 'Settings', 'Undo', 'Deal again']) {
         final rect = tester.getRect(chip(name));
         expect(rect.left, greaterThanOrEqualTo(30), reason: name);
         expect(rect.right, lessThanOrEqualTo(360 - 30), reason: name);

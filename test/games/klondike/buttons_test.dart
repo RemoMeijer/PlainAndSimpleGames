@@ -10,10 +10,10 @@ import 'harness.dart';
 void main() {
   group('buttons', () {
     testWidgets(
-      'there are Home, Undo and Deal again; no Redo or Restart (C12)',
+      'there are Home, settings, Undo and Deal again; no Redo or Restart (C12)',
       (tester) async {
         await pumpScreen(tester);
-        for (final name in ['Home', 'Undo', 'Deal again']) {
+        for (final name in ['Home', 'Settings', 'Undo', 'Deal again']) {
           expect(chip(name), findsOneWidget, reason: name);
         }
         for (final name in ['Redo', 'Restart', 'New game']) {

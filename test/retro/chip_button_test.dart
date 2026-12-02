@@ -5,6 +5,7 @@ import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:plainsimplegames/retro/chip_button.dart';
+import 'package:plainsimplegames/retro/chip_switch.dart';
 import 'package:plainsimplegames/retro/colors.dart';
 import 'package:plainsimplegames/retro/shape.dart';
 
@@ -75,6 +76,99 @@ void main() {
       handle.dispose();
     },
   );
+
+  testWidgets('a tap plays the press sound of the RetroPressSound above it', (
+    tester,
+  ) async {
+    var presses = 0;
+    var taps = 0;
+    Widget chip(VoidCallback? onPressed) => RetroPressSound(
+      onPress: () => presses++,
+      child: host(
+        RetroChipButton(
+          semanticLabel: 'Undo',
+          label: 'Undo',
+          onPressed: onPressed,
+        ),
+      ),
+    );
+    await tester.pumpWidget(chip(() => taps++));
+    await tester.tap(find.byType(RetroChipButton));
+    await tester.pumpAndSettle();
+    expect((presses, taps), (1, 1));
+
+    await tester.pumpWidget(chip(null));
+    await tester.tap(find.byType(RetroChipButton), warnIfMissed: false);
+    await tester.pumpAndSettle();
+    expect(presses, 1, reason: 'a disabled chip makes no sound');
+  });
+
+  testWidgets('a flat chip has no face, edge or shadow and 70 % ink', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      host(
+        RetroChipButton(
+          semanticLabel: 'Off',
+          label: 'Off',
+          flat: true,
+          onPressed: () {},
+        ),
+      ),
+    );
+    final paint = tester.widget<CustomPaint>(
+      find.descendant(
+        of: find.byType(RetroChipButton),
+        matching: find.byType(CustomPaint),
+      ),
+    );
+    expect(paint.painter, isNull);
+    expect(
+      tester.widget<Text>(find.text('OFF')).style!.color,
+      RetroColors.light.chipInk.withValues(alpha: 0.7),
+    );
+  });
+
+  testWidgets('a chip switch raises the chosen chip and reports a choice', (
+    tester,
+  ) async {
+    final handle = tester.ensureSemantics();
+    final chosen = <int>[];
+    await tester.pumpWidget(
+      host(
+        RetroChipSwitch(
+          value: 1,
+          choices: const [
+            (value: 1, label: '1', semanticLabel: 'One'),
+            (value: 3, label: '3', semanticLabel: 'Three'),
+          ],
+          onChanged: chosen.add,
+        ),
+      ),
+    );
+    final chips = tester
+        .widgetList<RetroChipButton>(find.byType(RetroChipButton))
+        .toList();
+    expect(
+      [for (final c in chips) (c.accent, c.flat)],
+      [(true, false), (false, true)],
+    );
+    expect(
+      tester.getSemantics(find.byType(RetroChipButton).last),
+      matchesSemantics(
+        label: 'Three',
+        isButton: true,
+        hasEnabledState: true,
+        isEnabled: true,
+        hasSelectedState: true,
+        isInMutuallyExclusiveGroup: true,
+        hasTapAction: true,
+      ),
+    );
+    await tester.tap(find.text('3'));
+    expect(chosen, [3]);
+    handle.dispose();
+  });
 
   testWidgets('an icon chip is at least the 44 pt touch target', (
     tester,

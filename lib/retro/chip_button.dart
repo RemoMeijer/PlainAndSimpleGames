@@ -13,6 +13,8 @@ import 'type.dart';
 ///
 /// The widget's box is the face (at least 44 × 44, the touch target); the edge strip and the
 /// shadow paint below it, as the mockup's CSS `box-shadow` does.
+///
+/// A tap plays the "press" sound of the [RetroPressSound] above it (§10.6, §11).
 class RetroChipButton extends StatefulWidget {
   const RetroChipButton({
     required this.semanticLabel,
@@ -20,6 +22,7 @@ class RetroChipButton extends StatefulWidget {
     this.label,
     this.icon,
     this.accent = false,
+    this.flat = false,
     super.key,
   }) : assert(label != null || icon != null, 'a chip shows a label or an icon');
 
@@ -37,6 +40,10 @@ class RetroChipButton extends StatefulWidget {
 
   /// `accent` face, `accent-edge` strip and `on-accent` ink instead of the paper chip.
   final bool accent;
+
+  /// Lying flat in a hollow, as the choices not taken in a switch (§8.6): no face, edge or
+  /// shadow, `chip-ink` at 70 %.
+  final bool flat;
 
   /// The press, 90 ms ease (§10.6).
   static const pressDuration = Duration(milliseconds: 90);
@@ -74,11 +81,20 @@ class _RetroChipButtonState extends State<RetroChipButton>
     }
   }
 
+  void _tap() {
+    RetroPressSound.play(context);
+    widget.onPressed!();
+  }
+
   @override
   Widget build(BuildContext context) {
     final colors = RetroColors.of(context);
     final enabled = widget.onPressed != null;
-    final ink = widget.accent ? colors.onAccent : colors.chipInk;
+    final ink = widget.accent
+        ? colors.onAccent
+        : widget.flat
+        ? colors.chipInk.withValues(alpha: 0.7)
+        : colors.chipInk;
     final label = widget.label;
     final style = RetroType.chipLabel.copyWith(color: ink);
     final content = Row(
@@ -103,15 +119,17 @@ class _RetroChipButtonState extends State<RetroChipButton>
       button: true,
       enabled: enabled,
       label: widget.semanticLabel,
-      onTap: widget.onPressed,
+      onTap: enabled ? _tap : null,
       excludeSemantics: true,
       child: GestureDetector(
         onTapDown: enabled ? (_) => _setPressed(true) : null,
         onTapUp: enabled ? (_) => _setPressed(false) : null,
         onTapCancel: enabled ? () => _setPressed(false) : null,
-        onTap: widget.onPressed,
+        onTap: enabled ? _tap : null,
         child: CustomPaint(
-          painter: _ChipPainter(colors, widget.accent, _curve),
+          painter: widget.flat
+              ? null
+              : _ChipPainter(colors, widget.accent, _curve),
           child: ConstrainedBox(
             constraints: const BoxConstraints(
               minWidth: RetroShape.minTouchTarget,
@@ -135,6 +153,27 @@ class _RetroChipButtonState extends State<RetroChipButton>
       ),
     );
   }
+}
+
+/// What pressing a chip, the Play button or a cover sounds like below this widget: the "press"
+/// sound (docs/look.md §10.6, §11). The screen that owns the sounds puts it above its pressables,
+/// as this layer knows no sound.
+class RetroPressSound extends InheritedWidget {
+  const RetroPressSound({
+    required this.onPress,
+    required super.child,
+    super.key,
+  });
+
+  final VoidCallback onPress;
+
+  /// Plays the press sound of the nearest [RetroPressSound] above [context], if there is one.
+  static void play(BuildContext context) =>
+      context.getInheritedWidgetOfExactType<RetroPressSound>()?.onPress();
+
+  // Read at each press, never during a build: nothing depends on it.
+  @override
+  bool updateShouldNotify(RetroPressSound old) => false;
 }
 
 /// The chip's face, edge and shadow: `0 6 10 shadow` at rest, `0 2 4 shadow` pressed (§4.2).

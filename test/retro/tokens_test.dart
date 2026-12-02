@@ -5,11 +5,14 @@ import 'package:material_ui/material_ui.dart';
 import 'package:plainsimplegames/app.dart';
 import 'package:plainsimplegames/platform/storage.dart';
 import 'package:plainsimplegames/session/settings.dart';
+import 'package:plainsimplegames/session/sound_effects.dart';
 import 'package:plainsimplegames/session/stats.dart';
 import 'package:plainsimplegames/retro/colors.dart';
 import 'package:plainsimplegames/retro/shape.dart';
 import 'package:plainsimplegames/retro/theme.dart';
 import 'package:plainsimplegames/retro/type.dart';
+
+import '../platform/fake_sound.dart';
 
 void main() {
   test('light and night tokens hold the look sheet values (look.md §3.2)', () {
@@ -94,7 +97,12 @@ void main() {
     );
     final stats = await tester.runAsync(() => StatsController.load(storage));
     await tester.pumpWidget(
-      PlainSimpleGamesApp(storage: storage, settings: settings!, stats: stats!),
+      PlainSimpleGamesApp(
+        storage: storage,
+        settings: settings!,
+        stats: stats!,
+        sound: SoundEffects(settings, FakeSound()),
+      ),
     );
     final app = tester.widget<MaterialApp>(find.byType(MaterialApp));
     expect(app.theme!.colorScheme.primary, RetroColors.light.accent);
