@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:plainsimplegames/app.dart';
 import 'package:plainsimplegames/platform/storage.dart';
 import 'package:plainsimplegames/session/settings.dart';
+import 'package:plainsimplegames/session/stats.dart';
 import 'package:plainsimplegames/retro/colors.dart';
 import 'package:plainsimplegames/retro/shape.dart';
 import 'package:plainsimplegames/retro/theme.dart';
@@ -91,8 +92,9 @@ void main() {
     final settings = await tester.runAsync(
       () => SettingsController.load(storage),
     );
+    final stats = await tester.runAsync(() => StatsController.load(storage));
     await tester.pumpWidget(
-      PlainSimpleGamesApp(storage: storage, settings: settings!),
+      PlainSimpleGamesApp(storage: storage, settings: settings!, stats: stats!),
     );
     final app = tester.widget<MaterialApp>(find.byType(MaterialApp));
     expect(app.theme!.colorScheme.primary, RetroColors.light.accent);

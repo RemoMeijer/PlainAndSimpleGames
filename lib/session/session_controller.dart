@@ -2,11 +2,13 @@ import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter/widgets.dart';
+import 'package:plainsimplegames_core/engine/clock.dart';
 import 'package:plainsimplegames_core/engine/rules.dart';
 import 'package:plainsimplegames_core/engine/save_codec.dart';
 import 'package:plainsimplegames_core/engine/session.dart';
 
 import '../platform/storage.dart';
+import 'stats.dart';
 
 /// The one thing a game screen listens to (ARCHITECTURE.md §8): the current game as a core
 /// [Session], and the toolbar's actions on it (New, Undo, Redo, Restart).
@@ -24,32 +26,50 @@ import '../platform/storage.dart';
 /// plus the auto-moves from the game's own pure functions) and passes it to [play]. Every new
 /// game, the first one included, is dealt with the options `newOptions` gives at that moment
 /// (by default [Rules.defaultOptions]), so a changed default counts from the next deal.
+///
+/// It keeps the game's play time ([elapsedMs]), which runs only while the game is Playing
+/// (started, not won or lost) and on screen (§6): from the first move until the game ends, the
+/// app is hidden or the controller is disposed, as its screen goes. And it records each game
+/// in [StatsController] once, when it ends: won or lost by a move, or abandoned by [newGame].
 final class SessionController<O, D, S, M> extends ChangeNotifier {
   /// Deals the first game, kept in memory only: nothing is read or saved.
   ///
   /// [newSeed] gives the deal number of each new game; by default a random uint32. Tests pass
   /// fixed numbers so that every deal is known. [newOptions] gives the options of each new game;
-  /// by default [Rules.defaultOptions].
+  /// by default [Rules.defaultOptions]. [stats] records each game as it ends; null records
+  /// nothing. [nowMs] gives monotonic milliseconds for the clock; by default the time since the
+  /// app first asked.
   SessionController(
     Rules<O, D, S, M> rules, {
     int Function() newSeed = _randomSeed,
     O Function()? newOptions,
-  }) : this._inMemory(rules, newSeed, newOptions ?? () => rules.defaultOptions);
+    StatsController? stats,
+    int Function() nowMs = _monotonicMs,
+  }) : this._(
+         rules,
+         newSeed,
+         newOptions ?? () => rules.defaultOptions,
+         stats,
+         nowMs,
+         null,
+         null,
+         0,
+       );
 
-  SessionController._inMemory(this.rules, this._newSeed, this._newOptions)
-    : _session = _dealt(rules, _newOptions(), _newSeed()),
-      _elapsedMs = 0,
-      _storage = null;
-
-  SessionController._saved(
+  SessionController._(
     this.rules,
     this._newSeed,
     this._newOptions,
-    this._session,
-    this._elapsedMs,
-    AppStorage this._storage,
-  ) {
-    _lifecycle = AppLifecycleListener(onHide: _saveIfChanged);
+    this._stats,
+    this._nowMs,
+    this._storage,
+    Session<O, D, S, M>? session,
+    int elapsedMs,
+  ) : _session = session ?? _dealt(rules, _newOptions(), _newSeed()),
+      _clock = Clock(elapsedMs),
+      _savedElapsedMs = elapsedMs {
+    _lifecycle = AppLifecycleListener(onHide: _hide, onShow: _show);
+    _runClock();
   }
 
   /// Resumes the game of [rules] saved in [storage], or deals a new one and saves it at once.
@@ -59,34 +79,40 @@ final class SessionController<O, D, S, M> extends ChangeNotifier {
   /// its save is only dropped, here by the new game's save written over it. A new game is
   /// saved before its first move because the app can be killed without notice: unsaved, the
   /// next open would deal different cards. A resumed game has nothing to redo, and undo works.
-  /// [newSeed] and [newOptions] are as for the constructor.
+  /// The other parameters are as for the constructor.
   static Future<SessionController<O, D, S, M>> load<O, D, S, M>(
     Rules<O, D, S, M> rules,
     AppStorage storage, {
     int Function() newSeed = _randomSeed,
     O Function()? newOptions,
+    StatsController? stats,
+    int Function() nowMs = _monotonicMs,
   }) async {
     final options = newOptions ?? () => rules.defaultOptions;
     final json = await storage.readJson(_saveName(rules.id));
     final saved = SaveCodec(rules).decode(json);
     if (saved != null &&
         rules.outcome(saved.session.state) == Outcome.playing) {
-      return SessionController._saved(
+      return SessionController._(
         rules,
         newSeed,
         options,
+        stats,
+        nowMs,
+        storage,
         saved.session,
         saved.elapsedMs,
-        storage,
       );
     }
-    return SessionController._saved(
+    return SessionController._(
       rules,
       newSeed,
       options,
-      _dealt(rules, options(), newSeed()),
-      0,
+      stats,
+      nowMs,
       storage,
+      null,
+      0,
     ).._save();
   }
 
@@ -98,14 +124,24 @@ final class SessionController<O, D, S, M> extends ChangeNotifier {
 
   Session<O, D, S, M> _session;
 
-  /// The play time of this game as saved. There is no clock yet: it is carried from the save
-  /// it was loaded from to the saves written, and a new game starts at 0.
-  int _elapsedMs;
+  final StatsController? _stats;
+
+  final int Function() _nowMs;
 
   /// Where the game is saved; null for a game kept in memory only.
   final AppStorage? _storage;
 
-  AppLifecycleListener? _lifecycle;
+  late final AppLifecycleListener _lifecycle;
+
+  /// The play time of this game; a new game starts at 0, a loaded one at its saved time.
+  Clock _clock;
+
+  /// False while the app is hidden and once the controller is disposed: its screen is gone.
+  bool _onScreen = true;
+
+  /// The play time in the newest save requested, so that hiding the app can tell whether the
+  /// file's time is behind. A loaded game's file holds its time, like [_savedRevision].
+  int _savedElapsedMs;
 
   /// Counts the changes to the game, so that hiding the app can tell whether the file is
   /// behind.
@@ -139,6 +175,10 @@ final class SessionController<O, D, S, M> extends ChangeNotifier {
   /// drop the groups left to redo, which nobody presses Restart for.
   bool get canRestart => canUndo;
 
+  /// The play time of this game in milliseconds. Once the game is won or lost the clock has
+  /// stopped, so this is the time to show with the result.
+  int get elapsedMs => _clock.elapsedMs(_nowMs());
+
   /// Plays [group] as one unit (see [Session.play]) and returns the state after each of its
   /// moves, so the screen can animate the steps; [state] is already the last of them. Returns
   /// null, changes nothing and notifies nobody when the group is empty or any move is refused.
@@ -159,16 +199,20 @@ final class SessionController<O, D, S, M> extends ChangeNotifier {
   bool restart() => canRestart && _changedIf(_session.restart());
 
   /// Deals a new game with a new deal number. Always allowed: asking before abandoning a started
-  /// game is the screen's part (see [started]).
+  /// game is the screen's part (see [started]). A started game that isn't over is recorded as
+  /// lost (§6); a fresh one is only re-dealt, and a finished one was recorded when it ended.
   void newGame() {
+    if (started && outcome == Outcome.playing) _record(won: false);
     _session = _dealt(rules, _newOptions(), _newSeed());
-    _elapsedMs = 0;
+    _clock = const Clock();
     _changed();
   }
 
+  /// Stops the clock and saves its time: the screen is gone.
   @override
   void dispose() {
-    _lifecycle?.dispose();
+    _hide();
+    _lifecycle.dispose();
     super.dispose();
   }
 
@@ -177,17 +221,46 @@ final class SessionController<O, D, S, M> extends ChangeNotifier {
     return changed;
   }
 
-  /// Saves before notifying, so a listener that throws cannot cost the player the move.
+  /// Saves and records before notifying, so a listener that throws cannot cost the player the
+  /// move or the result. Only the group that ends the game gets here with a finished outcome: a
+  /// finished game takes no move, undo or restart, so it is recorded once.
   void _changed() {
     _revision++;
+    _runClock();
+    if (outcome != Outcome.playing) {
+      _record(won: outcome == Outcome.won, timeMs: elapsedMs);
+    }
     _save();
     notifyListeners();
   }
 
+  void _record({required bool won, int? timeMs}) => _stats?.record(
+    rules.id,
+    rules.statsKey(_session.options),
+    won: won,
+    timeMs: timeMs,
+  );
+
+  /// Starts or stops the clock to match the game and the screen: it runs only while both say so.
+  void _runClock() {
+    final now = _nowMs();
+    _clock = _onScreen && started && outcome == Outcome.playing
+        ? _clock.start(now)
+        : _clock.pause(now);
+  }
+
+  void _show() {
+    _onScreen = true;
+    _runClock();
+  }
+
   /// Force-stop and low-memory kills give no callback at all, which is why every change saves
-  /// at once. Hiding is the last chance to fix a save that failed.
-  void _saveIfChanged() {
-    if (_savedRevision != _revision) _save();
+  /// at once. Hiding is the last chance to fix a save that failed, and to save the play time
+  /// since the last change.
+  void _hide() {
+    _onScreen = false;
+    _runClock();
+    if (_savedRevision != _revision || _savedElapsedMs != elapsedMs) _save();
   }
 
   /// Queues the save of the game as it is now, or the deletion of its file once it is won or
@@ -196,11 +269,12 @@ final class SessionController<O, D, S, M> extends ChangeNotifier {
     final storage = _storage;
     if (storage == null) return;
     final revision = _savedRevision = _revision;
+    final elapsed = _savedElapsedMs = elapsedMs;
     final name = _saveName(rules.id);
     final done = outcome == Outcome.playing
         ? storage.writeJson(
             name,
-            SaveCodec(rules).encode(_session, elapsedMs: _elapsedMs),
+            SaveCodec(rules).encode(_session, elapsedMs: elapsed),
           )
         : storage.delete(name);
     unawaited(_reportFailure(done, revision));
@@ -252,3 +326,8 @@ const _seedCount = 1 << 32;
 final _random = Random();
 
 int _randomSeed() => _random.nextInt(_seedCount);
+
+/// Started the first time a clock asks; only differences between its readings count.
+final _stopwatch = Stopwatch()..start();
+
+int _monotonicMs() => _stopwatch.elapsedMilliseconds;

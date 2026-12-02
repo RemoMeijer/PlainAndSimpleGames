@@ -1,0 +1,96 @@
+import 'dart:io';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:plainsimplegames/platform/storage.dart';
+import 'package:plainsimplegames/session/stats.dart';
+
+void main() {
+  late Directory dir;
+  late AppStorage storage;
+
+  setUp(() {
+    dir = Directory.systemTemp.createTempSync('stats_test');
+    storage = AppStorage(dir);
+  });
+
+  tearDown(() => dir.deleteSync(recursive: true));
+
+  File file() => File('${dir.path}/stats.json');
+
+  test('without a file, the stats are empty and nothing is written', () async {
+    final stats = await StatsController.load(storage);
+    expect(stats.stats.of('klondike', 'draw1'), (
+      played: 0,
+      won: 0,
+      bestMs: null,
+    ));
+    expect(file().existsSync(), isFalse);
+  });
+
+  test('a recorded game is saved, and the next start reads it back', () async {
+    final stats = await StatsController.load(storage)
+      ..record('klondike', 'draw1', won: true, timeMs: 84210)
+      ..record('klondike', 'draw1', won: false)
+      ..record('klondike', 'draw3', won: false);
+    expect(stats.stats.of('klondike', 'draw1'), (
+      played: 2,
+      won: 1,
+      bestMs: 84210,
+    ));
+
+    // The read waits for the queued write.
+    final again = await StatsController.load(storage);
+    expect(again.stats.toJson(), stats.stats.toJson());
+    expect(again.stats.of('klondike', 'draw3'), (
+      played: 1,
+      won: 0,
+      bestMs: null,
+    ));
+  });
+
+  for (final (what, text) in [
+    ('broken JSON', '{"klondike": {"dr'),
+    ('a list', '[1, 2]'),
+    ('a string', '"stats"'),
+  ]) {
+    test('a file of $what counts as no file and is written over', () async {
+      file().writeAsStringSync(text);
+      final stats = await StatsController.load(storage);
+      expect(stats.stats.toJson(), isEmpty);
+
+      stats.record('klondike', 'draw1', won: false);
+      final again = await StatsController.load(storage);
+      expect(again.stats.of('klondike', 'draw1').played, 1);
+    });
+  }
+
+  test('a broken entry is dropped and the sound ones are kept', () async {
+    file().writeAsStringSync(
+      '{"klondike": {"draw1": {"played": 3, "won": 1, "bestMs": 9000},'
+      ' "draw3": {"played": 1, "won": 2}}}',
+    );
+    final stats = await StatsController.load(storage);
+    expect(stats.stats.toJson(), {
+      'klondike': {
+        'draw1': {'played': 3, 'won': 1, 'bestMs': 9000},
+      },
+    });
+  });
+
+  test('a failed write is reported, not thrown', () async {
+    final errors = <FlutterErrorDetails>[];
+    final previous = FlutterError.onError;
+    FlutterError.onError = errors.add;
+    addTearDown(() => FlutterError.onError = previous);
+    // A folder where the temporary file goes cannot be written as a file.
+    Directory('${dir.path}/stats.json.tmp').createSync();
+
+    final stats = await StatsController.load(storage)
+      ..record('klondike', 'draw1', won: false);
+    expect(stats.stats.of('klondike', 'draw1').played, 1);
+    await storage.readJson('stats.json');
+    expect(errors, hasLength(1));
+    expect(errors.single.exception, isA<FileSystemException>());
+  });
+}

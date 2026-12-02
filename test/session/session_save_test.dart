@@ -35,12 +35,14 @@ late Directory _dir;
 late AppStorage _storage;
 
 /// Loads the Klondike game from the test folder; new games are dealt from [seeds], in order.
+/// Its clock reads a "now" that never moves, so no play time passes in these tests.
 Future<_Klondike> _load([List<int> seeds = const [4711, 42]]) {
   final next = seeds.iterator;
   return SessionController.load(
     _rules,
     _storage,
     newSeed: () => (next..moveNext()).current,
+    nowMs: () => 0,
   );
 }
 

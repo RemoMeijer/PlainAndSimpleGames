@@ -5,21 +5,25 @@ import 'platform/storage.dart';
 import 'retro/colors.dart';
 import 'retro/theme.dart';
 import 'session/settings.dart';
+import 'session/stats.dart';
 import 'shell/home_screen.dart';
 
 /// The root widget. Everything the app needs from the outside world (for now:
-/// the storage folder and the settings read from it) is passed in, so widget
+/// the storage folder, and the settings and stats read from it) is passed in, so widget
 /// tests can run without a device.
 class PlainSimpleGamesApp extends StatelessWidget {
   const PlainSimpleGamesApp({
     super.key,
     required this.storage,
     required this.settings,
+    required this.stats,
   });
 
   final AppStorage storage;
 
   final SettingsController settings;
+
+  final StatsController stats;
 
   @override
   Widget build(BuildContext context) {
@@ -35,7 +39,7 @@ class PlainSimpleGamesApp extends StatelessWidget {
       supportedLocales: AppLocalizations.supportedLocales,
       theme: retroTheme(RetroColors.light),
       darkTheme: retroTheme(RetroColors.night),
-      home: HomeScreen(storage: storage, settings: settings),
+      home: HomeScreen(storage: storage, settings: settings, stats: stats),
     );
   }
 }

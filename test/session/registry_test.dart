@@ -7,6 +7,7 @@ import 'package:plainsimplegames/registry.dart';
 import 'package:plainsimplegames/retro/cover.dart';
 import 'package:plainsimplegames/session/session_controller.dart';
 import 'package:plainsimplegames/session/settings.dart';
+import 'package:plainsimplegames/session/stats.dart';
 import 'package:plainsimplegames_core/engine/rules.dart';
 import 'package:plainsimplegames_core/games/klondike/deal.dart';
 import 'package:plainsimplegames_core/games/klondike/move.dart';
@@ -77,12 +78,14 @@ void main() {
   group('GameEntry, read through the erased list type', () {
     late AppStorage storage;
     late SettingsController settings;
+    late StatsController stats;
 
     setUp(() async {
       storage = AppStorage(
         Directory.systemTemp.createTempSync('registry_test'),
       );
       settings = await SettingsController.load(storage);
+      stats = await StatsController.load(storage);
     });
 
     tearDown(() => storage.directory.deleteSync(recursive: true));
@@ -117,7 +120,9 @@ void main() {
     testWidgets('opens its screen on a game of its rules from the storage', (
       tester,
     ) async {
-      await tester.pumpWidget(_ltr(_erased.single.open(storage, settings)));
+      await tester.pumpWidget(
+        _ltr(_erased.single.open(storage, settings, stats)),
+      );
       await loaded(tester);
       final controller = _shownController(tester);
       expect(controller.rules, isA<KlondikeRules>());
@@ -132,12 +137,12 @@ void main() {
       'keeps the controller across rebuilds and disposes it with the screen',
       (tester) async {
         final entry = _erased.single;
-        await tester.pumpWidget(_ltr(entry.open(storage, settings)));
+        await tester.pumpWidget(_ltr(entry.open(storage, settings, stats)));
         await loaded(tester);
         final controller = _shownController(tester);
         controller.play([const KlondikeMove.draw()]);
 
-        await tester.pumpWidget(_ltr(entry.open(storage, settings)));
+        await tester.pumpWidget(_ltr(entry.open(storage, settings, stats)));
         expect(_shownController(tester), same(controller));
         expect(ChangeNotifier.debugAssertNotDisposed(controller), isTrue);
 
@@ -160,8 +165,8 @@ void main() {
         _ltr(
           Column(
             children: [
-              Expanded(child: entry.open(storage, settings)),
-              Expanded(child: entry.open(storage, settings)),
+              Expanded(child: entry.open(storage, settings, stats)),
+              Expanded(child: entry.open(storage, settings, stats)),
             ],
           ),
         ),

@@ -14,6 +14,7 @@ import 'retro/cover.dart';
 import 'session/session_controller.dart';
 import 'session/session_host.dart';
 import 'session/settings.dart';
+import 'session/stats.dart';
 
 /// The games the app ships (ARCHITECTURE.md §8): one line per game, with explicit type
 /// arguments.
@@ -68,12 +69,16 @@ final class GameEntry<O, D, S, M> {
   CoverArt cover(BuildContext context) => _cover(context);
 
   /// The game's screen, on the game saved in [storage] or a new one with the default options in
-  /// [settings], owned by the returned widget (see [SessionHost]).
-  Widget open(AppStorage storage, SettingsController settings) =>
-      SessionHost<O, D, S, M>(
-        rules: _rules,
-        storage: storage,
-        settings: settings,
-        screen: _screen,
-      );
+  /// [settings], owned by the returned widget (see [SessionHost]). Its results go to [stats].
+  Widget open(
+    AppStorage storage,
+    SettingsController settings,
+    StatsController stats,
+  ) => SessionHost<O, D, S, M>(
+    rules: _rules,
+    storage: storage,
+    settings: settings,
+    stats: stats,
+    screen: _screen,
+  );
 }

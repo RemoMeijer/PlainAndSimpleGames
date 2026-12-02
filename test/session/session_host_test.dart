@@ -7,6 +7,7 @@ import 'package:plainsimplegames/platform/storage.dart';
 import 'package:plainsimplegames/session/session_controller.dart';
 import 'package:plainsimplegames/session/session_host.dart';
 import 'package:plainsimplegames/session/settings.dart';
+import 'package:plainsimplegames/session/stats.dart';
 import 'package:plainsimplegames_core/engine/save_codec.dart';
 import 'package:plainsimplegames_core/engine/session.dart';
 import 'package:plainsimplegames_core/games/klondike/deal.dart';
@@ -31,6 +32,7 @@ const _draw = KlondikeMove.draw();
 void main() {
   late Directory dir;
   late SettingsController settings;
+  late StatsController stats;
 
   /// The controller the game screen was last built with; null until the save was read.
   _Klondike? shown;
@@ -41,6 +43,7 @@ void main() {
       rules: _rules,
       storage: AppStorage(dir),
       settings: settings,
+      stats: stats,
       screen: (_Klondike controller) {
         shown = controller;
         return const SizedBox();
@@ -59,6 +62,7 @@ void main() {
   setUp(() async {
     dir = Directory.systemTemp.createTempSync('session_host_test');
     settings = await SettingsController.load(AppStorage(dir));
+    stats = await StatsController.load(AppStorage(dir));
     shown = null;
   });
 
@@ -159,4 +163,20 @@ void main() {
       await pumpUntil(tester, () => groupsOnDisk() == 0);
     },
   );
+
+  testWidgets('an abandoned game is recorded in the stats passed in', (
+    tester,
+  ) async {
+    await tester.pumpWidget(app());
+    await pumpUntil(tester, () => shown != null && groupsOnDisk() == 0);
+    shown!
+      ..play([_draw])
+      ..newGame();
+    expect(stats.stats.of('klondike', 'draw1'), (
+      played: 1,
+      won: 0,
+      bestMs: null,
+    ));
+    await pumpUntil(tester, () => File('${dir.path}/stats.json').existsSync());
+  });
 }

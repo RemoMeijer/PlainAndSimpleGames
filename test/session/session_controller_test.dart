@@ -47,6 +47,9 @@ int Function() _notifications(Listenable controller) {
 ) => (c.canUndo, c.canRedo, c.canRestart);
 
 void main() {
+  // The controller follows the app lifecycle through the widgets binding.
+  TestWidgetsFlutterBinding.ensureInitialized();
+
   group('a new controller', () {
     test(
       'deals a fresh game from the seed source, with the default options',

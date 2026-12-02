@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:plainsimplegames/app.dart';
 import 'package:plainsimplegames/platform/storage.dart';
 import 'package:plainsimplegames/session/settings.dart';
+import 'package:plainsimplegames/session/stats.dart';
 import 'package:plainsimplegames/retro/background.dart';
 import 'package:plainsimplegames/retro/colors.dart';
 import 'package:plainsimplegames/retro/cover.dart';
@@ -61,8 +62,13 @@ void main() {
     final settings = await tester.runAsync(
       () => SettingsController.load(_storage),
     );
+    final stats = await tester.runAsync(() => StatsController.load(_storage));
     await tester.pumpWidget(
-      PlainSimpleGamesApp(storage: _storage, settings: settings!),
+      PlainSimpleGamesApp(
+        storage: _storage,
+        settings: settings!,
+        stats: stats!,
+      ),
     );
     await tester.pumpAndSettle();
     expect(find.byType(HomeScreen), findsOneWidget);
