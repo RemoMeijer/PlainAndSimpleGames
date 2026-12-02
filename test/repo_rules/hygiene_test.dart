@@ -128,12 +128,25 @@ void main() {
       final code = [
         for (final path in appSources) File(path).readAsStringSync(),
       ].join('\n');
-      expect([
-        for (final key in keys)
-          if (!RegExp('\\.$key\\b').hasMatch(code)) key,
-      ], isEmpty);
+      expect(_unusedKeys(keys, code), isEmpty);
+    });
+
+    test('a key named only in a comment counts as unused', () {
+      const code = 'final a = l10n.shellUsed; // l10n.shellOnlyInComment\n';
+      expect(_unusedKeys(['shellUsed', 'shellOnlyInComment'], code), [
+        'shellOnlyInComment',
+      ]);
     });
   });
+}
+
+/// The [keys] that no code in [source] reads as `.key`; comments do not count.
+List<String> _unusedKeys(List<String> keys, String source) {
+  final code = withoutComments(source);
+  return [
+    for (final key in keys)
+      if (!RegExp('\\.$key\\b').hasMatch(code)) key,
+  ];
 }
 
 /// A line without its `//` comment.

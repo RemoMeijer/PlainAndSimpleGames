@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
@@ -90,13 +91,13 @@ class _HomeScreenState extends State<HomeScreen> {
     if (_reducedMotion) {
       _pages.jumpToPage(page);
     } else {
-      _pages
-          .animateToPage(
-            page,
-            duration: HomeScreen.pageDuration,
-            curve: Curves.ease,
-          )
-          .ignore();
+      unawaited(
+        _pages.animateToPage(
+          page,
+          duration: HomeScreen.pageDuration,
+          curve: Curves.ease,
+        ),
+      );
     }
   }
 
@@ -104,28 +105,27 @@ class _HomeScreenState extends State<HomeScreen> {
     final duration = _reducedMotion
         ? Duration.zero
         : HomeScreen.transitionDuration;
-    Navigator.of(context)
-        .push(
-          PageRouteBuilder<void>(
-            transitionDuration: duration,
-            reverseTransitionDuration: duration,
-            pageBuilder: (context, _, _) => entry.open(
-              widget.storage,
-              widget.settings,
-              widget.stats,
-              widget.sound,
-            ),
-            transitionsBuilder: (context, animation, _, child) =>
-                FadeTransition(
-                  opacity: animation,
-                  child: ScaleTransition(
-                    scale: Tween(begin: 0.985, end: 1.0).animate(animation),
-                    child: child,
-                  ),
-                ),
+    unawaited(
+      Navigator.of(context).push(
+        PageRouteBuilder<void>(
+          transitionDuration: duration,
+          reverseTransitionDuration: duration,
+          pageBuilder: (context, _, _) => entry.open(
+            widget.storage,
+            widget.settings,
+            widget.stats,
+            widget.sound,
           ),
-        )
-        .ignore();
+          transitionsBuilder: (context, animation, _, child) => FadeTransition(
+            opacity: animation,
+            child: ScaleTransition(
+              scale: Tween(begin: 0.985, end: 1.0).animate(animation),
+              child: child,
+            ),
+          ),
+        ),
+      ),
+    );
   }
 
   KeyEventResult _onKey(FocusNode node, KeyEvent event, int count) {

@@ -103,7 +103,7 @@ if [ "${1:-}" = "--apk" ]; then
     if command -v fdroid >/dev/null; then
       run "fdroid scanner: $name" fdroid scanner --exit-code "$apk"
     else
-      echo "  skip  fdroid scanner: $name (fdroidserver not installed)"
+      fail "fdroid scanner: $name (fdroidserver not installed; pipx install fdroidserver)"
     fi
   done
 fi

@@ -13,8 +13,8 @@ tool/check.sh          # every check: rules, formatting, analysis, all tests
 ```
 
 `tool/check.sh` must pass before a pull request is opened. CI runs it again on every push and
-pull request. Release builds (`tool/check.sh --apk` plus an unsigned iOS build) run only for
-version tags or when started by hand. Format with
+pull request. Release builds (`tool/check.sh --apk`, which needs fdroidserver installed, plus an
+unsigned iOS build) run only for version tags or when started by hand. Format with
 `dart format lib test core`.
 
 ## One change = one issue = one branch = one pull request
@@ -26,8 +26,9 @@ version tags or when started by hand. Format with
 2. **Branch** from an up-to-date `main`: `<lane>/<issue>-<short-name>`, e.g.
    `klondike/12-auto-complete` or `engine/4-rng`.
 3. **Commits** are small and say why: `klondike: group auto-moves with the player's move`.
-4. **Pull request** with the template filled in. Keep it under ~400 changed lines (tests and
-   generated files not counted); split bigger work into several issues.
+4. **Pull request** with the template filled in. A pull request is one reviewable change. Past
+   ~400 changed lines (tests and generated files not counted), it says why it can't be split
+   along a real seam. Never split a pull request just for the number.
 5. **CI must be green** and the branch up to date with `main`.
 6. **Review** by someone other than the author (for AI agents: a separate reviewer session).
 7. **The maintainer merges** with *squash and merge*, so `main` gets one commit per pull
@@ -39,7 +40,7 @@ which release builds don't show. So `main` never needs long-lived branches.
 ## Lanes: who touches what
 
 Parallel work stays safe only when two changes never edit the same files. Each issue belongs to
-one lane and stays inside it; each lane owns its code *and* its tests:
+one lane and, by default, stays inside it; each lane owns its code *and* its tests:
 
 | Lane | Owns |
 |------|------|
@@ -55,7 +56,8 @@ one lane and stays inside it; each lane owns its code *and* its tests:
 
 The `tooling` and `docs` lanes, and the engine contract, are changed only by the maintainer or
 with the maintainer's approval in the issue. Two issues whose scopes overlap are never worked on
-at the same time.
+at the same time. An issue's scope lists the files it may touch, and it may span lanes when the
+maintainer approves it there; the table is the default.
 
 Files every lane may touch, with the rule that keeps merges trivial:
 

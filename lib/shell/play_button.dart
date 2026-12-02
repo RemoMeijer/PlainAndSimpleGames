@@ -64,9 +64,9 @@ class _PressableState extends State<Pressable>
     if (_reducedMotion) {
       _press.value = pressed ? 1 : 0;
     } else if (pressed) {
-      _press.forward().ignore();
+      unawaited(_press.forward());
     } else {
-      _press.reverse().ignore();
+      unawaited(_press.reverse());
     }
   }
 

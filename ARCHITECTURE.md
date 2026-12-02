@@ -16,7 +16,7 @@ then one game per release.
 
 | # | Rule | In practice |
 |---|------|-------------|
-| R1 | No Google dependencies | No Play Services, Firebase, Play Core, ML Kit, AdMob, runtime font downloads. **[checked]**: package allowlist and a Google-library scan. F-Droid's scanner must also pass before a release (`tool/check.sh --apk` runs it when installed). |
+| R1 | No Google dependencies | No Play Services, Firebase, Play Core, ML Kit, AdMob, runtime font downloads. **[checked]**: package allowlist and a Google-library scan. F-Droid's scanner must also pass before a release (`tool/check.sh --apk` runs it and fails if fdroidserver is not installed). |
 | R2 | No monetisation or tracking | No ads, analytics, crash reporting, accounts, purchases, notifications. |
 | R3 | No network | No networking code anywhere. The Android release build has no `INTERNET` permission. **[checked]** |
 | R4 | Plain games | Classic rules. No XP, unlocks, daily rewards or streak nagging. Undo, restart, stats and optional hints are fine. |
@@ -272,7 +272,7 @@ Total well under 50 KB; nothing grows over time.
 - **Hygiene [checked]:** source files have at most 800 lines; no `// ignore:` comments; no
   `debugPrint` or `dart:developer`; no skipped tests; TODO/FIXME/HACK comments name their issue as
   `TODO(#123): …`; no Markdown files beyond the documented ones; stricter lints (no catch without
-  `on`, no discarded futures, only `Exception`s thrown).
+  `on`, no discarded futures, only `Exception`s or `Error`s thrown (`only_throw_errors`)).
 
 ## 10. Tests
 
