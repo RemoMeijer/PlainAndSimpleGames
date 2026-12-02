@@ -77,15 +77,16 @@ void main() {
       expect(bestTarget(t, 6, 1), move(6, 8));
     });
 
-    test(
-      'a king at the bottom of a column is not moved to another empty one',
-      () {
-        final s = board(piles: {6: 'Kd Qs'});
-        expect(bestTarget(s, 6, 0), isNull);
-        final lone = board(piles: {6: 'Kd'});
-        expect(bestTarget(lone, 6, 0), isNull);
-      },
-    );
+    test('a king at the bottom of a column walks to the next empty one on its right, wrapping', () {
+      final s = board(piles: {6: 'Kd Qs', 7: '5c'});
+      expect(bestTarget(s, 6, 0), move(6, 8, 2));
+      final last = board(piles: {12: 'Kd', 6: '5c'});
+      expect(bestTarget(last, 12, 0), move(12, 7, 1));
+      final full = board(
+        piles: {for (var p = 6; p <= 12; p++) p: p == 9 ? 'Kd' : '5c'},
+      );
+      expect(bestTarget(full, 9, 0), isNull);
+    });
 
     test('a king that has face-down cards under it does move', () {
       final s = board(piles: {6: '3c Kd Qs'}, down: {6: 1});

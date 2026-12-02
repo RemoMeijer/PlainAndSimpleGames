@@ -12,7 +12,8 @@ const _rules = KlondikeRules();
 /// - Waste: only the top card responds, so fanned cards under it give null.
 /// - Column: only face-up cards, moving the run from [index] up. Its foundation (top card only),
 ///   then the first non-empty column it fits in pile order 6 → 12, then the leftmost empty
-///   column; a king already at the bottom of its column stays put.
+///   column; a king already at the bottom of its column goes to the next empty column to its
+///   right, wrapping.
 /// - Foundation: only the top card, to a column by the same order (C9).
 KlondikeMove? bestTarget(KlondikeState state, int pile, int index) {
   if (pile == stockPile) {
@@ -38,14 +39,18 @@ KlondikeMove? bestTarget(KlondikeState state, int pile, int index) {
     for (var to = firstColumnPile; to < pileCount; to++)
       if (to != pile && state.piles[to].isNotEmpty) to,
   ];
-  // Every empty column is equally good, so only the leftmost is tried. A king already at the
-  // bottom of a column gains nothing from another one.
-  if (!(isColumn(pile) && index == 0)) {
-    for (var to = firstColumnPile; to < pileCount; to++) {
-      if (to != pile && state.piles[to].isEmpty) {
-        targets.add(to);
-        break;
-      }
+  // Every empty column is equally good, so only one is tried: the leftmost. A king already at
+  // the bottom of a column gains no move, but players who like a tidy table may still move it:
+  // it goes to the next empty column to its right, wrapping, so repeated taps walk it along.
+  final columns = pileCount - firstColumnPile;
+  final fromBottom = isColumn(pile) && index == 0;
+  for (var step = 0; step < columns; step++) {
+    final to = fromBottom
+        ? firstColumnPile + (pile - firstColumnPile + 1 + step) % columns
+        : firstColumnPile + step;
+    if (to != pile && state.piles[to].isEmpty) {
+      targets.add(to);
+      break;
     }
   }
   for (final to in targets) {

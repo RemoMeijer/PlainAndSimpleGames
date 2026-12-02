@@ -138,8 +138,9 @@ the soft "can't" sound.
 
 - **Tap a face-up card in the waste or a column:** move it (with the cards on top of it) to the best legal place: its
   foundation (top card only) → the first non-empty column it fits, in pile order 6 → 12 → the
-  leftmost empty column. A king that already lies at the bottom of a column is not moved to
-  another empty column. Nothing legal: a small shake and the "can't" sound.
+  leftmost empty column. A king that already lies at the bottom of a column moves to the next
+  empty column to its right, wrapping (PO 2026-12-02: some players like a tidy table more than
+  a low move count). Nothing legal: a small shake and the "can't" sound.
 - **Tap a foundation's top card:** move it back down to the first column it fits, same order
   **[C9]**.
 - **Draw-3 waste:** only the top card responds; the fanned cards under it don't.
