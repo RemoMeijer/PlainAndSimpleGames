@@ -274,9 +274,9 @@ Positions at a 390 pt wide screen (scale them with the width; let them run off t
   2026. It is a soft, rounded sans that gives the whole app the toy-like voice of the mockup on
   every platform; Android has no rounded system font, and Flutter can't reach iOS's SF Rounded.
   Ship **one variable font file** (weight axis, covering 400–900) **subset to Latin**, about
-  0.1 MB, with its licence file. Until it is added, use the system font (Roboto on Android, San
-  Francisco on iOS) with the same sizes and weights; nothing else changes. Adding it changes
-  ARCHITECTURE.md R5 ("no bundled fonts") and its repo-rule check in the same task.
+  0.1 MB, with its licence file. It is bundled as `assets/fonts/Nunito-Latin.ttf` (family
+  `Nunito`, about 90 KB) with `assets/fonts/OFL.txt`; ARCHITECTURE.md R5 and its repo-rule check
+  allow exactly this one font.
 - **Weights:** 700 for labels, 750–800 for card ranks, the Play label, the win headline and
   numbers. Never thin or light weights.
 - **Spaced small caps:** labels are drawn in capitals with wide tracking. Write the ARB strings

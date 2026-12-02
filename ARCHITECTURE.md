@@ -20,7 +20,7 @@ then one game per release.
 | R2 | No monetisation or tracking | No ads, analytics, crash reporting, accounts, purchases, notifications. |
 | R3 | No network | No networking code anywhere. The Android release build has no `INTERNET` permission. **[checked]** |
 | R4 | Plain games | Classic rules. No XP, unlocks, daily rewards or streak nagging. Undo, restart, stats and optional hints are fine. |
-| R5 | Small | Graphics are drawn in code by default. Images only where they clearly beat code (e.g. illustrated court cards), as small PNG/WebP files in `assets/images/`, approved in an issue; about 300 KB for all images together. The look sheet's screenshots in `docs/look/` are documentation, never shipped. No bundled fonts. Every package needs a reason. **[checked]** |
+| R5 | Small | Graphics are drawn in code by default. Images only where they clearly beat code (e.g. illustrated court cards), as small PNG/WebP files in `assets/images/`, approved in an issue; about 300 KB for all images together. The look sheet's screenshots in `docs/look/` are documentation, never shipped. One bundled font: Nunito (SIL Open Font License), one variable file subset to Latin, in `assets/fonts/` with its licence. Every package needs a reason. **[checked]** |
 | R6 | Light on CPU and battery | No game loop. Draw only when something changed. |
 | R7 | Deterministic | Same deal + same moves = same game, on every device and every version. **[checked]** by each game's replay test and golden saves. |
 
@@ -48,7 +48,8 @@ tablet-first layouts.
 │   └── test/
 ├── test/                    app tests; test/repo_rules/ checks the rules of this document
 ├── android/ ios/            native shells: storage (and later sound) channels only
-├── assets/                  sounds/ (short WAV effects), images/ (approved PNG/WebP only)
+├── assets/                  sounds/ (short WAV effects), images/ (approved PNG/WebP only),
+│                            fonts/ (Nunito, Latin subset, + OFL.txt)
 ├── docs/games/<id>.md       one design sheet per game: the choices it makes within these rules
 ├── docs/look.md             the look sheet: colours, shapes, type, motion and sound of every screen
 ├── docs/look/               screenshots for the look sheet (WebP, never shipped in the app)
@@ -248,8 +249,8 @@ Total well under 50 KB; nothing grows over time.
   player action, never while idle, and are off when the system asks for reduced motion. Heavy work (solvers) runs in `Isolate.run`,
   seeded.
 - **Size.** Drawn in code first; approved PNG/WebP images only in `assets/images/` (no SVG: it
-  needs a package); no bundled fonts; a few short WAV effects. Each game should add about 150 KB
-  at most.
+  needs a package); one bundled font (Nunito, Latin subset, about 90 KB); a few short WAV
+  effects. Each game should add about 150 KB at most.
 - **Hygiene [checked]:** source files have at most 400 lines; no `// ignore:` comments; no
   `debugPrint` or `dart:developer`; no skipped tests; TODO/FIXME/HACK comments name their issue as
   `TODO(#123): …`; no Markdown files beyond the documented ones; stricter lints (no catch without

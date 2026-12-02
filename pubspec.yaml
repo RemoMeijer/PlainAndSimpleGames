@@ -35,3 +35,9 @@ flutter:
   uses-material-design: true
   # Runs gen-l10n: lib/l10n/*.arb -> lib/l10n/app_localizations*.dart
   generate: true
+  # The one bundled font (ARCHITECTURE.md R5, docs/look.md §5): variable, wght axis, Latin
+  # subset. Licence: assets/fonts/OFL.txt.
+  fonts:
+    - family: Nunito
+      fonts:
+        - asset: assets/fonts/Nunito-Latin.ttf
