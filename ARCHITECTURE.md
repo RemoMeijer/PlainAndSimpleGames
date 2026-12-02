@@ -159,7 +159,7 @@ Principles:
 |-------|---------|-------|
 | Fresh | Dealt, not started | Not counted. "New game" re-deals. |
 | Playing | Started, `outcome` is playing | Not recorded yet; the clock runs while on screen. |
-| Won / Lost | `outcome` says so | Played + result recorded, save deleted. |
+| Won / Lost | `outcome` says so | Played + result recorded; the save holds the finished game until the next deal is saved over it. |
 | Abandoned | New game or Give up while Playing | Recorded as played + lost, after a confirmation. |
 
 - "Restart" replays the same deal; it stays the same game and keeps `started`.
@@ -167,6 +167,10 @@ Principles:
 - Auto-moves are added only to a player's action: never on undo, redo, restart or load, and
   never before the first move.
 - A save of a finished game is dropped on load without touching stats.
+- A result (won, lost or abandoned) is recorded only after the save that ends the game has
+  landed: the finished game's, or the new deal's for an abandoned one. So the save never goes
+  back to a game the stats already counted. A kill between the two writes, or a failed save,
+  loses that one result rather than counting it twice.
 
 ## 7. Saves and storage
 
@@ -176,7 +180,7 @@ Files live in the app's private folder (`AppStorage`, `lib/platform/storage.dart
 |------|----------|
 | `settings.json` | theme, animations, sound, default options per game (model: `lib/session/settings.dart`) |
 | `stats.json` | counters per game and stats key |
-| `saves/<gameId>.json` | the one in-progress game of that type |
+| `saves/<gameId>.json` | the one current game of that type: in progress, or finished until the next deal |
 
 Total well under 50 KB; nothing grows over time.
 
@@ -190,6 +194,10 @@ Total well under 50 KB; nothing grows over time.
   moves.
 - **Verified on load:** every move must be legal and the final hash must match; otherwise the
   save is dropped quietly. A broken file counts as no file; the app never crashes on one.
+- **Unreadable is not missing:** only a missing file or broken content (not UTF-8, not JSON)
+  reads as no file. A file that is there but cannot be read (permissions, a failing disk)
+  throws, so nothing is written over it: the game shows an error page with a way home, and
+  settings and stats start from the defaults and stay in memory for that run.
 - **Written** after every move group, when a game ends and when the app is hidden. Writes are
   atomic (`.tmp` + flush + rename) and run one at a time.
 - **Where:** a platform channel `plainsimplegames/storage` returns Android's `filesDir` or iOS's

@@ -281,5 +281,15 @@
         "type": "String"
       }
     }
+  },
+
+  "sessionLoadFailed": "This game could not be opened. Its save is kept.",
+  "@sessionLoadFailed": {
+    "description": "Shown instead of a game when its save is there but cannot be read (for example a disk error). The save is not changed."
+  },
+
+  "sessionHome": "Home",
+  "@sessionHome": {
+    "description": "The chip below sessionLoadFailed (shown in capitals), and its screen-reader label: goes back to the home screen."
   }
 }

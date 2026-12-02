@@ -39,20 +39,22 @@ void main() {
   /// The controller the game screen was last built with; null until the save was read.
   _Klondike? shown;
 
-  /// The app on a storage of its own for [dir], as `main` makes it at every start.
-  Widget app() => MaterialApp(
-    home: SessionHost(
-      rules: _rules,
-      storage: AppStorage(dir),
-      settings: settings,
-      stats: stats,
-      sound: SoundEffects(settings, FakeSound()),
-      screen: (_Klondike controller, _, _) {
-        shown = controller;
-        return const SizedBox();
-      },
-    ),
+  /// The game's host on a storage of its own for [dir], as `main` makes it at every start.
+  Widget host() => SessionHost(
+    rules: _rules,
+    storage: AppStorage(dir),
+    settings: settings,
+    stats: stats,
+    sound: SoundEffects(settings, FakeSound()),
+    screen: (_Klondike controller, _, _) {
+      shown = controller;
+      return const SizedBox();
+    },
+    failed: (error) => Text('failed: ${error.runtimeType}'),
   );
+
+  /// The app with the game as its first page.
+  Widget app() => MaterialApp(home: host());
 
   File saveFile() => File('${dir.path}/saves/klondike.json');
 
@@ -175,11 +177,44 @@ void main() {
     shown!
       ..play([_draw])
       ..newGame();
+    // Recorded once the new deal's save has landed.
+    await pumpUntil(tester, () => File('${dir.path}/stats.json').existsSync());
     expect(stats.stats.of('klondike', 'draw1'), (
       played: 1,
       won: 0,
       bestMs: null,
     ));
-    await pumpUntil(tester, () => File('${dir.path}/stats.json').existsSync());
   });
+
+  testWidgets(
+    'a save that cannot be read: the error is reported, the error page shows, back works',
+    (tester) async {
+      // A folder where the save goes: it is there, but cannot be read as a file.
+      Directory('${dir.path}/saves/klondike.json').createSync(recursive: true);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Builder(
+            builder: (context) => TextButton(
+              onPressed: () =>
+                  Navigator.of(context)
+                      .push(MaterialPageRoute<void>(builder: (_) => host())),
+              child: const Text('open'),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('open'));
+      final failed = find.textContaining('failed: ');
+      await pumpUntil(tester, () => failed.evaluate().isNotEmpty);
+      // Reported to Flutter's error reporting, which a widget test turns into this exception.
+      expect(tester.takeException(), isA<FileSystemException>());
+      await tester.pumpAndSettle();
+      expect(failed, findsOneWidget);
+      expect(shown, isNull);
+
+      expect(await tester.binding.handlePopRoute(), isTrue);
+      await tester.pumpAndSettle();
+      expect(find.text('open'), findsOneWidget);
+    },
+  );
 }

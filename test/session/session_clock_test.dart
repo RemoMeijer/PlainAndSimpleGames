@@ -163,6 +163,8 @@ void main() {
       c.play([1]);
       _now = 2500;
       c.play([1, 1]);
+      // Recorded once the save of the won game has landed; the read waits for it.
+      await _storage.readJson('saves/three.json');
       expect(_stats.stats.of('three', 'all'), (
         played: 1,
         won: 1,
@@ -184,6 +186,8 @@ void main() {
         ..play([_draw])
         ..undo()
         ..newGame();
+      // Recorded once the new deal's save has landed; the read waits for it.
+      await _storage.readJson('saves/klondike.json');
       expect(_stats.stats.of('klondike', 'draw1'), (
         played: 1,
         won: 0,

@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:plainsimplegames_core/engine/rules.dart';
 
 import '../platform/storage.dart';
+import 'read_or_report.dart';
 
 /// The player's settings (ARCHITECTURE.md §7), as stored in `settings.json`.
 ///
@@ -52,14 +53,19 @@ final class Settings {
 
 /// The app's one [Settings], loaded at start and saved in `settings.json` on every change.
 final class SettingsController extends ChangeNotifier {
-  SettingsController._(this._storage, this._settings);
+  SettingsController._(this._storage, this._settings, this._writable);
 
-  /// Reads `settings.json` from [storage]; a missing or broken file gives the defaults.
-  static Future<SettingsController> load(AppStorage storage) async =>
-      SettingsController._(
-        storage,
-        Settings.fromJson(await storage.readJson(_fileName)),
-      );
+  /// Reads `settings.json` from [storage]; a missing or broken file gives the defaults. Never
+  /// throws: a file that cannot be read gives the defaults too, and is then never written over
+  /// (see [readOrReport]).
+  static Future<SettingsController> load(AppStorage storage) async {
+    final read = await readOrReport(storage, _fileName);
+    return SettingsController._(
+      storage,
+      Settings.fromJson(read.json),
+      read.writable,
+    );
+  }
 
   static const _fileName = 'settings.json';
 
@@ -67,12 +73,17 @@ final class SettingsController extends ChangeNotifier {
 
   Settings _settings;
 
+  /// False when `settings.json` was there but could not be read: changes then last until the
+  /// app is closed.
+  final bool _writable;
+
   Settings get settings => _settings;
 
-  /// Changes apply at once and are saved; there is no OK button (look.md §8.6).
+  /// Changes apply at once and are saved, unless the file could not be read; there is no OK
+  /// button (look.md §8.6).
   set settings(Settings value) {
     _settings = value;
-    unawaited(_save(value));
+    if (_writable) unawaited(_save(value));
     notifyListeners();
   }
 

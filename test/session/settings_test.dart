@@ -7,6 +7,8 @@ import 'package:plainsimplegames/session/settings.dart';
 import 'package:plainsimplegames_core/games/klondike/options.dart';
 import 'package:plainsimplegames_core/games/klondike/rules.dart';
 
+import 'unreadable.dart';
+
 const _rules = KlondikeRules();
 const _three = KlondikeOptions(draw: DrawCount.three);
 
@@ -94,6 +96,24 @@ void main() {
       file().writeAsStringSync('{"sound": fal');
       final controller = await SettingsController.load(storage);
       expect(controller.settings.sound, isTrue);
+    });
+
+    test('a file that cannot be read gives the defaults, is reported and never written over', () async {
+      const text = '{"sound": false, "options": {}}';
+      file().writeAsStringSync(text);
+      final errors = reportedErrors();
+      final controller = await withUnreadable(
+        'settings.json',
+        () => SettingsController.load(storage),
+      );
+      expect(controller.settings.sound, isTrue);
+      expect(errors, hasLength(1));
+
+      controller.setOptions(_rules, _three);
+      expect(controller.optionsFor(_rules).draw, DrawCount.three);
+      // The read waits for any write the change queued.
+      await storage.readJson('settings.json');
+      expect(file().readAsStringSync(), text);
     });
 
     test('saves every change, and a new load reads it back', () async {

@@ -5,6 +5,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:plainsimplegames/platform/storage.dart';
 import 'package:plainsimplegames/session/stats.dart';
 
+import 'unreadable.dart';
+
 void main() {
   late Directory dir;
   late AppStorage storage;
@@ -64,6 +66,25 @@ void main() {
       expect(again.stats.of('klondike', 'draw1').played, 1);
     });
   }
+
+  test('a file that cannot be read gives empty stats, is reported and never written over', () async {
+    const text = '{"klondike": {"draw1": {"played": 3, "won": 1}}}';
+    file().writeAsStringSync(text);
+    final errors = reportedErrors();
+    final stats = await withUnreadable(
+      'stats.json',
+      () => StatsController.load(storage),
+    );
+    expect(stats.stats.toJson(), isEmpty);
+    expect(errors, hasLength(1));
+    expect(errors.single.exception, isA<FileSystemException>());
+
+    stats.record('klondike', 'draw1', won: true, timeMs: 9000);
+    expect(stats.stats.of('klondike', 'draw1').played, 1);
+    // The read waits for any write the record queued.
+    await storage.readJson('stats.json');
+    expect(file().readAsStringSync(), text);
+  });
 
   test('a broken entry is dropped and the sound ones are kept', () async {
     file().writeAsStringSync(

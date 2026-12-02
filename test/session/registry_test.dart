@@ -1,10 +1,13 @@
 import 'dart:io';
 
-import 'package:flutter/widgets.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:plainsimplegames/l10n/app_localizations.dart';
 import 'package:plainsimplegames/platform/storage.dart';
 import 'package:plainsimplegames/registry.dart';
+import 'package:plainsimplegames/retro/colors.dart';
 import 'package:plainsimplegames/retro/cover.dart';
+import 'package:plainsimplegames/retro/theme.dart';
 import 'package:plainsimplegames/session/session_controller.dart';
 import 'package:plainsimplegames/session/settings.dart';
 import 'package:plainsimplegames/session/sound_effects.dart';
@@ -197,5 +200,50 @@ void main() {
       expect(shown, hasLength(2));
       expect(shown.first, isNot(same(shown.last)));
     });
+
+    testWidgets(
+      'a game that cannot be loaded shows the error page, and Home goes back',
+      (tester) async {
+        // A folder where the save goes: it is there, but cannot be read as a file.
+        Directory(saveFile().path).createSync(recursive: true);
+        await tester.pumpWidget(
+          MaterialApp(
+            localizationsDelegates: const [
+              AppLocalizations.delegate,
+              ...GlobalMaterialLocalizations.delegates,
+            ],
+            supportedLocales: AppLocalizations.supportedLocales,
+            theme: retroTheme(RetroColors.light),
+            home: Builder(
+              builder: (context) => TextButton(
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) =>
+                        _erased.single.open(storage, settings, stats, sound),
+                  ),
+                ),
+                child: const Text('open'),
+              ),
+            ),
+          ),
+        );
+        await tester.tap(find.text('open'));
+        final l10n = AppLocalizations.of(
+          tester.element(find.byType(Navigator)),
+        );
+        final message = find.text(l10n.sessionLoadFailed);
+        await pumpUntil(tester, () => message.evaluate().isNotEmpty);
+        // Reported to Flutter's error reporting, which a widget test turns into this exception.
+        expect(tester.takeException(), isA<FileSystemException>());
+        await tester.pumpAndSettle();
+        expect(message, findsOneWidget);
+        expect(find.byType(_TestScreen), findsNothing);
+
+        await tester.tap(find.bySemanticsLabel(l10n.sessionHome));
+        await tester.pumpAndSettle();
+        expect(find.text('open'), findsOneWidget);
+        expect(find.text(l10n.sessionLoadFailed), findsNothing);
+      },
+    );
   });
 }

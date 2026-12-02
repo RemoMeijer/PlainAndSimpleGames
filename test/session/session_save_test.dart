@@ -239,7 +239,7 @@ void main() {
     });
 
     test(
-      'a won game deletes its save, and the next new game is saved',
+      'a won game is saved as won, and the next new game is saved',
       () async {
         final seeds = [5, 6].iterator;
         final c = await SessionController.load(
@@ -252,13 +252,18 @@ void main() {
           ..play([1])
           ..play([1, 1]);
         expect(c.outcome, Outcome.won);
-        expect(await _storage.readJson('saves/three.json'), isNull);
+        Future<int?> savedState() async =>
+            const SaveCodec(ThreeMoves())
+                .decode(await _storage.readJson('saves/three.json'))
+                ?.session
+                .state;
+        expect(await savedState(), 3);
 
         await _hideAndShow();
         expect(
-          await _storage.readJson('saves/three.json'),
-          isNull,
-          reason: 'hiding the app does not bring the finished game back',
+          await savedState(),
+          3,
+          reason: 'hiding the app does not bring the game before the win back',
         );
 
         c.newGame();

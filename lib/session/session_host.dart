@@ -18,6 +18,11 @@ import 'stats.dart';
 ///
 /// The controller is made and disposed here rather than by the screen, so every game screen
 /// only listens to it and none can forget to dispose it.
+///
+/// If the game cannot be loaded (a save that is there but cannot be read, see
+/// [SessionController.load], or a bug), the error goes to Flutter's error reporting and the host
+/// shows [failed] instead of the game. That page comes from outside, because this layer may not
+/// use the look's widgets or the app's words (ARCHITECTURE.md §3).
 class SessionHost<O, D, S, M> extends StatefulWidget {
   const SessionHost({
     super.key,
@@ -27,6 +32,7 @@ class SessionHost<O, D, S, M> extends StatefulWidget {
     required this.stats,
     required this.sound,
     required this.screen,
+    required this.failed,
   });
 
   final Rules<O, D, S, M> rules;
@@ -47,14 +53,21 @@ class SessionHost<O, D, S, M> extends StatefulWidget {
   )
   screen;
 
+  /// The page shown when the game cannot be loaded, given what [SessionController.load] threw.
+  /// It offers the way back home; the save is left as it is.
+  final Widget Function(Object error) failed;
+
   @override
   State<SessionHost<O, D, S, M>> createState() =>
       _SessionHostState<O, D, S, M>();
 }
 
 class _SessionHostState<O, D, S, M> extends State<SessionHost<O, D, S, M>> {
-  /// Null while the save is being read.
+  /// Null while the save is being read, and when it could not be.
   SessionController<O, D, S, M>? _controller;
+
+  /// What loading the game threw; null unless it did.
+  Object? _error;
 
   @override
   void initState() {
@@ -63,12 +76,30 @@ class _SessionHostState<O, D, S, M> extends State<SessionHost<O, D, S, M>> {
   }
 
   Future<void> _load() async {
-    final controller = await SessionController.load(
-      widget.rules,
-      widget.storage,
-      newOptions: () => widget.settings.optionsFor(widget.rules),
-      stats: widget.stats,
-    );
+    final SessionController<O, D, S, M> controller;
+    try {
+      controller = await SessionController.load(
+        widget.rules,
+        widget.storage,
+        newOptions: () => widget.settings.optionsFor(widget.rules),
+        stats: widget.stats,
+      );
+      // Errors (bugs) too: whatever went wrong, the player gets a page with a way out rather
+      // than an empty one, and the error is still reported.
+    } on Object catch (error, stack) {
+      FlutterError.reportError(
+        FlutterErrorDetails(
+          exception: error,
+          stack: stack,
+          library: 'session',
+          context: ErrorDescription(
+            'while loading the ${widget.rules.id} game',
+          ),
+        ),
+      );
+      if (mounted) setState(() => _error = error);
+      return;
+    }
     if (!mounted) {
       // The player left before the save was read: no screen will ever show this controller.
       controller.dispose();
@@ -86,6 +117,8 @@ class _SessionHostState<O, D, S, M> extends State<SessionHost<O, D, S, M>> {
   @override
   Widget build(BuildContext context) {
     final controller = _controller;
+    final error = _error;
+    if (error != null) return widget.failed(error);
     // An empty page in the theme's colours: reading a save of a few KB takes milliseconds, less
     // than the page transition, so anything more would only flash.
     return controller == null

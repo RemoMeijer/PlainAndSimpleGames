@@ -351,6 +351,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{rank, select, ace{A} two{2} three{3} four{4} five{5} six{6} seven{7} eight{8} nine{9} ten{10} jack{J} queen{Q} king{K} other{}}'**
   String klondikeRankLetter(String rank);
+
+  /// Shown instead of a game when its save is there but cannot be read (for example a disk error). The save is not changed.
+  ///
+  /// In en, this message translates to:
+  /// **'This game could not be opened. Its save is kept.'**
+  String get sessionLoadFailed;
+
+  /// The chip below sessionLoadFailed (shown in capitals), and its screen-reader label: goes back to the home screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Home'**
+  String get sessionHome;
 }
 
 class _AppLocalizationsDelegate

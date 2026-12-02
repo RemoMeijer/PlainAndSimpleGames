@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:plainsimplegames/platform/storage.dart';
@@ -96,8 +97,7 @@ final class _SpyFile implements File {
   }
 
   @override
-  Future<String> readAsString({Encoding encoding = utf8}) =>
-      _file.readAsString(encoding: encoding);
+  Future<Uint8List> readAsBytes() => _file.readAsBytes();
 
   @override
   Future<FileSystemEntity> delete({bool recursive = false}) async {
@@ -148,6 +148,30 @@ void main() {
   test('a broken file reads as null instead of throwing', () async {
     File('${dir.path}/stats.json').writeAsStringSync('{"played": 3,');
     expect(await storage.readJson('stats.json'), isNull);
+  });
+
+  test('a file that is not UTF-8 counts as broken and reads as null', () async {
+    File('${dir.path}/stats.json').writeAsBytesSync([0x7b, 0xff, 0xfe, 0x7d]);
+    expect(await storage.readJson('stats.json'), isNull);
+  });
+
+  test('a file that is there but cannot be read throws', () async {
+    // A folder in its place: reading it fails, but not because nothing is there.
+    Directory('${dir.path}/saves/k.json').createSync(recursive: true);
+    await expectLater(
+      storage.readJson('saves/k.json'),
+      throwsA(
+        isA<FileSystemException>().having(
+          (e) => e is PathNotFoundException,
+          'is PathNotFoundException',
+          isFalse,
+        ),
+      ),
+    );
+  });
+
+  test('a file in a missing folder reads as null', () async {
+    expect(await storage.readJson('saves/none.json'), isNull);
   });
 
   test(
@@ -228,7 +252,7 @@ void main() {
   });
 
   test(
-    'files share one chain: stats are written before the save is deleted',
+    'files share one chain: each operation ends before the next starts',
     () async {
       await spied((s, spy) async {
         final gate = spy.hold('write saves/k.json=1');
@@ -239,8 +263,8 @@ void main() {
         gate.release.complete();
         await Future.wait([save, stats, del]);
 
-        // Each operation ends before the next starts: nothing runs in parallel,
-        // so the stats never land before the earlier save write has finished.
+        // Nothing runs in parallel, so a write lands only after every write
+        // requested before it, whatever its file.
         expect(spy.log, [
           '+ write saves/k.json=1',
           '- write saves/k.json=1',
@@ -255,7 +279,7 @@ void main() {
     },
   );
 
-  test('a waiting save is written before the stats and the delete', () async {
+  test('waiting operations for other files all run, in order', () async {
     await spied((s, spy) async {
       final gate = spy.hold('write settings.json=0');
       final settings = s.writeJson('settings.json', 0);
@@ -276,24 +300,25 @@ void main() {
   });
 
   test('the finished game is saved before the win is counted', () async {
-    // Save 49 in flight; save 50 must not be replaced by the later delete, or
-    // the disk would show save 49 plus the win, and a crash could count the
-    // win twice (ARCHITECTURE.md section 6).
+    // Save 49 in flight; save 50, the won game, must land before the stats
+    // and must not be replaced by the next game's save 51, or a kill could
+    // leave save 49 plus the win, and the win would be counted twice
+    // (ARCHITECTURE.md section 6).
     await spied((s, spy) async {
       final gate = spy.hold('write saves/k.json=49');
       final save49 = s.writeJson('saves/k.json', 49);
       await gate.entered.future;
       final save50 = s.writeJson('saves/k.json', 50);
       final stats = s.writeJson('stats.json', 'won');
-      final del = s.delete('saves/k.json');
+      final save51 = s.writeJson('saves/k.json', 51);
       gate.release.complete();
-      await Future.wait([save49, save50, stats, del]);
+      await Future.wait([save49, save50, stats, save51]);
 
       expect(spy.started, [
         'write saves/k.json=49',
         'write saves/k.json=50',
         'write stats.json="won"',
-        'delete saves/k.json',
+        'write saves/k.json=51',
       ]);
     });
   });

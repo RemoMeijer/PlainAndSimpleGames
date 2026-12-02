@@ -4,19 +4,21 @@ import 'package:flutter/foundation.dart';
 import 'package:plainsimplegames_core/engine/stats.dart';
 
 import '../platform/storage.dart';
+import 'read_or_report.dart';
 
 /// The app's one [Stats], loaded at start and saved in `stats.json` (ARCHITECTURE.md §7) every
 /// time a game is recorded. What counts and when is the `SessionController`'s part (§6).
 final class StatsController {
-  StatsController._(this._storage, this._stats);
+  StatsController._(this._storage, this._stats, this._writable);
 
   /// Reads `stats.json` from [storage]; a missing or broken file gives empty stats, and a
-  /// broken entry is dropped on its own (see [Stats.fromJson]).
-  static Future<StatsController> load(AppStorage storage) async =>
-      StatsController._(
-        storage,
-        Stats.fromJson(await storage.readJson(_fileName)),
-      );
+  /// broken entry is dropped on its own (see [Stats.fromJson]). Never throws: a file that
+  /// cannot be read gives empty stats too, and is then never written over (see
+  /// [readOrReport]).
+  static Future<StatsController> load(AppStorage storage) async {
+    final read = await readOrReport(storage, _fileName);
+    return StatsController._(storage, Stats.fromJson(read.json), read.writable);
+  }
 
   static const _fileName = 'stats.json';
 
@@ -24,12 +26,17 @@ final class StatsController {
 
   Stats _stats;
 
+  /// False when `stats.json` was there but could not be read: the stats of this run then stay
+  /// in memory.
+  final bool _writable;
+
   Stats get stats => _stats;
 
-  /// Records one ended game (see [Stats.record]) and saves the stats.
+  /// Records one ended game (see [Stats.record]) and saves the stats, unless the file could not
+  /// be read.
   void record(String game, String key, {required bool won, int? timeMs}) {
     _stats = _stats.record(game, key, won: won, timeMs: timeMs);
-    unawaited(_save(_stats));
+    if (_writable) unawaited(_save(_stats));
   }
 
   /// Like the settings' save, a failure cannot reach the game that ended, so it goes to

@@ -205,4 +205,11 @@ class AppLocalizationsEn extends AppLocalizations {
     });
     return '$_temp0';
   }
+
+  @override
+  String get sessionLoadFailed =>
+      'This game could not be opened. Its save is kept.';
+
+  @override
+  String get sessionHome => 'Home';
 }

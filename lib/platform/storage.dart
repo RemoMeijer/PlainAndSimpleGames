@@ -16,7 +16,8 @@ import 'package:flutter/services.dart';
 /// - A read waits for every write and delete requested before it, so leaving a
 ///   game and opening it again at once reads the save the leaving one queued.
 /// - A missing or broken file reads as `null`. The app never crashes on a bad
-///   file; a broken file counts as no file.
+///   file; a broken file counts as no file. A file that is there but cannot be
+///   read throws instead: it may hold a good game, so nobody may write over it.
 class AppStorage {
   AppStorage(this.directory);
 
@@ -44,7 +45,10 @@ class AppStorage {
   _Op? _waiting;
 
   /// Reads `name` (a path relative to [directory], e.g. `saves/klondike.json`)
-  /// and decodes it as JSON. Returns `null` if the file is missing or broken.
+  /// and decodes it as JSON. Returns `null` if the file is missing or broken
+  /// (not UTF-8 or not JSON). Any other error reading it, e.g. no permission or
+  /// a failing disk, is thrown as a [FileSystemException]: that file may be
+  /// readable next time, and treating it as missing would get it written over.
   ///
   /// It first waits for the writes and deletes requested before it, failed ones
   /// included. A write requested later may replace one still waiting (see
@@ -53,8 +57,10 @@ class AppStorage {
     final file = _file(name);
     await _lastWrite;
     try {
-      return jsonDecode(await file.readAsString());
-    } on FileSystemException {
+      // Bytes, not readAsString: that reports bad UTF-8 as a FileSystemException, which would
+      // look like a read error, not a broken file.
+      return jsonDecode(utf8.decode(await file.readAsBytes()));
+    } on PathNotFoundException {
       return null;
     } on FormatException {
       return null;

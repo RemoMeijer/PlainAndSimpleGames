@@ -14,9 +14,9 @@ import 'stats.dart';
 /// [Session], and the toolbar's actions on it (New, Undo, Redo, Restart).
 ///
 /// A controller from [load] keeps its game in `saves/<game id>.json` (§7): every change that
-/// notifies listeners (below) is saved at once, the save of a won or lost game is deleted, and
-/// hiding the app writes the game again if the last save failed. The constructor makes one that
-/// keeps the game in memory only, as tests use it.
+/// notifies listeners (below) is saved at once, a won or lost game included, and hiding the app
+/// writes the game again if the last save failed. The constructor makes one that keeps the game
+/// in memory only, as tests use it.
 ///
 /// Listeners are called exactly when something a screen shows changed: after a group was played,
 /// undone or redone, after a restart and after a new deal. A refused action changes nothing and
@@ -31,6 +31,11 @@ import 'stats.dart';
 /// (started, not won or lost) and on screen (§6): from the first move until the game ends, the
 /// app is hidden or the controller is disposed, as its screen goes. And it records each game
 /// in [StatsController] once, when it ends: won or lost by a move, or abandoned by [newGame].
+///
+/// A result is recorded only once the save that ends the game has landed: the finished game's
+/// save, or for an abandoned one the new deal's. So when the stats hold a result, the save no
+/// longer holds that game as playing, and a kill can never give the game back to be counted
+/// again. A kill between the two writes, or a save that fails, loses that one result instead.
 final class SessionController<O, D, S, M> extends ChangeNotifier {
   /// Deals the first game, kept in memory only: nothing is read or saved.
   ///
@@ -76,7 +81,9 @@ final class SessionController<O, D, S, M> extends ChangeNotifier {
   ///
   /// A save that is missing, broken or of a won or lost game gives a new deal: a broken file
   /// counts as no file (§7), and a finished game's result was recorded when it ended (§6), so
-  /// its save is only dropped, here by the new game's save written over it. A new game is
+  /// its save is only dropped, here by the new game's save written over it, and nothing is
+  /// recorded again. A save that is there but cannot be read throws, as [AppStorage.readJson]
+  /// does: it may hold a game in progress, so no new deal is written over it. A new game is
   /// saved before its first move because the app can be killed without notice: unsaved, the
   /// next open would deal different cards. A resumed game has nothing to redo, and undo works.
   /// The other parameters are as for the constructor.
@@ -104,7 +111,7 @@ final class SessionController<O, D, S, M> extends ChangeNotifier {
         saved.elapsedMs,
       );
     }
-    return SessionController._(
+    final controller = SessionController._(
       rules,
       newSeed,
       options,
@@ -113,7 +120,15 @@ final class SessionController<O, D, S, M> extends ChangeNotifier {
       storage,
       null,
       0,
-    ).._save();
+    );
+    try {
+      unawaited(controller._save());
+    } on Object {
+      // Nobody gets this controller, so nobody else could stop its lifecycle listener.
+      controller.dispose();
+      rethrow;
+    }
+    return controller;
   }
 
   final Rules<O, D, S, M> rules;
@@ -202,10 +217,12 @@ final class SessionController<O, D, S, M> extends ChangeNotifier {
   /// game is the screen's part (see [started]). A started game that isn't over is recorded as
   /// lost (§6); a fresh one is only re-dealt, and a finished one was recorded when it ended.
   void newGame() {
-    if (started && outcome == Outcome.playing) _record(won: false);
+    final abandoned = started && outcome == Outcome.playing
+        ? _result(won: false)
+        : null;
     _session = _dealt(rules, _newOptions(), _newSeed());
     _clock = const Clock();
-    _changed();
+    _changed(abandoned: abandoned);
   }
 
   /// Stops the clock and saves its time: the screen is gone.
@@ -221,25 +238,30 @@ final class SessionController<O, D, S, M> extends ChangeNotifier {
     return changed;
   }
 
-  /// Saves and records before notifying, so a listener that throws cannot cost the player the
-  /// move or the result. Only the group that ends the game gets here with a finished outcome: a
-  /// finished game takes no move, undo or restart, so it is recorded once.
-  void _changed() {
+  /// Saves, then records [abandoned] or the game's own end once that save has landed, so the
+  /// stats never get ahead of the save (see the class comment). Both are queued before
+  /// notifying, so a listener that throws cannot cost the player the move or the result.
+  /// Only the group that ends the game gets here
+  /// with a finished outcome: a finished game takes no move, undo or restart, so it is recorded
+  /// once.
+  void _changed({_Result? abandoned}) {
     _revision++;
     _runClock();
-    if (outcome != Outcome.playing) {
-      _record(won: outcome == Outcome.won, timeMs: elapsedMs);
+    final ended = outcome == Outcome.playing
+        ? abandoned
+        : _result(won: outcome == Outcome.won, timeMs: elapsedMs);
+    final saved = _save();
+    if (ended != null) {
+      unawaited(_recordWhenSaved(saved, ended));
+    } else {
+      unawaited(saved);
     }
-    _save();
     notifyListeners();
   }
 
-  void _record({required bool won, int? timeMs}) => _stats?.record(
-    rules.id,
-    rules.statsKey(_session.options),
-    won: won,
-    timeMs: timeMs,
-  );
+  /// The result of the game as it is now, taken before [newGame] replaces it.
+  _Result _result({required bool won, int? timeMs}) =>
+      (key: rules.statsKey(_session.options), won: won, timeMs: timeMs);
 
   /// Starts or stops the clock to match the game and the screen: it runs only while both say so.
   void _runClock() {
@@ -260,32 +282,48 @@ final class SessionController<O, D, S, M> extends ChangeNotifier {
   void _hide() {
     _onScreen = false;
     _runClock();
-    if (_savedRevision != _revision || _savedElapsedMs != elapsedMs) _save();
+    if (_savedRevision != _revision || _savedElapsedMs != elapsedMs) {
+      unawaited(_save());
+    }
   }
 
-  /// Queues the save of the game as it is now, or the deletion of its file once it is won or
-  /// lost: a finished game takes no move, and a save of it would only be dropped (§6).
-  void _save() {
+  /// Queues the save of the game as it is now. A won or lost game is saved too, not deleted:
+  /// [load] drops it without recording it again (§6), and until it lands the file must not
+  /// fall back to the game before the end, which a kill could then give back to be won again.
+  ///
+  /// Completes with whether the game is on disk: true once the write (or a newer one that
+  /// replaced it) has landed, and at once for a game kept in memory only; false when it failed.
+  Future<bool> _save() {
     final storage = _storage;
-    if (storage == null) return;
+    if (storage == null) return Future.value(true);
     final revision = _savedRevision = _revision;
     final elapsed = _savedElapsedMs = elapsedMs;
-    final name = _saveName(rules.id);
-    final done = outcome == Outcome.playing
-        ? storage.writeJson(
-            name,
-            SaveCodec(rules).encode(_session, elapsedMs: elapsed),
-          )
-        : storage.delete(name);
-    unawaited(_reportFailure(done, revision));
+    final done = storage.writeJson(
+      _saveName(rules.id),
+      SaveCodec(rules).encode(_session, elapsedMs: elapsed),
+    );
+    return _reportFailure(done, revision);
+  }
+
+  /// Records [result] once [saved] says the game is on disk (see the class comment). A game kept
+  /// in memory only records at once, as nothing can give it back.
+  Future<void> _recordWhenSaved(Future<bool> saved, _Result result) async {
+    if (_storage != null && !await saved) return;
+    _stats?.record(
+      rules.id,
+      result.key,
+      won: result.won,
+      timeMs: result.timeMs,
+    );
   }
 
   /// A save runs after the action that asked for it has returned, so a failure cannot reach the
   /// screen as an exception; it goes to Flutter's error reporting instead, like other errors
   /// nobody can catch. Errors (bugs) are not caught here and stay uncaught.
-  Future<void> _reportFailure(Future<void> save, int revision) async {
+  Future<bool> _reportFailure(Future<void> save, int revision) async {
     try {
       await save;
+      return true;
     } on Exception catch (exception, stack) {
       // Unless a newer save is on its way, the file is behind the game now.
       if (_savedRevision == revision) _savedRevision = -1;
@@ -297,9 +335,13 @@ final class SessionController<O, D, S, M> extends ChangeNotifier {
           context: ErrorDescription('while saving the ${rules.id} game'),
         ),
       );
+      return false;
     }
   }
 }
+
+/// One ended game, as [StatsController.record] takes it.
+typedef _Result = ({String key, bool won, int? timeMs});
 
 String _saveName(String gameId) => 'saves/$gameId.json';
 
