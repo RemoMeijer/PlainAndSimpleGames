@@ -61,6 +61,7 @@ void main() {
     final game = await SessionController.load(
       _rules,
       storage,
+      nowMs: () => 0,
       newSeed: () => seed,
       stats: stats,
     );
@@ -78,6 +79,7 @@ void main() {
       final c = await SessionController.load(
         _rules,
         storage,
+        nowMs: () => 0,
         newSeed: () => 5,
         stats: stats,
       );
@@ -103,6 +105,7 @@ void main() {
     final c = await SessionController.load(
       _rules,
       storage,
+      nowMs: () => 0,
       newSeed: () => (seeds..moveNext()).current,
       stats: stats,
     );
@@ -127,6 +130,7 @@ void main() {
       final c = await SessionController.load(
         _rules,
         storage,
+        nowMs: () => 0,
         newSeed: () => 5,
         stats: stats,
       );
@@ -157,7 +161,12 @@ void main() {
     await withUnreadable(
       'three.json',
       () => expectLater(
-        SessionController.load(_rules, storage, newSeed: () => 6),
+        SessionController.load(
+          _rules,
+          storage,
+          nowMs: () => 0,
+          newSeed: () => 6,
+        ),
         throwsA(isA<FileSystemException>()),
       ),
     );
@@ -179,6 +188,7 @@ void main() {
       final c = await SessionController.load(
         _rules,
         storage,
+        nowMs: () => 0,
         newSeed: () => 5,
         stats: stats,
       );

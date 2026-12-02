@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -39,10 +40,13 @@ void main() {
   /// The controller the game screen was last built with; null until the save was read.
   _Klondike? shown;
 
+  /// The storage of the app as last started: `main` makes a new one at every start.
+  late AppStorage storage;
+
   /// The game's host on a storage of its own for [dir], as `main` makes it at every start.
   Widget host() => SessionHost(
     rules: _rules,
-    storage: AppStorage(dir),
+    storage: storage = AppStorage(dir),
     settings: settings,
     stats: stats,
     sound: SoundEffects(settings, FakeSound()),
@@ -112,8 +116,20 @@ void main() {
       final afterTwo = first.state;
       await pumpUntil(tester, () => groupsOnDisk() == 2);
 
-      // The app is closed and started again on the same folder.
+      // The app is closed and started again on the folder. A real restart is a new process, so
+      // the writes of the closed app (the controller saves once more when it is disposed) are
+      // done by then; otherwise they race the new app's writes to the same temporary file.
+      final closed = storage;
       await tester.pumpWidget(const SizedBox());
+      var drained = false;
+      // A read waits for the writes requested before it; the pumps let their fake-zone
+      // continuations run.
+      unawaited(
+        closed
+            .readJson('saves/klondike.json')
+            .whenComplete(() => drained = true),
+      );
+      await pumpUntil(tester, () => drained);
       shown = null;
       await tester.pumpWidget(app());
       await pumpUntil(tester, () => shown != null);
