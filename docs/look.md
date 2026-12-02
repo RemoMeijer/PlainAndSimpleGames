@@ -464,8 +464,8 @@ upright):
 - The draw-3 waste fans sideways, **toward the columns**, into room kept free left of the
   side column (a downward fan would run into the foundations).
 - The columns are centred in what is left, so a gutter (at least 160 pt) lies on each side of
-  them. The chips and the title lie in the gutters: Home at the top and Undo at the bottom of
-  the left one; the title and move count at the top and Deal again at the bottom of the right
+  them. The chips and the title lie in the gutters: Home and the settings chip side by side at
+  the top (the menu opens under the settings chip) and Undo at the bottom of the left one; the title and move count at the top and Deal again at the bottom of the right
   one, next to the side column. They shrink rather than run onto the cards.
 - The card size is the largest that fits the width (seven columns, side column, fan room and
   both gutters), the side column (six cards, its gaps and the margins) and the worst-case
