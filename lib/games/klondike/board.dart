@@ -6,6 +6,7 @@ import 'package:plainsimplegames_core/games/klondike/cards.dart';
 import 'package:plainsimplegames_core/games/klondike/state.dart';
 
 import '../../l10n/app_localizations.dart';
+import '../../retro/colors.dart';
 import 'card_names.dart';
 import 'card_painter.dart';
 import 'input.dart';
@@ -57,7 +58,7 @@ class _KlondikeBoardState extends State<KlondikeBoard> {
       faceDown: l10n.klondikeFaceDown,
       stock: l10n.klondikeStock,
     );
-    final colors = cardColors(Theme.of(context).colorScheme);
+    final colors = cardColors(RetroColors.of(context));
     // The system's back-gesture zones stay free (ARCHITECTURE.md §8), and so does a display
     // cutout. Both are measured from the screen's edge, so the larger one counts.
     final gestures = MediaQuery.systemGestureInsetsOf(context);

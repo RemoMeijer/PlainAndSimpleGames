@@ -4,10 +4,11 @@ import 'dart:typed_data';
 import 'package:material_ui/material_ui.dart';
 import 'package:plainsimplegames_core/games/klondike/cards.dart';
 
+import '../../retro/colors.dart';
 import 'layout.dart' show upOffsetMin;
 
-/// The colours the board is drawn with. Taken plainly from the Material theme until the retro
-/// theme exists; a record, so two sets compare by value in `shouldRepaint`.
+/// The colours the board is drawn with, from the look sheet's card and Solitaire tokens
+/// (docs/look.md §3.2); a record, so two sets compare by value in `shouldRepaint`.
 typedef CardColors = ({
   Color table,
   Color face,
@@ -19,15 +20,16 @@ typedef CardColors = ({
   Color slot,
 });
 
-CardColors cardColors(ColorScheme scheme) => (
-  table: scheme.primaryContainer,
-  face: scheme.surface,
-  edge: scheme.outline,
-  black: scheme.onSurface,
-  red: scheme.error,
-  back: scheme.primary,
-  backLine: scheme.onPrimary.withValues(alpha: 0.6),
-  slot: scheme.onPrimaryContainer.withValues(alpha: 0.35),
+CardColors cardColors(RetroColors c) => (
+  table: c.table,
+  face: c.paper,
+  edge: c.paperEdge,
+  black: c.ink,
+  red: c.red,
+  back: c.back,
+  // The sheet draws the back's inner rule at 55 % opacity.
+  backLine: c.backLine.withValues(alpha: 0.55),
+  slot: c.slot,
 );
 
 /// Top of the corner index, as a fraction of the card height.

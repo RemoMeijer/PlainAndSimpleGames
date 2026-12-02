@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:plainsimplegames/games/klondike/card_painter.dart';
 import 'package:plainsimplegames/games/klondike/layout.dart';
+import 'package:plainsimplegames/retro/colors.dart';
 
 void main() {
   const cards = [Size(46, 64.4), Size(100, 140), Size(20, 28)];
@@ -37,6 +38,18 @@ void main() {
           same(painter),
         );
       }
+    }
+  });
+
+  test('cards are painted with the look sheet tokens, light and night', () {
+    for (final tokens in [RetroColors.light, RetroColors.night]) {
+      final colors = cardColors(tokens);
+      // Night cards stay light paper with dark ink (docs/look.md §12), never the dark chip.
+      expect(colors.face, tokens.paper);
+      expect(colors.black, tokens.ink);
+      expect(colors.red, tokens.red);
+      expect(colors.table, tokens.table);
+      expect(colors.back, tokens.back);
     }
   });
 }
