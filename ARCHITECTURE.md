@@ -227,7 +227,7 @@ Total well under 50 KB; nothing grows over time.
 - **Input.** Tap = the best legal move, drag = an explicit move. No double-tap handlers (they
   delay every single tap). Drags stay out of the system back-gesture zones.
 - **Events.** Each game has a pure `events(before, move, after)` function in its own core folder.
-  The app maps events to sounds and screen-reader announcements.
+  The app maps events to sound effects. No spoken announcements: the game never talks.
 - **Animating a group.** `Session` commits a whole group at once (and it is saved at once). The
   screen then animates the step states that `play` returned one after another, e.g. auto-complete
   sends the cards to the foundations one by one. The animation runs only while it plays; nothing
