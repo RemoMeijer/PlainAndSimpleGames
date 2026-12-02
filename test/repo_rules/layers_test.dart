@@ -118,9 +118,10 @@ void main() {
         if (indent <= assetsIndent && !line.trimLeft().startsWith('-')) {
           assetsIndent = null;
         } else if (!RegExp(r'^- assets/(sounds|images)/')
-            .hasMatch(line.trim())) {
+                .hasMatch(line.trim()) &&
+            line.trim() != '- assets/fonts/OFL.txt') {
           problems.add(
-            'pubspec.yaml:${i + 1}: asset outside assets/sounds|images/',
+            'pubspec.yaml:${i + 1}: asset outside assets/sounds|images/ and the font licence',
           );
         }
       }

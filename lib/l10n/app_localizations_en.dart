@@ -48,6 +48,32 @@ class AppLocalizationsEn extends AppLocalizations {
   String get shellPromise => 'No ads · No tracking · No network';
 
   @override
+  String get shellAbout => 'About';
+
+  @override
+  String get shellAboutPrivacyHeading => 'Privacy';
+
+  @override
+  String get shellAboutPrivacy =>
+      'No ads, no tracking, no accounts, no network. Your games and stats stay on this device.';
+
+  @override
+  String get shellAboutLicenceHeading => 'Licence';
+
+  @override
+  String get shellAboutLicence =>
+      'Free software under the GNU GPL v3 or later, with an App Store exception.';
+
+  @override
+  String get shellAboutSourceHeading => 'Source code';
+
+  @override
+  String get shellAboutLicences => 'Licences';
+
+  @override
+  String get shellAboutClose => 'Close';
+
+  @override
   String get klondikeTitle => 'Solitaire';
 
   @override

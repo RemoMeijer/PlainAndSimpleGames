@@ -20,7 +20,7 @@ then one game per release.
 | R2 | No monetisation or tracking | No ads, analytics, crash reporting, accounts, purchases, notifications. |
 | R3 | No network | No networking code anywhere. The Android release build has no `INTERNET` permission. **[checked]** |
 | R4 | Plain games | Classic rules. No XP, unlocks, daily rewards or streak nagging. Undo, restart, stats and optional hints are fine. |
-| R5 | Small | Graphics are drawn in code by default. Images only where they clearly beat code (e.g. illustrated court cards), as small PNG/WebP files in `assets/images/`, approved in an issue; about 300 KB for all images together. The look sheet's screenshots in `docs/look/` are documentation, never shipped. One bundled font: Nunito (SIL Open Font License), one variable file subset to Latin, in `assets/fonts/` with its licence. Every package needs a reason. **[checked]** |
+| R5 | Small | Graphics are drawn in code by default. Images only where they clearly beat code (e.g. illustrated court cards), as small PNG/WebP files in `assets/images/`, approved in an issue; about 300 KB for all images together. The look sheet's screenshots in `docs/look/` are documentation, never shipped. One bundled font: Nunito (SIL Open Font License), one variable file subset to Latin, in `assets/fonts/` with its licence (`OFL.txt`, the one non-image asset besides sounds, shown on the licence page). Every package needs a reason. **[checked]** |
 | R6 | Light on CPU and battery | No game loop. Draw only when something changed. |
 | R7 | Deterministic | Same deal + same moves = same game, on every device and every version. **[checked]** by each game's replay test and golden saves. |
 

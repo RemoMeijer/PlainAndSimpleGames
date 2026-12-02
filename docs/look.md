@@ -507,8 +507,9 @@ the card **shakes** (§10.5) with the "can't" sound. No red flash, no outline, n
 
 The settings chip (top right) opens a small **printed card** that drops onto the table under
 the chip: `paper` + grain, radius `radiusLid`, 5 pt `paper-edge` edge strip, the win card's
-shadow, 16 pt padding, right-aligned under the chip, about 260 pt wide. It holds only toggles,
-one per row, each row at least 44 pt tall:
+shadow, 16 pt padding, right-aligned under the chip, about 260 pt wide. It holds the toggles,
+one per row, each row at least 44 pt tall, and below them a Statistics chip that opens the stats
+panel (a printed card):
 
 | Row | Control | Notes |
 |---|---|---|
@@ -851,5 +852,5 @@ Open:
 
 - Time: the game sheet's stats keep time, and the win card shows it. A live clock on the game
   screen is not part of this look (it would tick every second); add one only if asked.
-- Copy game code and the stats screen have no place in this look yet; they come back with their
-  own tasks.
+- The stats panel lives behind the Statistics chip in the settings menu (§8.6); the About page
+  behind the quiet About chip above the home footer (§7). Copy game code has no place yet.

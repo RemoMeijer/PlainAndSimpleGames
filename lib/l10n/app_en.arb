@@ -77,6 +77,46 @@
     "description": "The promise at the bottom of the home screen, shown in spaced capitals. Keep it short: one line on a small phone."
   },
 
+  "shellAbout": "About",
+  "@shellAbout": {
+    "description": "Label and screen-reader label of the quiet chip on the home screen, above the promise, that opens the about page. Shown in spaced capitals."
+  },
+
+  "shellAboutPrivacyHeading": "Privacy",
+  "@shellAboutPrivacyHeading": {
+    "description": "Heading on the about page above the privacy promise, shown in spaced capitals."
+  },
+
+  "shellAboutPrivacy": "No ads, no tracking, no accounts, no network. Your games and stats stay on this device.",
+  "@shellAboutPrivacy": {
+    "description": "The privacy promise on the about page, in sentences."
+  },
+
+  "shellAboutLicenceHeading": "Licence",
+  "@shellAboutLicenceHeading": {
+    "description": "Heading on the about page above the licence line, shown in spaced capitals."
+  },
+
+  "shellAboutLicence": "Free software under the GNU GPL v3 or later, with an App Store exception.",
+  "@shellAboutLicence": {
+    "description": "The licence of the app on the about page. The exception is the additional permission in LICENSE-EXCEPTION."
+  },
+
+  "shellAboutSourceHeading": "Source code",
+  "@shellAboutSourceHeading": {
+    "description": "Heading on the about page above the address of the source code, shown in spaced capitals."
+  },
+
+  "shellAboutLicences": "Licences",
+  "@shellAboutLicences": {
+    "description": "Chip on the about page that opens the list of the licences of the font and the packages the app uses."
+  },
+
+  "shellAboutClose": "Close",
+  "@shellAboutClose": {
+    "description": "Chip on the about page that closes it and returns to the home screen."
+  },
+
   "klondikeTitle": "Solitaire",
   "@klondikeTitle": {
     "description": "The name of the game Klondike, as players know it: shown on the home screen and in the game's title bar."

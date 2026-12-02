@@ -20,6 +20,7 @@ import '../retro/type.dart';
 import '../session/settings.dart';
 import '../session/sound_effects.dart';
 import '../session/stats.dart';
+import 'about_screen.dart';
 import 'play_button.dart';
 
 /// The home screen (docs/look.md §7): the wordmark, one printed cover per game paged sideways
@@ -128,6 +129,23 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
+  void _openAbout() {
+    final duration = _reducedMotion
+        ? Duration.zero
+        : HomeScreen.transitionDuration;
+    unawaited(
+      Navigator.of(context).push(
+        PageRouteBuilder<void>(
+          transitionDuration: duration,
+          reverseTransitionDuration: duration,
+          pageBuilder: (context, _, _) => const AboutScreen(),
+          transitionsBuilder: (context, animation, _, child) =>
+              FadeTransition(opacity: animation, child: child),
+        ),
+      ),
+    );
+  }
+
   KeyEventResult _onKey(FocusNode node, KeyEvent event, int count) {
     if (event is! KeyDownEvent) return KeyEventResult.ignored;
     final page = _page.value;
@@ -211,7 +229,18 @@ class _HomeScreenState extends State<HomeScreen> {
                     },
                   ),
                 ],
-                const SizedBox(height: 75),
+                // The quiet About chip sits in the gap above the promise, so nothing else moves.
+                SizedBox(
+                  height: 75,
+                  child: Center(
+                    child: RetroChipButton(
+                      semanticLabel: l10n.shellAbout,
+                      label: l10n.shellAbout,
+                      flat: true,
+                      onPressed: _openAbout,
+                    ),
+                  ),
+                ),
                 ConstrainedBox(
                   constraints: const BoxConstraints(minHeight: _footerHeight),
                   child: _SmallCaps(

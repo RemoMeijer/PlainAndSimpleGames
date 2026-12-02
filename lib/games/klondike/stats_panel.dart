@@ -79,7 +79,7 @@ class StatsPanel extends StatelessWidget {
             l10n.klondikeStatsWinRate,
             e.played == 0
                 ? l10n.klondikeStatsNone
-                : l10n.klondikeStatsPercent((100 * e.won / e.played).round()),
+                : l10n.klondikeStatsPercent((100 * e.won / e.played).floor()),
           ),
           row(
             l10n.klondikeStatsBestTime,

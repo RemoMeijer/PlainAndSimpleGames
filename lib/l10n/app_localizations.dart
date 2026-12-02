@@ -154,6 +154,54 @@ abstract class AppLocalizations {
   /// **'No ads · No tracking · No network'**
   String get shellPromise;
 
+  /// Label and screen-reader label of the quiet chip on the home screen, above the promise, that opens the about page. Shown in spaced capitals.
+  ///
+  /// In en, this message translates to:
+  /// **'About'**
+  String get shellAbout;
+
+  /// Heading on the about page above the privacy promise, shown in spaced capitals.
+  ///
+  /// In en, this message translates to:
+  /// **'Privacy'**
+  String get shellAboutPrivacyHeading;
+
+  /// The privacy promise on the about page, in sentences.
+  ///
+  /// In en, this message translates to:
+  /// **'No ads, no tracking, no accounts, no network. Your games and stats stay on this device.'**
+  String get shellAboutPrivacy;
+
+  /// Heading on the about page above the licence line, shown in spaced capitals.
+  ///
+  /// In en, this message translates to:
+  /// **'Licence'**
+  String get shellAboutLicenceHeading;
+
+  /// The licence of the app on the about page. The exception is the additional permission in LICENSE-EXCEPTION.
+  ///
+  /// In en, this message translates to:
+  /// **'Free software under the GNU GPL v3 or later, with an App Store exception.'**
+  String get shellAboutLicence;
+
+  /// Heading on the about page above the address of the source code, shown in spaced capitals.
+  ///
+  /// In en, this message translates to:
+  /// **'Source code'**
+  String get shellAboutSourceHeading;
+
+  /// Chip on the about page that opens the list of the licences of the font and the packages the app uses.
+  ///
+  /// In en, this message translates to:
+  /// **'Licences'**
+  String get shellAboutLicences;
+
+  /// Chip on the about page that closes it and returns to the home screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get shellAboutClose;
+
   /// The name of the game Klondike, as players know it: shown on the home screen and in the game's title bar.
   ///
   /// In en, this message translates to:
