@@ -94,6 +94,9 @@ The usual ways a codebase turns into a mess. A reviewer rejects a pull request t
 - **hides problems:** loosened lints or checks, skipped or deleted tests, updated golden files
   without a stated reason, `try`/`catch` that swallows errors (expected failures, like a broken
   save file, are handled explicitly and tested);
+- **chases a measurement:** code split, moved, squeezed or renamed only to satisfy a check or a
+  number (file length, line count), instead of along a real seam (ARCHITECTURE.md §9, "File
+  size");
 - **leaves noise:** commented-out code, comments that narrate the change ("added X", "new:"),
   placeholder implementations;
 - **adds stray files:** summaries, notes, reports or scripts nobody asked for;
@@ -113,6 +116,8 @@ The reviewer (never the author) checks, in this order:
    and the pull request must say so.
 5. Size and CPU: no new assets; no timers, tickers or animations while idle.
 6. Nothing from "Code that gets rejected".
+7. File size: a file past ~400 lines still does one thing; one past ~600 lines has a reason in
+   the pull request that holds up. Any split or move follows a real seam, not a number.
 
 The reviewer reports findings with file and line; the author fixes them in the same pull
 request.

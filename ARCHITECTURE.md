@@ -259,7 +259,13 @@ Total well under 50 KB; nothing grows over time.
 - **Size.** Drawn in code first; approved PNG/WebP images only in `assets/images/` (no SVG: it
   needs a package); one bundled font (Nunito, Latin subset, about 90 KB); a few short WAV
   effects. Each game should add about 150 KB at most.
-- **Hygiene [checked]:** source files have at most 400 lines; no `// ignore:` comments; no
+- **File size.** A file is as long as the one thing it does needs. Past **~400 lines**, check
+  whether it still does one thing; often it does, and then it stays whole. Past **~600 lines**,
+  the pull request must say why the file can't be split along a real seam, and the reviewer must
+  agree. **800 lines** is the hard limit. A split follows a real seam: a part with its own name
+  and job that can be read and tested on its own. "To stay under N lines" is never a reason to
+  split, move or compress code; tests have no limit.
+- **Hygiene [checked]:** source files have at most 800 lines; no `// ignore:` comments; no
   `debugPrint` or `dart:developer`; no skipped tests; TODO/FIXME/HACK comments name their issue as
   `TODO(#123): …`; no Markdown files beyond the documented ones; stricter lints (no catch without
   `on`, no discarded futures, only `Exception`s thrown).

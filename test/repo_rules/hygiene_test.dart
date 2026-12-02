@@ -12,11 +12,11 @@ void main() {
   final tests = testFiles;
   final appSources = sources.where((p) => p.startsWith('lib/')).toList();
 
-  test('source files have at most 400 lines', () {
+  test('source files have at most 800 lines', () {
     final problems = [
       for (final path in sources)
-        if (File(path).readAsLinesSync().length case final n when n > 400)
-          '$path has $n lines: split it',
+        if (File(path).readAsLinesSync().length case final n when n > 800)
+          '$path has $n lines: split it along a real seam (ARCHITECTURE.md §9)',
     ];
     expect(problems, isEmpty);
   });

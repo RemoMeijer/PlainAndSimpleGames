@@ -31,6 +31,10 @@ Those files are the source of truth. This one covers what agents in particular g
 - The checks in `tool/check.sh` encode most rules. When one fails, fix the code, never the check:
   don't loosen a lint, skip a test, add an exception to `test/repo_rules/`, or update golden
   files to get to green. If you believe a check is wrong, say so in the pull request.
+- Don't chase a number. A file past ~400 lines is a prompt to check that it still does one
+  thing, not an order to split it; past ~600 lines, explain in the pull request why it stays
+  whole; 800 is the hard limit (ARCHITECTURE.md §9). Never split, move or compress code just to
+  get under a limit, and never say "to stay under N lines" as a reason.
 - Write tests that fail without your change.
 - Comments explain *why*. No narration of your change, no commented-out code.
 
