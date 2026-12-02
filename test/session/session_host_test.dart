@@ -4,7 +4,10 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:plainsimplegames/l10n/app_localizations.dart';
 import 'package:plainsimplegames/platform/storage.dart';
+import 'package:plainsimplegames/retro/colors.dart';
+import 'package:plainsimplegames/retro/theme.dart';
 import 'package:plainsimplegames/session/session_controller.dart';
 import 'package:plainsimplegames/session/session_host.dart';
 import 'package:plainsimplegames/session/settings.dart';
@@ -54,7 +57,6 @@ void main() {
       shown = controller;
       return const SizedBox();
     },
-    failed: (error) => Text('failed: ${error.runtimeType}'),
   );
 
   /// The app with the game as its first page.
@@ -203,12 +205,18 @@ void main() {
   });
 
   testWidgets(
-    'a save that cannot be read: the error is reported, the error page shows, back works',
+    'a save that cannot be read: the error is reported, the error page shows, Home goes back',
     (tester) async {
       // A folder where the save goes: it is there, but cannot be read as a file.
       Directory('${dir.path}/saves/klondike.json').createSync(recursive: true);
       await tester.pumpWidget(
         MaterialApp(
+          localizationsDelegates: const [
+            AppLocalizations.delegate,
+            ...GlobalMaterialLocalizations.delegates,
+          ],
+          supportedLocales: AppLocalizations.supportedLocales,
+          theme: retroTheme(RetroColors.light),
           home: Builder(
             builder: (context) => TextButton(
               onPressed: () =>
@@ -220,14 +228,25 @@ void main() {
         ),
       );
       await tester.tap(find.text('open'));
-      final failed = find.textContaining('failed: ');
-      await pumpUntil(tester, () => failed.evaluate().isNotEmpty);
+      final l10n = AppLocalizations.of(tester.element(find.byType(Navigator)));
+      final message = find.text(l10n.sessionLoadFailed);
+      await pumpUntil(tester, () => message.evaluate().isNotEmpty);
       // Reported to Flutter's error reporting, which a widget test turns into this exception.
       expect(tester.takeException(), isA<FileSystemException>());
       await tester.pumpAndSettle();
-      expect(failed, findsOneWidget);
+      expect(message, findsOneWidget);
       expect(shown, isNull);
 
+      await tester.tap(find.bySemanticsLabel(l10n.sessionHome));
+      await tester.pumpAndSettle();
+      expect(find.text('open'), findsOneWidget);
+      expect(message, findsNothing);
+
+      // The system back gesture goes back too.
+      await tester.tap(find.text('open'));
+      await pumpUntil(tester, () => message.evaluate().isNotEmpty);
+      expect(tester.takeException(), isA<FileSystemException>());
+      await tester.pumpAndSettle();
       expect(await tester.binding.handlePopRoute(), isTrue);
       await tester.pumpAndSettle();
       expect(find.text('open'), findsOneWidget);

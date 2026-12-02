@@ -5,7 +5,7 @@ import 'package:flutter/widgets.dart';
 import '../../l10n/app_localizations.dart';
 import '../../retro/card_drawings.dart';
 import '../../retro/colors.dart';
-import '../../retro/cover.dart';
+import '../../retro/cover_art.dart';
 
 /// Solitaire's cover on the home screen (docs/look.md §7.2): the `sol-*` colours and two
 /// overlapping cards, a spade on the left one and a heart on the right one.

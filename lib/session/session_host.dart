@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:plainsimplegames_core/engine/rules.dart';
 
 import '../platform/storage.dart';
+import 'load_failed_page.dart';
 import 'session_controller.dart';
 import 'settings.dart';
 import 'sound_effects.dart';
@@ -21,8 +22,8 @@ import 'stats.dart';
 ///
 /// If the game cannot be loaded (a save that is there but cannot be read, see
 /// [SessionController.load], or a bug), the error goes to Flutter's error reporting and the host
-/// shows [failed] instead of the game. That page comes from outside, because this layer may not
-/// use the look's widgets or the app's words (ARCHITECTURE.md §3).
+/// shows [LoadFailedPage] instead of the game: it offers the way back home, and the save is left
+/// as it is.
 class SessionHost<O, D, S, M> extends StatefulWidget {
   const SessionHost({
     super.key,
@@ -32,7 +33,6 @@ class SessionHost<O, D, S, M> extends StatefulWidget {
     required this.stats,
     required this.sound,
     required this.screen,
-    required this.failed,
   });
 
   final Rules<O, D, S, M> rules;
@@ -52,10 +52,6 @@ class SessionHost<O, D, S, M> extends StatefulWidget {
     SoundEffects sound,
   )
   screen;
-
-  /// The page shown when the game cannot be loaded, given what [SessionController.load] threw.
-  /// It offers the way back home; the save is left as it is.
-  final Widget Function(Object error) failed;
 
   @override
   State<SessionHost<O, D, S, M>> createState() =>
@@ -118,7 +114,7 @@ class _SessionHostState<O, D, S, M> extends State<SessionHost<O, D, S, M>> {
   Widget build(BuildContext context) {
     final controller = _controller;
     final error = _error;
-    if (error != null) return widget.failed(error);
+    if (error != null) return LoadFailedPage(sound: widget.sound);
     // An empty page in the theme's colours: reading a save of a few KB takes milliseconds, less
     // than the page transition, so anything more would only flash.
     return controller == null

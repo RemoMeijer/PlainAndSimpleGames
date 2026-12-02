@@ -132,7 +132,18 @@ bool mayImport(Module from, Module to) {
   if (from.kind == to.kind && from.name == to.name) return true;
   bool oneOf(Set<String> kinds) => kinds.contains(to.kind);
   return switch (from.kind) {
-    'root' || 'registry' => true,
+    'root' => true,
+    // The lists and GameEntry only: no look (retro), no shell. The one retro file it may
+    // name, for the cover type, is allowed by [importAllowed].
+    'registry' => oneOf({
+      'games',
+      'session',
+      'platform',
+      'l10n',
+      'engine',
+      'core-games',
+      'core-kits',
+    }),
     'shell' => oneOf({
       'registry',
       'session',
@@ -161,12 +172,26 @@ bool mayImport(Module from, Module to) {
       'engine',
       'core-kits',
     }),
-    'session' => oneOf({'platform', 'engine'}),
+    'session' => oneOf({'platform', 'l10n', 'retro', 'engine'}),
     'retro' => oneOf({'l10n'}),
     'core-kits' => oneOf({'core-kits', 'engine'}),
     'core-games' => oneOf({'core-kits', 'engine'}),
     _ => false, // platform, l10n, engine: nothing outside themselves
   };
+}
+
+/// The retro file `lib/registry.dart` may import: [GameEntry] hands out a `CoverArt`, which is
+/// data, not a widget.
+const _registryRetroFile = 'lib/retro/cover_art.dart';
+
+/// Whether the file [fromPath] may import the file [toPath]: [mayImport] on their modules, plus
+/// the one file `lib/registry.dart` may take from `lib/retro/`.
+bool importAllowed(String fromPath, String toPath) {
+  final from = moduleOf(fromPath)!;
+  final to = moduleOf(toPath);
+  if (to == null) return true;
+  return mayImport(from, to) ||
+      (from.kind == 'registry' && toPath == _registryRetroFile);
 }
 
 final _importLine = RegExp(

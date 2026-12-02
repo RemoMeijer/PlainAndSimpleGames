@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:material_ui/material_ui.dart';
 import 'package:plainsimplegames_core/engine/rules.dart';
 import 'package:plainsimplegames_core/games/klondike/deal.dart';
@@ -11,14 +9,8 @@ import 'package:plainsimplegames_core/games/klondike/state.dart';
 import 'games/klondike/cover.dart';
 import 'games/klondike/screen.dart';
 import 'l10n/app_localizations.dart';
-import 'platform/sound.dart';
 import 'platform/storage.dart';
-import 'retro/background.dart';
-import 'retro/chip_button.dart';
-import 'retro/colors.dart';
-import 'retro/cover.dart';
-import 'retro/system_bars.dart';
-import 'retro/type.dart';
+import 'retro/cover_art.dart';
 import 'session/session_controller.dart';
 import 'session/session_host.dart';
 import 'session/settings.dart';
@@ -97,53 +89,5 @@ final class GameEntry<O, D, S, M> {
     stats: stats,
     sound: sound,
     screen: _screen,
-    failed: (_) => _LoadFailed(sound),
   );
-}
-
-/// The page a game shows when it cannot be loaded (see [SessionHost.failed]): the empty table,
-/// a short message and the Home chip. It lives here because the session layer may not use the
-/// look's widgets or the app's words, and every game shows the same page.
-class _LoadFailed extends StatelessWidget {
-  const _LoadFailed(this.sound);
-
-  final SoundEffects sound;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final colors = RetroColors.of(context);
-    return RetroPressSound(
-      onPress: () => sound.play(SoundEffect.press),
-      child: RetroSystemBars(
-        child: CustomPaint(
-          painter: BackgroundPainter.table(colors),
-          child: SafeArea(
-            child: Center(
-              child: Padding(
-                padding: const EdgeInsets.all(32),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      l10n.sessionLoadFailed,
-                      textAlign: TextAlign.center,
-                      style: RetroType.screenTitle.copyWith(color: colors.hud),
-                    ),
-                    const SizedBox(height: 24),
-                    RetroChipButton(
-                      semanticLabel: l10n.sessionHome,
-                      label: l10n.sessionHome,
-                      icon: const Icon(Icons.home_outlined),
-                      onPressed: () => unawaited(Navigator.maybePop(context)),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
 }

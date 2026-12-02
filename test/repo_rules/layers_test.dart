@@ -25,16 +25,64 @@ void main() {
   test('imports follow the layer table', () {
     final problems = <String>[];
     for (final path in sources) {
-      final from = moduleOf(path)!;
       for (final uri in importsOf(path)) {
         final target = resolveImport(path, uri);
-        final to = target == null ? null : moduleOf(target);
-        if (to != null && !mayImport(from, to)) {
-          problems.add('$path imports $target: $from may not import $to');
+        if (target != null && !importAllowed(path, target)) {
+          problems.add(
+            '$path imports $target: ${moduleOf(path)} may not import '
+            '${moduleOf(target)}',
+          );
         }
       }
     }
     expect(problems, isEmpty);
+  });
+
+  test(
+    'the registry holds the lists only: no look but the cover type, no shell',
+    () {
+      bool allowed(String to) => importAllowed('lib/registry.dart', to);
+      expect(allowed('lib/retro/background.dart'), isFalse);
+      expect(allowed('lib/retro/chip_button.dart'), isFalse);
+      expect(allowed('lib/shell/home_screen.dart'), isFalse);
+      expect(allowed('lib/retro/cover_art.dart'), isTrue);
+      expect(allowed('lib/session/session_host.dart'), isTrue);
+      expect(allowed('lib/games/klondike/screen.dart'), isTrue);
+      expect(allowed('lib/l10n/app_localizations.dart'), isTrue);
+    },
+  );
+
+  test(
+    'the cover data file declares no widgets (the registry may import it)',
+    () {
+      final text = File('lib/retro/cover_art.dart').readAsStringSync();
+      expect(text, isNot(contains('Widget')));
+      expect(text, isNot(contains('package:flutter/widgets.dart')));
+    },
+  );
+
+  test('the session layer may use the look and the words', () {
+    expect(
+      importAllowed(
+        'lib/session/load_failed_page.dart',
+        'lib/retro/colors.dart',
+      ),
+      isTrue,
+    );
+    expect(
+      importAllowed(
+        'lib/session/load_failed_page.dart',
+        'lib/l10n/app_localizations.dart',
+      ),
+      isTrue,
+    );
+    expect(
+      importAllowed(
+        'lib/session/load_failed_page.dart',
+        'lib/shell/home_screen.dart',
+      ),
+      isFalse,
+    );
   });
 
   test('only lib/platform/ talks to the OS (dart:io, platform channels)', () {

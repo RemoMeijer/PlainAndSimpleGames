@@ -67,11 +67,12 @@ l10n; in core, games → kits → engine. In detail **[checked]** by `test/repo_
 
 | Code in | May import (inside this repo) |
 |---------|-------------------------------|
-| `lib/main.dart`, `lib/app.dart`, `lib/registry.dart` | anything in `lib/` and `core/` |
+| `lib/main.dart`, `lib/app.dart` | anything in `lib/` and `core/` |
+| `lib/registry.dart` | `lib/games/`, `lib/session/`, `lib/platform/`, `lib/l10n/`, `lib/retro/cover_art.dart` (the cover data only), `core/lib/engine/`, `core/lib/games/`, `core/lib/kits/` |
 | `lib/shell/` | `lib/registry.dart`, `lib/session/`, `lib/kits/`, `lib/retro/`, `lib/platform/`, `lib/l10n/`, `core/lib/engine/` |
 | `lib/games/<id>/` | its own folder, `lib/session/`, `lib/kits/`, `lib/retro/`, `lib/platform/`, `lib/l10n/`, `core/lib/engine/`, `core/lib/kits/`, `core/lib/games/<id>/` |
 | `lib/kits/<kit>/` | its own folder, other `lib/kits/`, `lib/retro/`, `lib/platform/`, `lib/l10n/`, `core/lib/engine/`, `core/lib/kits/` |
-| `lib/session/` | `lib/platform/`, `core/lib/engine/` |
+| `lib/session/` | `lib/platform/`, `lib/retro/`, `lib/l10n/`, `core/lib/engine/` |
 | `lib/retro/` | `lib/l10n/` |
 | `lib/platform/`, `lib/l10n/` | nothing else in the repo |
 | `core/lib/engine/` | nothing outside `engine/` |
@@ -210,12 +211,14 @@ Total well under 50 KB; nothing grows over time.
 - **Registry.** `lib/registry.dart` defines `GameEntry` and holds two lists: `games` (shipped)
   and `debugGames` (shown only in debug builds, for games still being built). Adding a game = a
   folder in `core/lib/games/`, a folder in `lib/games/`, one line in `debugGames` (with explicit
-  type arguments); when the game is done, that line moves to `games`. Games never import the registry. `GameEntry<O, D, S, M>` keeps
-  its typed fields private and exposes only non-generic members, because the list erases the
-  type arguments (reading a typed field through it throws at runtime).
+  type arguments); when the game is done, that line moves to `games`. Games never import the registry. The registry holds `GameEntry` and the lists only, with no
+  widgets beyond what `GameEntry` needs. `GameEntry<O, D, S, M>` keeps its typed fields private
+  and exposes only non-generic members, because the list erases the type arguments (reading a
+  typed field through it throws at runtime).
 - **State.** `lib/session/` holds the `SessionController extends ChangeNotifier`: it wraps a
   `Session`, saves after every move group and follows the app lifecycle. A game screen listens
-  only to it. No state-management package.
+  only to it. The page shown when a game cannot be loaded (`load_failed_page.dart`) lives there
+  too. No state-management package.
 - **Layout.** Card games use a pure function `layout(state, size, theme)` that returns every
   card's position; it is unit-tested at several sizes and depends only on the size (Android
   ignores orientation locks on large screens). One widget per card, keyed by the card; after a

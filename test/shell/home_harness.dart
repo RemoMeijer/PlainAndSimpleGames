@@ -4,7 +4,7 @@ import 'package:plainsimplegames/l10n/app_localizations.dart';
 import 'package:plainsimplegames/platform/storage.dart';
 import 'package:plainsimplegames/registry.dart';
 import 'package:plainsimplegames/retro/colors.dart';
-import 'package:plainsimplegames/retro/cover.dart';
+import 'package:plainsimplegames/retro/cover_art.dart';
 import 'package:plainsimplegames/session/settings.dart';
 import 'package:plainsimplegames/session/sound_effects.dart';
 import 'package:plainsimplegames/session/stats.dart';
