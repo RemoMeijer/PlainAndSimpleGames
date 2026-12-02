@@ -2,6 +2,8 @@ import 'package:material_ui/material_ui.dart';
 
 import 'l10n/app_localizations.dart';
 import 'platform/storage.dart';
+import 'retro/colors.dart';
+import 'retro/theme.dart';
 import 'shell/home_screen.dart';
 
 /// The root widget. Everything the app needs from the outside world (for now:
@@ -23,12 +25,8 @@ class PlainSimpleGamesApp extends StatelessWidget {
         ...GlobalMaterialLocalizations.delegates,
       ],
       supportedLocales: AppLocalizations.supportedLocales,
-      // A plain placeholder theme until the retro theme (lib/retro/) exists.
-      theme: ThemeData(colorSchemeSeed: const Color(0xFF2E7D32)),
-      darkTheme: ThemeData(
-        colorSchemeSeed: const Color(0xFF2E7D32),
-        brightness: Brightness.dark,
-      ),
+      theme: retroTheme(RetroColors.light),
+      darkTheme: retroTheme(RetroColors.night),
       home: HomeScreen(storage: storage),
     );
   }
