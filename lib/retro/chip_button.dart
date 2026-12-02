@@ -1,0 +1,192 @@
+import 'package:flutter/widgets.dart';
+
+import 'colors.dart';
+import 'grain.dart';
+import 'shape.dart';
+import 'surface.dart';
+import 'type.dart';
+
+/// A chip: the printed round button that lies on the table (docs/look.md §2.1, §4, §5, §10.6).
+/// A face with a 3 pt edge strip and a soft shadow, an optional icon and a label in spaced small
+/// caps. Pressing pushes the face down onto its edge in 90 ms; there is no ripple and no colour
+/// change. The [accent] chip is the screen's one loud element (§2, rule 8).
+///
+/// The widget's box is the face (at least 44 × 44, the touch target); the edge strip and the
+/// shadow paint below it, as the mockup's CSS `box-shadow` does.
+class RetroChipButton extends StatefulWidget {
+  const RetroChipButton({
+    required this.semanticLabel,
+    required this.onPressed,
+    this.label,
+    this.icon,
+    this.accent = false,
+    super.key,
+  }) : assert(label != null || icon != null, 'a chip shows a label or an icon');
+
+  /// What a screen reader says, from the ARB files.
+  final String semanticLabel;
+
+  /// Runs when the chip is tapped; null disables it.
+  final VoidCallback? onPressed;
+
+  /// The visible label in normal case, from the ARB files; the chip upper-cases it.
+  final String? label;
+
+  /// Shown left of the label, coloured and sized by the chip.
+  final Widget? icon;
+
+  /// `accent` face, `accent-edge` strip and `on-accent` ink instead of the paper chip.
+  final bool accent;
+
+  /// The press, 90 ms ease (§10.6).
+  static const pressDuration = Duration(milliseconds: 90);
+
+  static const _iconSize = 18.0;
+  static const _padding = 16.0;
+  static const _gap = 8.0;
+
+  @override
+  State<RetroChipButton> createState() => _RetroChipButtonState();
+}
+
+class _RetroChipButtonState extends State<RetroChipButton>
+    with SingleTickerProviderStateMixin {
+  late final _press = AnimationController(
+    vsync: this,
+    duration: RetroChipButton.pressDuration,
+  );
+  late final _curve = CurvedAnimation(parent: _press, curve: Curves.ease);
+
+  @override
+  void dispose() {
+    _curve.dispose();
+    _press.dispose();
+    super.dispose();
+  }
+
+  void _setPressed(bool pressed) {
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _press.value = pressed ? 1 : 0;
+    } else if (pressed) {
+      _press.forward();
+    } else {
+      _press.reverse();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = RetroColors.of(context);
+    final enabled = widget.onPressed != null;
+    final ink = widget.accent ? colors.onAccent : colors.chipInk;
+    final label = widget.label;
+    final style = RetroType.chipLabel.copyWith(color: ink);
+    final content = Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (widget.icon case final icon?)
+          IconTheme.merge(
+            data: IconThemeData(color: ink, size: RetroChipButton._iconSize),
+            child: icon,
+          ),
+        if (widget.icon != null && label != null)
+          const SizedBox(width: RetroChipButton._gap),
+        if (label != null)
+          Padding(
+            // Tracking adds space after the last letter; the same on the left keeps it centred.
+            padding: EdgeInsets.only(left: style.letterSpacing!),
+            child: Text(label.toUpperCase(), style: style, maxLines: 1),
+          ),
+      ],
+    );
+    return Semantics(
+      button: true,
+      enabled: enabled,
+      label: widget.semanticLabel,
+      onTap: widget.onPressed,
+      excludeSemantics: true,
+      child: GestureDetector(
+        onTapDown: enabled ? (_) => _setPressed(true) : null,
+        onTapUp: enabled ? (_) => _setPressed(false) : null,
+        onTapCancel: enabled ? () => _setPressed(false) : null,
+        onTap: widget.onPressed,
+        child: CustomPaint(
+          painter: _ChipPainter(colors, widget.accent, _curve),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(
+              minWidth: RetroShape.minTouchTarget,
+              minHeight: RetroShape.minTouchTarget,
+            ),
+            child: AnimatedBuilder(
+              animation: _curve,
+              builder: (context, child) => Transform.translate(
+                offset: Offset(0, RetroShape.edgeChip * _curve.value),
+                child: child,
+              ),
+              child: Padding(
+                padding: EdgeInsets.symmetric(
+                  horizontal: label == null ? 0 : RetroChipButton._padding,
+                ),
+                child: Center(widthFactor: 1, heightFactor: 1, child: content),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The chip's face, edge and shadow: `0 6 10 shadow` at rest, `0 2 4 shadow` pressed (§4.2).
+class _ChipPainter extends CustomPainter {
+  _ChipPainter(this.colors, this.accent, this.press)
+    : _surface = _surfaces.putIfAbsent(
+        (colors, accent),
+        () => SurfacePaints(
+          face: accent ? colors.accent : colors.chip,
+          edge: accent ? colors.accentEdge : colors.chipEdge,
+          edgeHeight: RetroShape.edgeChip,
+          resting: [
+            BoxShadow(
+              color: colors.shadow,
+              offset: const Offset(0, 6),
+              blurRadius: 10,
+            ),
+          ],
+          pressed: [
+            BoxShadow(
+              color: colors.shadow,
+              offset: const Offset(0, 2),
+              blurRadius: 4,
+            ),
+          ],
+        ),
+      ),
+      super(repaint: Listenable.merge([press, RetroGrain.tile]));
+
+  /// One set per token instance and variant: light and night, paper and accent.
+  static final _surfaces = <(RetroColors, bool), SurfacePaints>{};
+
+  final RetroColors colors;
+  final bool accent;
+  final Animation<double> press;
+  final SurfacePaints _surface;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    _surface.paint(
+      canvas,
+      RRect.fromRectAndRadius(
+        Offset.zero & size,
+        const Radius.circular(RetroShape.radiusChip),
+      ),
+      press: press.value,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_ChipPainter old) =>
+      !identical(old.colors, colors) ||
+      old.accent != accent ||
+      old.press != press;
+}
