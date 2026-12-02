@@ -11,10 +11,10 @@ import '../../l10n/app_localizations.dart';
 import '../../retro/chip_button.dart';
 import '../../retro/chip_switch.dart';
 import '../../retro/colors.dart';
+import '../../retro/printed_card.dart';
 import '../../retro/shape.dart';
 import '../../retro/type.dart';
 import '../../session/settings.dart';
-import 'win_card.dart';
 
 /// The settings chip (docs/look.md §8.1) and the menu it opens (§8.6): a printed card that
 /// drops onto the table under the chip, with a switch for Draw (from the next deal, game sheet

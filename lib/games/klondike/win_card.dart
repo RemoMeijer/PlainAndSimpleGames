@@ -5,8 +5,8 @@ import 'package:material_ui/material_ui.dart';
 import '../../l10n/app_localizations.dart';
 import '../../retro/chip_button.dart';
 import '../../retro/colors.dart';
+import '../../retro/printed_card.dart';
 import '../../retro/shape.dart';
-import '../../retro/surface.dart';
 import '../../retro/type.dart';
 
 /// The printed win card of docs/look.md §9, without the cascade behind it: caption, the blush
@@ -120,7 +120,7 @@ double chipsLeft(double progress) => math.max(
 
 /// The win card [progress] of the way through its entrance (look.md §9): it rises from 60 pt
 /// lower, scale 0.96 → 1.01 → 1, opacity 0 → 1, eased `cubic-bezier(.25,.8,.3,1)`. It lies
-/// [top] down its area (see [WinCardPlace]), shrinking to fit.
+/// [top] down its area (see [_WinCardPlace]), shrinking to fit.
 class WinEntrance extends StatelessWidget {
   const WinEntrance({
     required this.progress,
@@ -141,7 +141,7 @@ class WinEntrance extends StatelessWidget {
     // The 1.01 peak at 70 % of the way is our choice: not given by the sheet (look.md §9).
     final scale = e < .7 ? .96 + .05 * e / .7 : 1.01 - .01 * (e - .7) / .3;
     return CustomSingleChildLayout(
-      delegate: WinCardPlace(top),
+      delegate: _WinCardPlace(top),
       child: Opacity(
         opacity: e,
         child: Transform.translate(
@@ -157,8 +157,8 @@ class WinEntrance extends StatelessWidget {
 }
 
 /// Puts the win card [top] down its area, or higher where it would not fit, centred across.
-class WinCardPlace extends SingleChildLayoutDelegate {
-  const WinCardPlace(this.top);
+class _WinCardPlace extends SingleChildLayoutDelegate {
+  const _WinCardPlace(this.top);
 
   final double top;
 
@@ -173,41 +173,7 @@ class WinCardPlace extends SingleChildLayoutDelegate {
   );
 
   @override
-  bool shouldRelayout(WinCardPlace old) => old.top != top;
-}
-
-/// A printed card with [radius]: paper with grain, a 5 pt `paper-edge` strip and the win shadow
-/// (§4). The win card, and the settings menu (§8.6).
-class PrintedCardPainter extends CustomPainter {
-  PrintedCardPainter(this.colors, {required this.radius})
-    : _surface = _surfaces[colors] ??= SurfacePaints(
-        face: colors.paper,
-        edge: colors.paperEdge,
-        edgeHeight: RetroShape.edgeWinCard,
-        resting: const [
-          BoxShadow(
-            color: Color.fromRGBO(0, 0, 0, .22),
-            offset: Offset(0, 18),
-            blurRadius: 30,
-          ),
-        ],
-      );
-
-  static final _surfaces = <RetroColors, SurfacePaints>{};
-
-  final RetroColors colors;
-  final double radius;
-  final SurfacePaints _surface;
-
-  @override
-  void paint(Canvas canvas, Size size) => _surface.paint(
-    canvas,
-    RRect.fromRectAndRadius(Offset.zero & size, Radius.circular(radius)),
-  );
-
-  @override
-  bool shouldRepaint(PrintedCardPainter old) =>
-      !identical(old.colors, colors) || old.radius != radius;
+  bool shouldRelayout(_WinCardPlace old) => old.top != top;
 }
 
 /// The `win-circle` disc with a small sun in `win-draw`: a ring r 15 and eight short rays,

@@ -57,7 +57,7 @@ class KlondikeBoard extends StatefulWidget {
   State<KlondikeBoard> createState() => _KlondikeBoardState();
 }
 
-class _KlondikeBoardState extends State<KlondikeBoard> with BoardDragging {
+class _KlondikeBoardState extends State<KlondikeBoard> {
   /// The layouts of the states on screen (a step's two ends), so a frame only interpolates.
   final _layouts = HashMap<KlondikeState, KlondikeLayout>.identity();
   Size _layoutSize = Size.zero;
@@ -104,6 +104,73 @@ class _KlondikeBoardState extends State<KlondikeBoard> with BoardDragging {
     );
   }
 
+  /// The drag a finger is making, if any; its cards are drawn held up while [_held] is set.
+  CardDrag? _drag;
+
+  /// The cards held up on the board as shown: none once something else has changed it.
+  CardDrag? get _held => switch (_drag) {
+    final drag? when identical(drag.state, widget.motion.states.last) => drag,
+    _ => null,
+  };
+
+  /// Whether [card] is held up: it is drawn above every other card.
+  bool _isHeld(int card) => _held?.cards.contains(card) ?? false;
+
+  /// How [card], at [place] on a board where a sheet point is [point], is drawn while it is
+  /// held up; null when it isn't.
+  CardPose? _heldPoseOf(int card, CardPlacement place, double point) =>
+      _isHeld(card) ? heldPose(place, _held!.offset, point) : null;
+
+  /// Picks up [card] and the cards on top of it as a finger at [at] (global) starts to drag
+  /// it, or returns null when the drag is not for the cards: one is already held, the deal
+  /// plays, it starts in the system's gesture zones, or [card] may not be picked up.
+  ///
+  /// Like a tap, a drag acts on the board the controller holds, which is where the group on
+  /// screen ends: any group still playing is shown at its end first.
+  Drag? _startDrag(int card, Offset at) {
+    final motion = widget.motion;
+    // Not [_drag]: a held card's recognizer that goes away with its handler (another finger
+    // covered it) never ends its drag.
+    if (_held != null || motion.isDealing) return null;
+    final width = MediaQuery.sizeOf(context).width;
+    if (inGestureZone(at, width, MediaQuery.systemGestureInsetsOf(context))) {
+      return null;
+    }
+    final state = motion.states.last;
+    motion.show(state);
+    final from = locate(state, card);
+    if (from == null || !isDraggable(state, from.pile, from.index)) return null;
+    final drag = CardDrag(state, from.pile, from.index, _moved, _drop);
+    setState(() => _drag = drag);
+    return drag;
+  }
+
+  void _moved() {
+    if (mounted) setState(() {});
+  }
+
+  void _drop(CardDrag drag) {
+    if (!mounted || !identical(drag, _drag)) return;
+    setState(() => _drag = null);
+    final state = widget.motion.states.last;
+    // Another finger played something meanwhile: the held cards are already where it put them.
+    if (!identical(state, drag.state)) return;
+    final layout = _layoutOf(state, _layoutSize);
+    final rects = {
+      for (final card in drag.cards)
+        card: layout.cards[card]!.rect.shift(drag.offset),
+    };
+    final to = drag.cancelled
+        ? drag.pile
+        : dropTarget(layout, state, rects[drag.cards.first]!);
+    widget.onCardDrop((
+      pile: drag.pile,
+      index: drag.index,
+      to: to,
+      rects: rects,
+    ));
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -132,10 +199,6 @@ class _KlondikeBoardState extends State<KlondikeBoard> with BoardDragging {
       null => board,
     };
   }
-
-  @override
-  KlondikeLayout layoutNow(KlondikeState state) =>
-      _layoutOf(state, _layoutSize);
 
   KlondikeLayout _layoutOf(KlondikeState state, Size size) {
     final room = (widget.top, widget.bottom);
@@ -221,14 +284,14 @@ class _KlondikeBoardState extends State<KlondikeBoard> with BoardDragging {
                 card: card,
                 place: place,
                 pose:
-                    heldPoseOf(card, place, point) ??
+                    _heldPoseOf(card, place, point) ??
                     switch (legs[card]) {
                       final legs? => cardPose(legs, time, point),
                       null => restingPose(place),
                     },
               ),
         ]..sort((a, b) {
-          final (heldA, heldB) = (isHeld(a.card), isHeld(b.card));
+          final (heldA, heldB) = (_isHeld(a.card), _isHeld(b.card));
           if (heldA != heldB) return heldA ? 1 : -1;
           if (a.pose.moving != b.pose.moving) return a.pose.moving ? 1 : -1;
           return a.pose.order.compareTo(b.pose.order);
@@ -260,7 +323,7 @@ class _KlondikeBoardState extends State<KlondikeBoard> with BoardDragging {
                     ? widget.onStockTap
                     : () => widget.onCardTap(card),
                 onDrag: either(isDraggable, card, place)
-                    ? (at) => startDrag(card, at)
+                    ? (at) => _startDrag(card, at)
                     : null,
                 painter: _painterOf(card, pose, painters),
               ),

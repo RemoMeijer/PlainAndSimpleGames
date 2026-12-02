@@ -71,6 +71,10 @@ final class CardPlacement {
 
   /// Position in its pile, 0 = bottom. Paint cards with a higher order on top.
   final int order;
+
+  /// This card let go at [rect] after a drag.
+  CardPlacement at(Rect rect) =>
+      CardPlacement(rect: rect, faceUp: faceUp, pile: pile, order: order);
 }
 
 /// The result of [layout]: every card, every pile slot and the card size. Immutable.

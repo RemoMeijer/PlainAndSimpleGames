@@ -241,9 +241,8 @@ final class SessionController<O, D, S, M> extends ChangeNotifier {
   /// Saves, then records [abandoned] or the game's own end once that save has landed, so the
   /// stats never get ahead of the save (see the class comment). Both are queued before
   /// notifying, so a listener that throws cannot cost the player the move or the result.
-  /// Only the group that ends the game gets here
-  /// with a finished outcome: a finished game takes no move, undo or restart, so it is recorded
-  /// once.
+  /// Only the group that ends the game gets here with a finished outcome: a finished game
+  /// takes no move, undo or restart, so it is recorded once.
   void _changed({_Result? abandoned}) {
     _revision++;
     _runClock();
