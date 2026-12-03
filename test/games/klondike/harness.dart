@@ -183,7 +183,7 @@ Future<KlondikeController> pumpScreen(
   final effects = SoundEffects(theSettings, sound ?? FakeSound());
   final controller = SessionController(
     theRules,
-    newSeed: () => (next..moveNext()).current,
+    newSeed: (_, _) => (next..moveNext()).current,
     newOptions: () => theSettings.optionsFor(theRules),
     stats: stats,
   );

@@ -155,6 +155,33 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('a new game is dealt by the game\'s own newSeed', (tester) async {
+    settings.setOptions(_rules, const KlondikeOptions(draw: DrawCount.three));
+    final asked = <(DrawCount, int?)>[];
+    await tester.pumpWidget(
+      MaterialApp(
+        home: SessionHost(
+          rules: _rules,
+          storage: AppStorage(dir),
+          settings: settings,
+          stats: stats,
+          sound: SoundEffects(settings, FakeSound()),
+          newSeed: (KlondikeOptions options, int? previous) {
+            asked.add((options.draw, previous));
+            return 777;
+          },
+          screen: (_Klondike controller, _, _) {
+            shown = controller;
+            return const SizedBox();
+          },
+        ),
+      ),
+    );
+    await pumpUntil(tester, () => shown != null && groupsOnDisk() == 0);
+    expect(shown!.seed, 777);
+    expect(asked, [(DrawCount.three, null)]);
+  });
+
   testWidgets('a new game starts with the stored default options', (
     tester,
   ) async {

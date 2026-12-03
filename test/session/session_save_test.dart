@@ -41,7 +41,7 @@ Future<_Klondike> _load([List<int> seeds = const [4711, 42]]) {
   return SessionController.load(
     _rules,
     _storage,
-    newSeed: () => (next..moveNext()).current,
+    newSeed: (_, _) => (next..moveNext()).current,
     nowMs: () => 0,
   );
 }
@@ -191,7 +191,7 @@ void main() {
         final c = await SessionController.load(
           rules,
           _storage,
-          newSeed: () => 6,
+          newSeed: (_, _) => 6,
         );
         addTearDown(c.dispose);
         expect((c.seed, c.state, c.started), (6, 0, false));
@@ -237,7 +237,7 @@ void main() {
         final c = await SessionController.load(
           const ThreeMoves(),
           _storage,
-          newSeed: () => (seeds..moveNext()).current,
+          newSeed: (_, _) => (seeds..moveNext()).current,
         );
         addTearDown(c.dispose);
         c
@@ -265,6 +265,37 @@ void main() {
         );
       },
     );
+
+    test('each new deal is picked knowing the deal before it', () async {
+      final asked = <int?>[];
+      final seeds = [5, 6, 7].iterator;
+      int newSeed(int options, int? previous) {
+        asked.add(previous);
+        return (seeds..moveNext()).current;
+      }
+
+      final first = await SessionController.load(
+        const ThreeMoves(),
+        _storage,
+        newSeed: newSeed,
+      );
+      first
+        ..play([1])
+        ..play([1, 1]);
+      expect(first.outcome, Outcome.won);
+      first.dispose();
+      await _storage.readJson('saves/three.json');
+
+      // The won game's save is dropped on load, but its deal number still leads to the next.
+      final second = await SessionController.load(
+        const ThreeMoves(),
+        _storage,
+        newSeed: newSeed,
+      );
+      addTearDown(second.dispose);
+      second.newGame();
+      expect(asked, [null, 5, 6]);
+    });
 
     test(
       'hiding the app writes nothing when the last save got through',
@@ -329,7 +360,7 @@ void main() {
     });
 
     test('a controller made by the constructor saves nothing', () async {
-      final c = SessionController(_rules, newSeed: () => 4711);
+      final c = SessionController(_rules, newSeed: (_, _) => 4711);
       addTearDown(c.dispose);
       c.play([_draw]);
       await _hideAndShow();

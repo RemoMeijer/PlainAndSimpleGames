@@ -82,7 +82,19 @@ Klondike are not repeated here, but everything a replay or a save depends on is.
 - **Saved as the 52 numbers**, not the seed. `decodeDeal` accepts exactly 52 ints that form a
   permutation of 0–51; anything else is a `FormatException`.
 - `dealNo` is the seed, a uint32: shown as "Deal #…" and used for "play this deal again".
-- Deals are not checked for winnability in v1 **[C6]**.
+- **Only winnable deals [C6].** A new game's seed comes from a table of checked seeds in
+  `core/lib/games/klondike/winnable.dart`, one bit per seed: seeds 0–32767 are checked for
+  draw-1, 32768–65535 for draw-3. `tool/winnable_deals.dart` makes it: a search with every card
+  known finds a won game, and the seed is marked only if that game replays to won through
+  `KlondikeRules`. A deal the search gives up on counts as not winnable. Winnable means winnable
+  with perfect play; the player still can't see the face-down cards.
+- **No repeats.** The next game takes the first winnable seed after the previous game's seed
+  (from the save, also a finished one), in the part of the table for its draw count, wrapping
+  round. So every winnable deal comes once before any comes again. Both parts share that place:
+  after a change of draw count the walk goes on from the same offset (seed modulo 32768), so
+  neither part goes back over deals it already dealt. The first game of an install, or the first
+  after a broken save, starts at a random place. The table only picks seeds: `deal(options, seed)` is unchanged, and
+  saves still hold the deal itself, so a new table never changes an existing game.
 
 ## 5. Moves and encoding
 
@@ -221,7 +233,7 @@ Decided ones were approved by the product owner on 2026-11-29.
 | C3 | Limit on passes through the stock? | Open; unlimited |
 | C4 | Cards turn over automatically, or by tapping them? | **Decided:** automatically, as part of the move |
 | C5 | Auto-move to the foundations | **Decided (2026-12-02):** no auto-move, and no setting for it |
-| C6 | Winnable-only deals | Open; later, as a shipped list of checked seeds (4 bytes each) |
+| C6 | Winnable-only deals | **Decided (2026-12-03):** always, from a table of checked seeds with no repeats (§4); no setting |
 | C7 | Hints in v1? | Open; no |
 | C8 | Foundations fixed by suit, or any ace on any empty one? | **Decided:** fixed by suit |
 | C9 | Cards back from a foundation onto a column? | **Decided:** yes, the top card, by tap and drag |

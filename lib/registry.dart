@@ -7,6 +7,7 @@ import 'package:plainsimplegames_core/games/klondike/rules.dart';
 import 'package:plainsimplegames_core/games/klondike/state.dart';
 
 import 'games/klondike/cover.dart';
+import 'games/klondike/deals.dart';
 import 'games/klondike/screen.dart';
 import 'l10n/app_localizations.dart';
 import 'platform/storage.dart';
@@ -29,6 +30,7 @@ final debugGames = <GameEntry<Object?, Object?, Object?, Object?>>[
     KlondikeScreen.new,
     title: (l10n) => l10n.klondikeTitle,
     cover: klondikeCover,
+    newSeed: klondikeNewSeed,
   ),
 ];
 
@@ -47,6 +49,7 @@ final class GameEntry<O, D, S, M> {
     this._screen, {
     required this._title,
     required this._cover,
+    this._newSeed = randomSeed,
   });
 
   final Rules<O, D, S, M> _rules;
@@ -61,6 +64,10 @@ final class GameEntry<O, D, S, M> {
   final String Function(AppLocalizations l10n) _title;
 
   final CoverArt Function(BuildContext context, O options) _cover;
+
+  /// Picks each new game's deal number from its options and the previous deal's (see
+  /// [SessionController.load]); by default any random one.
+  final int Function(O options, int? previous) _newSeed;
 
   /// The game's id ([Rules.id]), stable forever: saves and stats are keyed by it.
   String get id => _rules.id;
@@ -91,5 +98,6 @@ final class GameEntry<O, D, S, M> {
     stats: stats,
     sound: sound,
     screen: _screen,
+    newSeed: _newSeed,
   );
 }

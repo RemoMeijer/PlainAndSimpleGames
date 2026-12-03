@@ -54,7 +54,8 @@ tablet-first layouts.
 ├── docs/games/<id>.md       one design sheet per game: the choices it makes within these rules
 ├── docs/look.md             the look sheet: colours, shapes, type, motion and sound of every screen
 ├── docs/look/               screenshots for the look sheet (WebP, never shipped in the app)
-├── tool/                    check.sh (every check), package allowlists
+├── tool/                    check.sh (every check), package allowlists, the scripts that
+│                            make the sounds and the winnable-deal table
 └── flutter-version          the exact Flutter version
 ```
 
@@ -246,7 +247,9 @@ Total well under 50 KB; nothing grows over time.
   second game needs the same thing. Until then the code lives inside the one game that uses it.
 - **No new packages** without the maintainer's approval in an issue first; the shipped set and
   the direct dev dependencies are pinned in `tool/allowed_packages.txt` and
-  `tool/allowed_dev_packages.txt`. **[checked]** No code generation except gen-l10n.
+  `tool/allowed_dev_packages.txt`. **[checked]** No code generation except gen-l10n. A data
+  table that a script in `tool/` makes offline (Klondike's winnable deals) is checked in like
+  any source file; nothing is generated at build time.
 - **Every UI string goes through the ARB files** (`lib/l10n/app_en.arb`), including card letters,
   which differ per language. Each key starts with its lane's prefix, has a description and is
   used. **[checked]** (string literals: heuristic)

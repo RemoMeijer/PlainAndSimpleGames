@@ -25,7 +25,10 @@ const _recycle = KlondikeMove.recycle();
 /// A Klondike controller whose games are dealt from [seeds], in order.
 _Klondike _klondike([List<int> seeds = const [4711, 42]]) {
   final next = seeds.iterator;
-  return SessionController(_rules, newSeed: () => (next..moveNext()).current);
+  return SessionController(
+    _rules,
+    newSeed: (_, _) => (next..moveNext()).current,
+  );
 }
 
 /// The hash of the start of deal [seed] with the default options, built without the controller.
@@ -160,7 +163,7 @@ void main() {
         final seeds = [5, 6].iterator;
         final c = SessionController(
           const ThreeMoves(),
-          newSeed: () => (seeds..moveNext()).current,
+          newSeed: (_, _) => (seeds..moveNext()).current,
         );
         c.play([1]);
         final notified = _notifications(c);

@@ -33,6 +33,7 @@ class SessionHost<O, D, S, M> extends StatefulWidget {
     required this.stats,
     required this.sound,
     required this.screen,
+    this.newSeed = randomSeed,
   });
 
   final Rules<O, D, S, M> rules;
@@ -52,6 +53,9 @@ class SessionHost<O, D, S, M> extends StatefulWidget {
     SoundEffects sound,
   )
   screen;
+
+  /// Picks each new game's deal number (see [SessionController.load]).
+  final int Function(O options, int? previous) newSeed;
 
   @override
   State<SessionHost<O, D, S, M>> createState() =>
@@ -77,6 +81,7 @@ class _SessionHostState<O, D, S, M> extends State<SessionHost<O, D, S, M>> {
       controller = await SessionController.load(
         widget.rules,
         widget.storage,
+        newSeed: widget.newSeed,
         newOptions: () => widget.settings.optionsFor(widget.rules),
         stats: widget.stats,
       );

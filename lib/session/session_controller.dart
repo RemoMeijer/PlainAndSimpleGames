@@ -41,14 +41,17 @@ import 'stats.dart';
 final class SessionController<O, D, S, M> extends ChangeNotifier {
   /// Deals the first game, kept in memory only: nothing is read or saved.
   ///
-  /// [newSeed] gives the deal number of each new game; by default a random uint32. Tests pass
-  /// fixed numbers so that every deal is known. [newOptions] gives the options of each new game;
+  /// [newSeed] gives the deal number of each new game, from its options and the deal number of
+  /// the game before it (null for the first one, or when there is none to know); by default a
+  /// random uint32. A game may pick only some numbers (Klondike: winnable deals), and walk on
+  /// from the previous one so that no deal comes again soon. Tests pass fixed numbers so that
+  /// every deal is known. [newOptions] gives the options of each new game;
   /// by default [Rules.defaultOptions]. [stats] records each game as it ends; null records
   /// nothing. [nowMs] gives monotonic milliseconds for the clock; by default the time since the
   /// app first asked.
   SessionController(
     Rules<O, D, S, M> rules, {
-    int Function() newSeed = _randomSeed,
+    int Function(O options, int? previous) newSeed = randomSeed,
     O Function()? newOptions,
     StatsController? stats,
     int Function() nowMs = _monotonicMs,
@@ -61,6 +64,7 @@ final class SessionController<O, D, S, M> extends ChangeNotifier {
          null,
          null,
          0,
+         null,
        );
 
   SessionController._(
@@ -72,7 +76,9 @@ final class SessionController<O, D, S, M> extends ChangeNotifier {
     this._storage,
     Session<O, D, S, M>? session,
     int elapsedMs,
-  ) : _session = session ?? _dealt(rules, _newOptions(), _newSeed()),
+    int? previousSeed,
+  ) : _session =
+          session ?? _dealt(rules, _newOptions(), _newSeed, previousSeed),
       _clock = Clock(elapsedMs),
       _savedElapsedMs = elapsedMs {
     _lifecycle = AppLifecycleListener(onHide: _hide, onShow: _show);
@@ -92,7 +98,7 @@ final class SessionController<O, D, S, M> extends ChangeNotifier {
   static Future<SessionController<O, D, S, M>> load<O, D, S, M>(
     Rules<O, D, S, M> rules,
     AppStorage storage, {
-    int Function() newSeed = _randomSeed,
+    int Function(O options, int? previous) newSeed = randomSeed,
     O Function()? newOptions,
     StatsController? stats,
     int Function() nowMs = _monotonicMs,
@@ -111,6 +117,7 @@ final class SessionController<O, D, S, M> extends ChangeNotifier {
         storage,
         saved.session,
         saved.elapsedMs,
+        null,
       );
     }
     final controller = SessionController._(
@@ -122,6 +129,8 @@ final class SessionController<O, D, S, M> extends ChangeNotifier {
       storage,
       null,
       0,
+      // A finished game's save still names its deal, so the next deal walks on from it.
+      saved?.session.seed,
     );
     try {
       unawaited(controller._save());
@@ -135,7 +144,7 @@ final class SessionController<O, D, S, M> extends ChangeNotifier {
 
   final Rules<O, D, S, M> rules;
 
-  final int Function() _newSeed;
+  final int Function(O options, int? previous) _newSeed;
 
   final O Function() _newOptions;
 
@@ -211,7 +220,7 @@ final class SessionController<O, D, S, M> extends ChangeNotifier {
     final abandoned = started && outcome == Outcome.playing
         ? _result(won: false)
         : null;
-    _session = _dealt(rules, _newOptions(), _newSeed());
+    _session = _dealt(rules, _newOptions(), _newSeed, _session.seed);
     _clock = const Clock();
     _changed(abandoned: abandoned);
   }
@@ -338,8 +347,10 @@ String _saveName(String gameId) => 'saves/$gameId.json';
 Session<O, D, S, M> _dealt<O, D, S, M>(
   Rules<O, D, S, M> rules,
   O options,
-  int seed,
+  int Function(O options, int? previous) newSeed,
+  int? previous,
 ) {
+  final seed = newSeed(options, previous);
   return Session(
     rules: rules,
     options: options,
@@ -354,7 +365,9 @@ Session<O, D, S, M> _dealt<O, D, S, M>(
 /// deal everywhere, and a save keeps the deal itself.
 final _random = Random();
 
-int _randomSeed() => _random.nextInt(seedCount);
+/// A random deal number, a uint32; [options] and [previous] don't matter to it. The default
+/// `newSeed`, and the start of a game's own walk when there is no previous deal.
+int randomSeed([Object? options, int? previous]) => _random.nextInt(seedCount);
 
 /// Started the first time a clock asks; only differences between its readings count.
 final _stopwatch = Stopwatch()..start();

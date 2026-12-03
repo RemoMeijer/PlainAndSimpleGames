@@ -62,7 +62,7 @@ void main() {
       _rules,
       storage,
       nowMs: () => 0,
-      newSeed: () => seed,
+      newSeed: (_, _) => seed,
       stats: stats,
     );
     addTearDown(game.dispose);
@@ -80,7 +80,7 @@ void main() {
         _rules,
         storage,
         nowMs: () => 0,
-        newSeed: () => 5,
+        newSeed: (_, _) => 5,
         stats: stats,
       );
       c
@@ -106,7 +106,7 @@ void main() {
       _rules,
       storage,
       nowMs: () => 0,
-      newSeed: () => (seeds..moveNext()).current,
+      newSeed: (_, _) => (seeds..moveNext()).current,
       stats: stats,
     );
     c
@@ -131,7 +131,7 @@ void main() {
         _rules,
         storage,
         nowMs: () => 0,
-        newSeed: () => 5,
+        newSeed: (_, _) => 5,
         stats: stats,
       );
       c.play([1, 1, 1]);
@@ -165,7 +165,7 @@ void main() {
           _rules,
           storage,
           nowMs: () => 0,
-          newSeed: () => 6,
+          newSeed: (_, _) => 6,
         ),
         throwsA(isA<FileSystemException>()),
       ),
@@ -189,7 +189,7 @@ void main() {
         _rules,
         storage,
         nowMs: () => 0,
-        newSeed: () => 5,
+        newSeed: (_, _) => 5,
         stats: stats,
       );
       c.play([1, 1]);

@@ -84,7 +84,7 @@ void main() {
         const KlondikeRules(),
         storage,
         nowMs: () => 0,
-        newSeed: () => 6,
+        newSeed: (_, _) => 6,
         stats: stats,
       );
       addTearDown(game.dispose);

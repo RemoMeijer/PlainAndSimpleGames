@@ -34,7 +34,7 @@ Future<SessionController<O, D, S, M>> _load<O, D, S, M>(
   final c = await SessionController.load(
     rules,
     _storage,
-    newSeed: () => ++seed,
+    newSeed: (_, _) => ++seed,
     stats: _stats,
     nowMs: () => _now,
   );
