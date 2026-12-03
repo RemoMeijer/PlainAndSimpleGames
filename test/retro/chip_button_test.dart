@@ -170,6 +170,34 @@ void main() {
     handle.dispose();
   });
 
+  testWidgets('a tap anywhere in a chip\'s box counts, a flat chip\'s too', (
+    tester,
+  ) async {
+    for (final flat in [false, true]) {
+      var taps = 0;
+      await tester.pumpWidget(
+        host(
+          RetroChipButton(
+            semanticLabel: 'Draw one card',
+            label: '1',
+            flat: flat,
+            onPressed: () => taps++,
+          ),
+        ),
+      );
+      final box = tester.getRect(find.byType(RetroChipButton));
+      // Corners of the box, well away from the label in the middle.
+      for (final point in [
+        box.topLeft + const Offset(2, 2),
+        box.bottomRight - const Offset(2, 2),
+      ]) {
+        await tester.tapAt(point);
+        await tester.pumpAndSettle();
+      }
+      expect(taps, 2, reason: flat ? 'flat' : 'raised');
+    }
+  });
+
   testWidgets('an icon chip is at least the 44 pt touch target', (
     tester,
   ) async {

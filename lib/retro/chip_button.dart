@@ -122,6 +122,9 @@ class _RetroChipButtonState extends State<RetroChipButton>
       onTap: enabled ? _tap : null,
       excludeSemantics: true,
       child: GestureDetector(
+        // The whole box takes the tap: a flat chip paints nothing but its label, and by default
+        // only what paints is hit, which left just the label's box of a switch's other choice.
+        behavior: HitTestBehavior.opaque,
         onTapDown: enabled ? (_) => _setPressed(true) : null,
         onTapUp: enabled ? (_) => _setPressed(false) : null,
         onTapCancel: enabled ? () => _setPressed(false) : null,
