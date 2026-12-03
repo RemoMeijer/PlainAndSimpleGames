@@ -28,7 +28,11 @@ const _table = 'core/lib/games/klondike/winnable.dart';
 const _begin = '// The table starts here: tool/winnable_deals.dart writes it.';
 const _end = '// The table ends here.';
 
-Future<void> main() async {
+Future<void> main(List<String> args) async {
+  if (args.isNotEmpty && args.first == '--solve') {
+    _printSolutions(args.skip(1).map(int.parse));
+    return;
+  }
   final workers = Platform.numberOfProcessors;
   const total = 2 * winnableRange;
   final chunk = (total / workers).ceil();
@@ -56,6 +60,24 @@ Future<void> main() async {
     ..writeln('draw three: ${won - oneWon} of $winnableRange winnable')
     ..writeln('gave up on $gaveUp deals; ${watch.elapsed.inSeconds} s');
   _write(base64.encode(bits));
+}
+
+/// Prints each seed's solving moves as JSON (`{seed, draw, moves}` with move codes), for
+/// core/test/golden/klondike/winnable_solutions.json:  dart run tool/winnable_deals.dart --solve 3 7
+void _printSolutions(Iterable<int> seeds) {
+  final entries = <Map<String, Object>>[];
+  for (final seed in seeds) {
+    final draw = seed < winnableRange ? DrawCount.one : DrawCount.three;
+    final moves = _Solver(draw.cards)
+        .solve(_Position.dealt(KlondikeOptions(draw: draw), seed));
+    if (moves == null) throw StateError('seed $seed: no solution');
+    entries.add({
+      'seed': seed,
+      'draw': draw.cards,
+      'moves': [for (final m in moves) m.code],
+    });
+  }
+  stdout.writeln(const JsonEncoder.withIndent('  ').convert(entries));
 }
 
 /// The winnable seeds in [from, to), and how many deals the search gave up on.
