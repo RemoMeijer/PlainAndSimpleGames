@@ -86,7 +86,7 @@ class SlotPainter extends CustomPainter {
   }
 
   /// Laid-out letters by letter and colour, for one slot scale at a time: the board has one
-  /// card size, so this stays at a few entries (ARCHITECTURE.md §9, Painting).
+  /// card size, so this stays at a few entries (docs/ARCHITECTURE.md §9, Painting).
   static final _letters = <(String, Color), TextPainter>{};
   static double? _lettersScale;
 

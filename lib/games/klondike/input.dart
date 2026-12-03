@@ -44,7 +44,7 @@ bool isEmptyStockTappable(KlondikeState state) =>
 /// stock and waste empty; then the finish (`autoComplete`) follows in the same group, so one
 /// tap ends the game (sheet §8). Null when the tap has no legal move.
 ///
-/// The finish follows only a player's move, never undo or loading a save (ARCHITECTURE.md §6).
+/// The finish follows only a player's move, never undo or loading a save (docs/ARCHITECTURE.md §6).
 List<KlondikeMove>? tapGroup(KlondikeState state, int pile, int index) {
   final move = bestTarget(state, pile, index);
   return move == null ? null : _withFinish(state, move);

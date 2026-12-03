@@ -86,7 +86,7 @@ _Klondike _wonGame() {
 
 void main() {
   group('a save', () {
-    test('has the shape of ARCHITECTURE.md §7, keys in that order', () {
+    test('has the shape of docs/ARCHITECTURE.md §7, keys in that order', () {
       final session = _newGame(_drawThree, 4711);
       final fresh = _codec.encode(session, elapsedMs: 84210);
       expect(fresh.keys, _keys);

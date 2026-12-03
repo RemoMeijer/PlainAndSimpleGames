@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Android 12+ (API 31+): saves and stats never leave the device (ARCHITECTURE.md §7).
+<!-- Android 12+ (API 31+): saves and stats never leave the device (docs/ARCHITECTURE.md §7).
      An empty or missing section means that kind of transfer is fully ON, so
      both sections exclude every storage area explicitly:
      root = the app's private folder (files, databases, shared prefs),

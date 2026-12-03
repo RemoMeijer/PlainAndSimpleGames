@@ -18,7 +18,7 @@ class MainActivity : FlutterActivity() {
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
 
-        // Storage channel (ARCHITECTURE.md §7): returns the app's private folder.
+        // Storage channel (docs/ARCHITECTURE.md §7): returns the app's private folder.
         // Backups of it are switched off in the manifest.
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "plainsimplegames/storage")
             .setMethodCallHandler { call, result ->

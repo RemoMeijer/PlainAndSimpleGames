@@ -30,7 +30,7 @@ int? dropTarget(KlondikeLayout layout, KlondikeState state, Rect grabbed) {
 }
 
 /// Whether [at] lies in the system's gesture zones at the left and right of a screen [width]
-/// wide, by [insets]: a drag starting there belongs to the system (ARCHITECTURE.md §8).
+/// wide, by [insets]: a drag starting there belongs to the system (docs/ARCHITECTURE.md §8).
 bool inGestureZone(Offset at, double width, EdgeInsets insets) =>
     at.dx < insets.left || at.dx > width - insets.right;
 

@@ -5,7 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'repo.dart';
 
-/// ARCHITECTURE.md §9 and CONTRIBUTING.md "Code that gets rejected": the hygiene rules that are
+/// docs/ARCHITECTURE.md §9 and docs/CONTRIBUTING.md "Code that gets rejected": the hygiene rules that are
 /// cheap to check. A change to a rule here needs the same change in those documents.
 void main() {
   final sources = sourceFiles;
@@ -16,7 +16,7 @@ void main() {
     final problems = [
       for (final path in sources)
         if (File(path).readAsLinesSync().length case final n when n > 800)
-          '$path has $n lines: split it along a real seam (ARCHITECTURE.md §9)',
+          '$path has $n lines: split it along a real seam (docs/ARCHITECTURE.md §9)',
     ];
     expect(problems, isEmpty);
   });
@@ -91,7 +91,7 @@ void main() {
     },
   );
 
-  group('ARB keys (CONTRIBUTING.md "Lanes")', () {
+  group('ARB keys (docs/CONTRIBUTING.md "Lanes")', () {
     final arb = jsonDecode(
       File('lib/l10n/app_en.arb').readAsStringSync(),
     ) as Map<String, Object?>;

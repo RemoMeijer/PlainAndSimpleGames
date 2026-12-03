@@ -2,7 +2,7 @@
 const seedCount = 1 << 32;
 
 /// The one source of randomness for deals: our own PCG32, so a deal number gives the same deal
-/// on every device and every SDK version (ARCHITECTURE.md §5). `dart:math` is not used because
+/// on every device and every SDK version (docs/ARCHITECTURE.md §5). `dart:math` is not used because
 /// its output may change between SDK releases.
 ///
 /// The output is frozen forever by the test vectors in `test/engine/rng_test.dart`.

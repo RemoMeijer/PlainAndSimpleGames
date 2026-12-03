@@ -1,6 +1,6 @@
 # Game sheet — Solitaire (`klondike`)
 
-The choices this game makes within [ARCHITECTURE.md](../../ARCHITECTURE.md). Agents
+The choices this game makes within [docs/ARCHITECTURE.md](../ARCHITECTURE.md). Agents
 implementing it follow this sheet; changing a choice needs the product owner's approval.
 
 Status: **draft** (2026-11-28); the mechanics that saves lock (§2–§5) settled 2026-11-29. Part
@@ -68,7 +68,7 @@ Klondike are not repeated here, but everything a replay or a save depends on is.
 ## 4. Deal
 
 - **`deal(options, seed)`:** `cards = [0, 1, …, 51]`, then `Rng(seed).shuffle(cards)` (the
-  engine's frozen shuffle, ARCHITECTURE.md §5). The options don't change the deal: the same seed
+  engine's frozen shuffle, docs/ARCHITECTURE.md §5). The options don't change the deal: the same seed
   gives the same cards for draw-1 and draw-3.
 - **`start(options, deal)`** lays out the permutation `d` in this order:
   - column `c` = 0–6 (pile 6 + `c`) gets `d[c(c+1)/2]` … `d[c(c+1)/2 + c]`, bottom → top, with
@@ -161,7 +161,7 @@ the soft "can't" sound.
 - **Drag a face-up card** (with everything on top of it): drop on a pile. An illegal drop slides
   back.
 - **Face-down cards:** no input; they turn over by themselves.
-- **No double-tap** (ARCHITECTURE.md §8).
+- **No double-tap** (docs/ARCHITECTURE.md §8).
 
 ## 8. Automation
 
@@ -173,10 +173,10 @@ the soft "can't" sound.
 - **Auto-complete order:** repeatedly the lowest-ranked column top that fits its foundation;
   ties go by pile order.
 
-Auto-complete is saved as real moves (ARCHITECTURE.md §7). It is computed by pure functions in
+Auto-complete is saved as real moves (docs/ARCHITECTURE.md §7). It is computed by pure functions in
 `core/lib/games/klondike/` (`canAutoComplete`, `autoComplete`; a tap's move by `bestTarget`); the
 app appends it to the player's move and passes the whole group to `Session.play`. Never on undo
-or load, and never before the first move (ARCHITECTURE.md §6). Older saves may hold
+or load, and never before the first move (docs/ARCHITECTURE.md §6). Older saves may hold
 auto-moves; they are ordinary legal moves and still replay.
 
 ## 9. Lifecycle
@@ -199,7 +199,7 @@ auto-moves; they are ordinary legal moves and still replay.
   right), Undo (bottom left), Deal again = new game (bottom right). No Redo, no Restart
   **[C12]**. Settings opens a menu of toggles: Draw 1 / 3, Sound on / off.
   Status: the move count under the title.
-- Win: our own short celebration (ARCHITECTURE.md §9).
+- Win: our own short celebration (docs/ARCHITECTURE.md §9).
 - Screen readers: every card widget has a label ("seven of hearts", "face-down card") and a tap
   action.
 - Later: a left-handed (mirrored) layout.
@@ -216,12 +216,12 @@ auto-moves; they are ordinary legal moves and still replay.
 - Auto-complete on a scripted near-won deal ends in `won`.
 - Golden saves in `core/test/golden/klondike/`: a draw-1 mid-game, a draw-3 game with recycles,
   a near-won game (one move left) and a won game. The app drops a finished save on load
-  without touching stats (ARCHITECTURE.md §6).
+  without touching stats (docs/ARCHITECTURE.md §6).
 - A debug-only "nearly won" test deal, used for the first win check.
 
 ## 12. Size
 
-Soft target: ≤ 150 KB for logic + UI. Sounds count separately (ARCHITECTURE.md §9).
+Soft target: ≤ 150 KB for logic + UI. Sounds count separately (docs/ARCHITECTURE.md §9).
 
 ## 13. Choices
 

@@ -2,7 +2,7 @@
 
 How Plain & Simple Games is built, and the rules that keep it that way. Read this before
 changing code. How to work on the repo (workflow, review, checks) is in
-[CONTRIBUTING.md](CONTRIBUTING.md).
+[docs/CONTRIBUTING.md](CONTRIBUTING.md).
 
 Rules marked **[checked]** are enforced by a test or script; breaking them fails CI.
 
@@ -234,7 +234,7 @@ Total well under 50 KB; nothing grows over time.
   screen then animates the step states that `play` returned one after another, e.g. auto-complete
   sends the cards to the foundations one by one. The animation runs only while it plays; nothing
   ticks when the board is idle.
-- **Look.** [docs/look.md](docs/look.md) is the spec for how every screen looks, moves and
+- **Look.** [docs/look.md](look.md) is the spec for how every screen looks, moves and
   sounds; its tokens and shared painters live in `lib/retro/`.
 - **Accessibility.** Every interactive element has a `Semantics` label from the ARB files.
   UI text follows the system text scale; card indices do not.

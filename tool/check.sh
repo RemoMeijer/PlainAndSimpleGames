@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Every check a change must pass (CONTRIBUTING.md). CI runs exactly this script.
+# Every check a change must pass (docs/CONTRIBUTING.md). CI runs exactly this script.
 #
 #   tool/check.sh          hard rules, formatting, analysis and all tests
 #   tool/check.sh --apk    the same, plus release APKs that get inspected
@@ -38,7 +38,7 @@ allowlist() {
   fi
 }
 
-echo "1. Packages (ARCHITECTURE.md §9)"
+echo "1. Packages (docs/ARCHITECTURE.md §9)"
 shipped=$(flutter pub deps --no-dev --style=list 2>/dev/null | sed -n 's/^- \([a-z0-9_]*\) .*/\1/p' | sort -u)
 allowlist "shipped packages" tool/allowed_packages.txt "$shipped"
 dev=$(awk '/^dev_dependencies:/ { on = 1; next } /^[^ #]/ { on = 0 }

@@ -4,7 +4,7 @@ import 'rules.dart';
 /// so that undo is a step back instead of a replay.
 typedef _Group<S, M> = ({List<M> moves, S state});
 
-/// One game's history (ARCHITECTURE.md §5): the options, seed and deal it was made from, its
+/// One game's history (docs/ARCHITECTURE.md §5): the options, seed and deal it was made from, its
 /// start state, and per move group the moves and the state after them.
 ///
 /// One player action is one group: the player's move plus the auto-moves it triggered, which

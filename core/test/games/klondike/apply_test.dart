@@ -11,7 +11,7 @@ const _draw3 = KlondikeOptions(draw: DrawCount.three);
 const _draw1 = KlondikeOptions(draw: DrawCount.one);
 
 /// Plays [m] after checking that it is legal (apply is only called then), and checks that [s]
-/// is left exactly as it was (ARCHITECTURE.md §10).
+/// is left exactly as it was (docs/ARCHITECTURE.md §10).
 KlondikeState _play(KlondikeState s, KlondikeMove m) {
   expect(rules.isLegal(s, m), isTrue, reason: 'move ${m.code} is legal');
   final before = snapshot(s);

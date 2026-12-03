@@ -116,7 +116,7 @@ final class KlondikeLayout {
 /// and title ([gutters]).
 ///
 /// Pure. The geometry (card size, slots) depends only on the sizes, never on an orientation
-/// flag (ARCHITECTURE.md §8). The `theme` parameter of §8 is left out until a theme exists
+/// flag (docs/ARCHITECTURE.md §8). The `theme` parameter of §8 is left out until a theme exists
 /// (rule of two).
 KlondikeLayout layout(
   KlondikeState state,

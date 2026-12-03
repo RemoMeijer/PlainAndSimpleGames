@@ -9,7 +9,7 @@ const _format = 1;
 /// The number of keys in a save: one with any other key, or one missing, is refused.
 const _keyCount = 10;
 
-/// A [Session] as the small JSON value of ARCHITECTURE.md §7, and back.
+/// A [Session] as the small JSON value of docs/ARCHITECTURE.md §7, and back.
 ///
 /// A save holds the deal and every move group, not the board, so undo still works after a
 /// load. Loading builds a fresh [Session] and replays every group through [Session.play], which

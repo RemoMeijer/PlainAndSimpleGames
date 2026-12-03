@@ -6,7 +6,7 @@ import 'surface.dart';
 
 /// The suits and court drawings of docs/look.md §6.4, our own artwork, drawn in code: the
 /// bundled Nunito subset has no suit glyphs. Every path lives in the sheet's 100 × 100 box and is
-/// built once (ARCHITECTURE.md §9, Painting).
+/// built once (docs/ARCHITECTURE.md §9, Painting).
 ///
 /// Suits are indexed 0 clubs, 1 diamonds, 2 hearts, 3 spades: the order of the card numbering
 /// and of the Solitaire foundations (docs/games/klondike.md §3).

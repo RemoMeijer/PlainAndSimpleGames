@@ -7,7 +7,7 @@ game's rules. It was chosen by the maintainer after several rounds of playable m
 [`docs/look/`](look/) are screenshots of it.
 
 Read the whole sheet before you paint anything. If something here is unclear, contradicts
-`ARCHITECTURE.md` or a game sheet, or you need a value that isn't here: ask, don't invent. The
+`docs/ARCHITECTURE.md` or a game sheet, or you need a value that isn't here: ask, don't invent. The
 game sheets win on rules (piles, moves, input); this sheet wins on how things look.
 
 **Contents:** 1 Idea · 2 Rules of the system · 3 Colour · 4 Material: edges, light, texture ·
@@ -275,7 +275,7 @@ Positions at a 390 pt wide screen (scale them with the width; let them run off t
   every platform; Android has no rounded system font, and Flutter can't reach iOS's SF Rounded.
   Ship **one variable font file** (weight axis, covering 400–900) **subset to Latin**, about
   0.1 MB, with its licence file. It is bundled as `assets/fonts/Nunito-Latin.ttf` (family
-  `Nunito`, about 90 KB) with `assets/fonts/OFL.txt`; ARCHITECTURE.md R5 and its repo-rule check
+  `Nunito`, about 90 KB) with `assets/fonts/OFL.txt`; docs/ARCHITECTURE.md R5 and its repo-rule check
   allow exactly this one font.
 - **Weights:** 700 for labels, 750–800 for card ranks, the Play label, the win headline and
   numbers. Never thin or light weights.
@@ -306,7 +306,7 @@ Positions at a 390 pt wide screen (scale them with the width; let them run off t
 | Body (About page, a confirmation's message) | 14, line height 1.4 | 600 | — | `ink` | sentence case |
 | Confirmation question ("Start a new game?") | 18 | 800 | 0.02 em | `ink` | sentence case |
 
-UI text follows the system text scale; **card indices do not** (ARCHITECTURE.md §8): they are
+UI text follows the system text scale; **card indices do not** (docs/ARCHITECTURE.md §8): they are
 sized from the card.
 
 ## 6. Cards
@@ -369,7 +369,7 @@ Jack (quill, stroked)  M26 78C28 50 46 30 78 22C74 52 56 70 26 78Z M26 78L60 40
 ```
 
 Suits are filled; court drawings are stroked (width 7 in the 100-unit box, round caps and
-joins, no fill). Keep `Path` objects cached (ARCHITECTURE.md §9, Painting).
+joins, no fill). Keep `Path` objects cached (docs/ARCHITECTURE.md §9, Painting).
 
 ## 7. Home screen
 
@@ -601,7 +601,7 @@ Other games use the same win card (with their own caption and a few stats) but n
 
 Everything moves like card: it **lifts**, **slides**, **settles**. Every step is short. Nothing
 moves when the player isn't doing anything: no idle animation, and no `Ticker` or timer runs
-while the board is idle (ARCHITECTURE.md §9). With reduced motion (§10.9) everything snaps.
+while the board is idle (docs/ARCHITECTURE.md §9). With reduced motion (§10.9) everything snaps.
 
 ### 10.1 A move (lift, slide, settle)
 
@@ -648,7 +648,7 @@ The deal is the moment players liked most: the cards are dealt **by hand, row by
 - Taps during the deal are ignored; going home or the win finish it at once.
 
 The deal and the win are the two big moments, and the only animations allowed to run longer
-than ~200 ms (ARCHITECTURE.md §9). Everything else stays short.
+than ~200 ms (docs/ARCHITECTURE.md §9). Everything else stays short.
 
 ### 10.5 An illegal tap
 
@@ -688,7 +688,7 @@ dots change without animating. Sounds still play.
 Real **paper and card** sounds, short and quiet: soft snaps, slides and taps. No beeps, no
 jingles, no music. Clips are our own: recorded on real card stock (a deck of cards, a board-game
 box) or generated from filtered noise by a script in `tool/` (approved: the first set is
-generated; recordings may replace clips later); mono WAV, a few kilobytes each, about 100 KB together (ARCHITECTURE.md §9, Size), in
+generated; recordings may replace clips later); mono WAV, a few kilobytes each, about 100 KB together (docs/ARCHITECTURE.md §9, Size), in
 `assets/sounds/`. Two or three variants of the most frequent clips keep it from sounding
 mechanical.
 
@@ -788,7 +788,7 @@ Rules that follow from it:
 
 ## 15. Building it in Flutter
 
-Notes for whoever implements this. They follow ARCHITECTURE.md; when in doubt, it wins.
+Notes for whoever implements this. They follow docs/ARCHITECTURE.md; when in doubt, it wins.
 
 ### 15.1 Where things live
 
@@ -816,7 +816,7 @@ Notes for whoever implements this. They follow ARCHITECTURE.md; when in doubt, i
   around it offset 1.5 pt down; then a 1 pt light line along the bottom inside edge.
 - **Grain:** build the 160 × 160 tile once (§4.3) with `ui.decodeImageFromPixels`, keep the
   `ui.Image`, and paint it with an `ImageShader` (`TileMode.repeated`) over each surface.
-- **Cards:** one widget per card, keyed by the card (ARCHITECTURE.md §8), painted by a
+- **Cards:** one widget per card, keyed by the card (docs/ARCHITECTURE.md §8), painted by a
   `CustomPainter` with cached `TextPainter`s for ranks (one per rank, colour and card size) and
   cached `Path`s for suits and court drawings (§6.4). `shouldRepaint` compares the card, its
   face-up state and the token instance.
@@ -827,7 +827,7 @@ Notes for whoever implements this. They follow ARCHITECTURE.md; when in doubt, i
 ### 15.3 Motion
 
 - The layout function gives each card its target position; the screen animates each card from
-  its old to its new position (ARCHITECTURE.md §8). Build the move of §10.1 as a
+  its old to its new position (docs/ARCHITECTURE.md §8). Build the move of §10.1 as a
   `TweenSequence` (position, lift, scale, shadow) on one controller per animated group, with
   per-card `Interval`s for the stagger.
 - Animations run only after a move, a deal or the win, and their controllers stop when done:
@@ -864,7 +864,7 @@ down by the maintainer:
 - **Copies of anyone's art**: no Windows XP cards, no Balatro look. The bouncing-card win is our
   own drawing of a classic effect.
 - **Themes / skins.** Jewel, kraft, two-ink riso and sea-glass colour sets were explored. The
-  pastel look is the one and only look; skins are a non-goal (ARCHITECTURE.md §1).
+  pastel look is the one and only look; skins are a non-goal (docs/ARCHITECTURE.md §1).
 
 ## 17. Decisions and open points
 
@@ -873,7 +873,7 @@ Decided by the maintainer (December 2026):
 - **Game screen buttons:** Home, settings, Undo, Deal again. No Redo, no Restart (game sheet
   C12). Settings is a menu of toggles (§8.6).
 - **Home shows only released games** (§7.2).
-- **The deal and the win may run longer than ~200 ms** (§10.4, ARCHITECTURE.md §9).
+- **The deal and the win may run longer than ~200 ms** (§10.4, docs/ARCHITECTURE.md §9).
 - **Nunito is bundled**: one Latin-subset variable file (§5).
 - **Sounds are generated** by a script for now (§11).
 

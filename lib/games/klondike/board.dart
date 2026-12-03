@@ -21,7 +21,7 @@ import 'layout.dart';
 import 'motion.dart';
 
 /// The table: every pile's slot and one widget per card, keyed by the card and placed by
-/// [layout] (ARCHITECTURE.md §8), moving as [motion] says.
+/// [layout] (docs/ARCHITECTURE.md §8), moving as [motion] says.
 ///
 /// Taps reach [onCardTap] with the card, or [onStockTap], only from the cards and the slot
 /// [isTappable] and [isEmptyStockTappable] allow, in the step on screen or where the group
@@ -68,7 +68,7 @@ class _KlondikeBoardState extends State<KlondikeBoard> {
   Object? _legsFor;
 
   /// The painters of every card face, the back and every slot, built once per token set and
-  /// language rather than on every frame (ARCHITECTURE.md §9, Painting).
+  /// language rather than on every frame (docs/ARCHITECTURE.md §9, Painting).
   _Painters? _painters;
 
   _Painters _paintersFor(RetroColors colors, List<String> letters) {

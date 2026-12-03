@@ -11,10 +11,10 @@ import 'package:plainsimplegames_core/games/klondike/options.dart';
 import 'package:plainsimplegames_core/games/klondike/rules.dart';
 
 /// Player data written by an earlier version must keep reading the same, or an update would
-/// silently reset it (ARCHITECTURE.md §9). The files in `test/golden/` are never edited.
+/// silently reset it (docs/ARCHITECTURE.md §9). The files in `test/golden/` are never edited.
 const _frozen =
     'a frozen file no longer reads as it did: a key was renamed or its meaning '
-    'changed. Never edit a golden; keep reading the old format (ARCHITECTURE.md §9)';
+    'changed. Never edit a golden; keep reading the old format (docs/ARCHITECTURE.md §9)';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

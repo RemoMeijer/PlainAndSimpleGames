@@ -1,11 +1,11 @@
 # Contributing
 
 How to work on Plain & Simple Games, for people and AI agents alike. What the code must look
-like is in [ARCHITECTURE.md](ARCHITECTURE.md); AI agents also follow [AGENTS.md](AGENTS.md).
+like is in [docs/ARCHITECTURE.md](ARCHITECTURE.md); AI agents also follow [AGENTS.md](../AGENTS.md).
 
 ## Setup and checks
 
-Install the Flutter version in [`flutter-version`](flutter-version). Then, from the repo root:
+Install the Flutter version in [`flutter-version`](../flutter-version). Then, from the repo root:
 
 ```bash
 flutter pub get        # app + core, one shared pubspec.lock
@@ -52,7 +52,7 @@ one lane and, by default, stays inside it; each lane owns its code *and* its tes
 | `retro` | `lib/retro/`, `test/retro/`, `assets/images/`, `assets/sounds/` |
 | `platform` | `lib/platform/`, `test/platform/`, `lib/main.dart`, `android/`, `ios/` |
 | `tooling` | `tool/`, `.github/`, `test/repo_rules/`, `core/test/purity_test.dart`, the pubspecs, `pubspec.lock`, `analysis_options.yaml` files, `l10n.yaml`, `flutter-version`, `.gitattributes`, `.gitignore` |
-| `docs` | `README.md`, `PRIVACY.md`, `ARCHITECTURE.md`, `CONTRIBUTING.md`, `AGENTS.md`, `CLAUDE.md`, `core/README.md`, `fastlane/`, `docs/look.md`, `docs/look/` |
+| `docs` | `README.md`, `PRIVACY.md`, `docs/ARCHITECTURE.md`, `docs/CONTRIBUTING.md`, `AGENTS.md`, `CLAUDE.md`, `core/README.md`, `fastlane/`, `docs/look.md`, `docs/look/` |
 
 The `tooling` and `docs` lanes, and the engine contract, are changed only by the maintainer or
 with the maintainer's approval in the issue. Two issues whose scopes overlap are never worked on
@@ -97,14 +97,14 @@ The usual ways a codebase turns into a mess. A reviewer rejects a pull request t
   without a stated reason, `try`/`catch` that swallows errors (expected failures, like a broken
   save file, are handled explicitly and tested);
 - **chases a measurement:** code split, moved, squeezed or renamed only to satisfy a check or a
-  number (file length, line count), instead of along a real seam (ARCHITECTURE.md §9, "File
+  number (file length, line count), instead of along a real seam (docs/ARCHITECTURE.md §9, "File
   size");
 - **leaves noise:** commented-out code, comments that narrate the change ("added X", "new:"),
   placeholder implementations;
 - **adds stray files:** summaries, notes, reports or scripts nobody asked for;
 - **guesses:** APIs that don't exist, made-up versions, claims the author didn't verify.
 
-The checks catch some of this automatically (see ARCHITECTURE.md §9); review catches the rest.
+The checks catch some of this automatically (see docs/ARCHITECTURE.md §9); review catches the rest.
 Comments explain *why*, not *what*. Names are plain English.
 
 ## Review checklist
@@ -112,7 +112,7 @@ Comments explain *why*, not *what*. Names are plain English.
 The reviewer (never the author) checks, in this order:
 
 1. Scope: only the issue, only the lane's files.
-2. The rules in [ARCHITECTURE.md](ARCHITECTURE.md): layers, purity, determinism, rule of two.
+2. The rules in [docs/ARCHITECTURE.md](ARCHITECTURE.md): layers, purity, determinism, rule of two.
 3. Tests: do they test behaviour, and would they fail without the change?
 4. Stability: did any id, key, encoding or move meaning change? Then `rulesVersion` must bump
    and the pull request must say so.
@@ -127,12 +127,12 @@ request.
 ## Licence of contributions
 
 The project is licensed under GPL-3.0-or-later with the additional permission in
-[`LICENSE-EXCEPTION`](LICENSE-EXCEPTION), which allows distribution through app stores such as
+[`LICENSE-EXCEPTION`](../LICENSE-EXCEPTION), which allows distribution through app stores such as
 Apple's App Store. By submitting a contribution you agree that it is licensed under the same
 terms, including that permission, so every part of the app can ship on every platform.
 
 ## Decisions and questions
 
 Design questions go into an issue *before* code is written. The maintainer decides; a decision
-that changes a rule is written into ARCHITECTURE.md (and, if checkable, into `test/repo_rules/`)
+that changes a rule is written into docs/ARCHITECTURE.md (and, if checkable, into `test/repo_rules/`)
 in the same pull request.

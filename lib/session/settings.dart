@@ -6,11 +6,11 @@ import 'package:plainsimplegames_core/engine/rules.dart';
 import '../platform/storage.dart';
 import 'read_or_report.dart';
 
-/// The player's settings (ARCHITECTURE.md §7), as stored in `settings.json`.
+/// The player's settings (docs/ARCHITECTURE.md §7), as stored in `settings.json`.
 ///
 /// Only what a sheet asks for: sound (docs/look.md §8.6, §11) and each game's default options.
 /// There is no theme (the night edition follows the system, look.md §12), no animations switch
-/// (reduced motion follows the system, ARCHITECTURE.md §9) and no auto-move (game sheet C5).
+/// (reduced motion follows the system, docs/ARCHITECTURE.md §9) and no auto-move (game sheet C5).
 @immutable
 final class Settings {
   const Settings({this.sound = true, this.options = const {}});

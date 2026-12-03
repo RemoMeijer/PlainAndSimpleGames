@@ -303,7 +303,7 @@ void main() {
     // Save 49 in flight; save 50, the won game, must land before the stats
     // and must not be replaced by the next game's save 51, or a kill could
     // leave save 49 plus the win, and the win would be counted twice
-    // (ARCHITECTURE.md section 6).
+    // (docs/ARCHITECTURE.md section 6).
     await spied((s, spy) async {
       final gate = spy.hold('write saves/k.json=49');
       final save49 = s.writeJson('saves/k.json', 49);

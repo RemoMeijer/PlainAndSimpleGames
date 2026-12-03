@@ -1,4 +1,4 @@
-/// The play time of one game (ARCHITECTURE.md §5): runs only while the game is on screen and
+/// The play time of one game (docs/ARCHITECTURE.md §5): runs only while the game is on screen and
 /// being played, and is paused otherwise. Immutable: [start] and [pause] return a new value.
 ///
 /// Core may not read the time itself (§3), so every "now" is passed in by the app: monotonic

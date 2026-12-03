@@ -18,7 +18,7 @@ import 'session/settings.dart';
 import 'session/sound_effects.dart';
 import 'session/stats.dart';
 
-/// The games the app ships (ARCHITECTURE.md §8): one line per game, with explicit type
+/// The games the app ships (docs/ARCHITECTURE.md §8): one line per game, with explicit type
 /// arguments.
 final games = <GameEntry<Object?, Object?, Object?, Object?>>[];
 

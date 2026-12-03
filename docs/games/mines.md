@@ -1,6 +1,6 @@
 # Game sheet — Minesweeper (`mines`)
 
-The choices this game makes within [ARCHITECTURE.md](../../ARCHITECTURE.md). Agents
+The choices this game makes within [docs/ARCHITECTURE.md](../ARCHITECTURE.md). Agents
 implementing it follow this sheet; changing a choice needs the product owner's approval.
 
 Status: **draft** (2026-11-28). Not in v1 (decided): the first game after v1, and the first grid
@@ -54,7 +54,7 @@ Records our implementation choices only; the rules of Minesweeper are not repeat
 - Because the first tap must be safe, the mines can't be placed before the player taps. For this
   game the deal is made **by the first reveal**: the mines are placed by `Rng(seed)`, avoiding the
   tapped cell (and its neighbours, with C4).
-- **This needs one addition to the game contract** (ARCHITECTURE.md §4), written together with this game,
+- **This needs one addition to the game contract** (docs/ARCHITECTURE.md §4), written together with this game,
   not before: `dealsOnFirstMove`, `deal(options, seed, firstMove)` and `start(options, deal?)`.
   Until the first reveal the board has no mines. The first move then replaces that mine-less
   start state, so undo never returns to it.
@@ -69,7 +69,7 @@ Records our implementation choices only; the rules of Minesweeper are not repeat
 | Kind | Meaning |
 |------|---------|
 | `reveal(cell)` | Open a cell |
-| `mark(cell, to)` | Set the cell's mark: `to` = flag / question / none. The **app** works out the cycle (flag → question mark if on → nothing); the move states the result, so changing the question-mark setting can never change what a saved move means (ARCHITECTURE.md §4, v0.7). |
+| `mark(cell, to)` | Set the cell's mark: `to` = flag / question / none. The **app** works out the cycle (flag → question mark if on → nothing); the move states the result, so changing the question-mark setting can never change what a saved move means (docs/ARCHITECTURE.md §4, v0.7). |
 | `chord(cell)` | Open the neighbours of a number whose flags are all placed |
 
 - **One `int`:** bits 0–1 kind, bits 2–11 cell index (up to 1024 cells, so a custom board can be
@@ -91,7 +91,7 @@ Records our implementation choices only; the rules of Minesweeper are not repeat
 - A **flag-mode toggle** in the toolbar swaps tap and long-press, for players who don't like
   long-pressing.
 - Before the first reveal, only reveal works (there is no deal yet).
-- **No double-tap** (ARCHITECTURE.md §8).
+- **No double-tap** (docs/ARCHITECTURE.md §8).
 - The board is **one `CustomPainter`** with one gesture detector; a tap position maps to a cell
   by arithmetic.
 

@@ -8,7 +8,7 @@ const _rules = KlondikeRules();
 const _draw1 = KlondikeOptions(draw: DrawCount.one);
 const _draw3 = KlondikeOptions(draw: DrawCount.three);
 
-// Frozen forever (ARCHITECTURE.md §9, "Stable forever"): "Deal #N" is the seed N, and players
+// Frozen forever (docs/ARCHITECTURE.md §9, "Stable forever"): "Deal #N" is the seed N, and players
 // replay deals by number, so each number must always give these exact cards. A failing vector
 // means every deal number now gives a different deal: fix the code, never the vector. The deal
 // is `[0..51]` shuffled by `Rng(seed)` (sheet §4); `Rng` itself is anchored to PCG's published

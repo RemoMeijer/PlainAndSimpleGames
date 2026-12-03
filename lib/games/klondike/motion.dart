@@ -21,7 +21,7 @@ const dealGap = Duration(milliseconds: 26);
 /// The shake's keys in sheet points, evenly spaced: x 0 → −3 → 3 → −1.5 → 0 (§10.5).
 const _shakeKeys = [0.0, -3.0, 3.0, -1.5, 0.0];
 
-/// What the board shows and how its cards get there (ARCHITECTURE.md §8, "Animating a group").
+/// What the board shows and how its cards get there (docs/ARCHITECTURE.md §8, "Animating a group").
 ///
 /// A group is a list of [states], each step from the one before, starting [starts] into the
 /// group in [styles] (index 0 is the state the group starts from). Each card is drawn where

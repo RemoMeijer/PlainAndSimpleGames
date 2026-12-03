@@ -48,6 +48,6 @@ class CardBackPainter extends CustomPainter {
       old.lift != lift || !identical(old.colors, colors);
 }
 
-// Painting is single-threaded, so these serve every back (ARCHITECTURE.md §9: reuse Paint).
+// Painting is single-threaded, so these serve every back (docs/ARCHITECTURE.md §9: reuse Paint).
 final _fill = Paint();
 final _stroke = Paint()..style = PaintingStyle.stroke;

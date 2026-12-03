@@ -42,7 +42,7 @@ typedef KlondikeController =
 /// table, the title and move count, the chips lying on it (Home, settings, Undo, Deal again; no
 /// Redo or Restart, C12) and the win card once the game is won, with the sounds of §11.
 ///
-/// It only listens to [controller] (ARCHITECTURE.md §8), which `SessionHost` owns. Its
+/// It only listens to [controller] (docs/ARCHITECTURE.md §8), which `SessionHost` owns. Its
 /// constructor fits `GameEntry`'s screen function: `KlondikeScreen.new`.
 class KlondikeScreen extends StatefulWidget {
   const KlondikeScreen(this.controller, this.settings, this.sound, {super.key});
@@ -85,7 +85,7 @@ class _KlondikeScreenState extends State<KlondikeScreen>
   /// Once the last card has arrived, not while the finish still sends cards home.
   bool get _won => _game.outcome == Outcome.won && !_motion.isMoving;
 
-  /// ARCHITECTURE.md §9: no animation when the system asks for reduced motion.
+  /// docs/ARCHITECTURE.md §9: no animation when the system asks for reduced motion.
   bool get _animate => !MediaQuery.disableAnimationsOf(context);
 
   @override
@@ -228,7 +228,7 @@ class _KlondikeScreenState extends State<KlondikeScreen>
   Future<void> _newGame() async {
     if (_motion.isDealing) return;
     final before = _settle();
-    // Leaving a started game that isn't over abandons it (ARCHITECTURE.md §6): ask first.
+    // Leaving a started game that isn't over abandons it (docs/ARCHITECTURE.md §6): ask first.
     if (_game.started && _game.outcome == Outcome.playing) {
       final confirmed = await confirmAbandon(context, onPress: _pressSound);
       if (!confirmed || !mounted) return;

@@ -4,7 +4,7 @@ import 'dart:io';
 
 import 'package:flutter/services.dart';
 
-/// The app's private folder, and the small JSON files inside it (ARCHITECTURE.md §7).
+/// The app's private folder, and the small JSON files inside it (docs/ARCHITECTURE.md §7).
 ///
 /// - Writes are atomic: the text goes to `<name>.tmp` first (flushed to disk),
 ///   which is then renamed over `<name>`. A crash mid-write leaves the old file.

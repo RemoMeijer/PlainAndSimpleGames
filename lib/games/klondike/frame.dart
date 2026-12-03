@@ -29,7 +29,7 @@ final class TableFrame {
     final screen = MediaQuery.sizeOf(context);
     final padding = MediaQuery.paddingOf(context);
     final gestures = MediaQuery.systemGestureInsetsOf(context);
-    // The system's gesture zones stay free (ARCHITECTURE.md §8), and so do a display cutout
+    // The system's gesture zones stay free (docs/ARCHITECTURE.md §8), and so do a display cutout
     // and the system bars. Both are measured from the screen's edge, so the larger one counts.
     final left = math.max(gestures.left, padding.left);
     final right = math.max(gestures.right, padding.right);

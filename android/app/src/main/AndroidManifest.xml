@@ -1,5 +1,5 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- No INTERNET permission, on purpose (ARCHITECTURE.md R3). The debug and profile
+    <!-- No INTERNET permission, on purpose (docs/ARCHITECTURE.md R3). The debug and profile
          manifests add it only so `flutter run` can connect. -->
     <application
         android:label="Plain &amp; Simple Games"
@@ -7,7 +7,7 @@
         android:icon="@mipmap/ic_launcher"
         android:allowBackup="false"
         android:dataExtractionRules="@xml/data_extraction_rules">
-        <!-- Backups off (ARCHITECTURE.md §7): allowBackup="false" stops cloud backup;
+        <!-- Backups off (docs/ARCHITECTURE.md §7): allowBackup="false" stops cloud backup;
              the rules file also stops Android 12+ device-to-device transfer. -->
         <activity
             android:name=".MainActivity"

@@ -76,7 +76,7 @@ final class KlondikeEvent {
   String toString() => 'KlondikeEvent.${kind.name}($card, $from, $to, $count)';
 }
 
-/// The events of [move], played on [before] and giving [after] (ARCHITECTURE.md §8): first what
+/// The events of [move], played on [before] and giving [after] (docs/ARCHITECTURE.md §8): first what
 /// the move did, then a card it turned over, then the win.
 List<KlondikeEvent> events(
   KlondikeState before,

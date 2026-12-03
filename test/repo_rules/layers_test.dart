@@ -4,8 +4,8 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'repo.dart';
 
-/// ARCHITECTURE.md §2–3: where code may live and what it may import. A change to a rule here
-/// needs the same change in ARCHITECTURE.md.
+/// docs/ARCHITECTURE.md §2–3: where code may live and what it may import. A change to a rule here
+/// needs the same change in docs/ARCHITECTURE.md.
 void main() {
   final sources = sourceFiles;
 
@@ -17,7 +17,7 @@ void main() {
     final problems = [
       for (final path in sources)
         if (moduleOf(path) case Module(kind: 'unknown', :final name))
-          '$path: "$name" is not a documented place for code (ARCHITECTURE.md §2)',
+          '$path: "$name" is not a documented place for code (docs/ARCHITECTURE.md §2)',
     ];
     expect(problems, isEmpty);
   });
@@ -156,7 +156,7 @@ void main() {
       isEmpty,
       reason:
           'only approved images, in assets/images/, and Nunito '
-          '(ARCHITECTURE.md R5)',
+          '(docs/ARCHITECTURE.md R5)',
     );
     expect(Directory('assets/fonts').listSync().map((f) => f.path).toSet(), {
       'assets/fonts/Nunito-Latin.ttf',
@@ -168,8 +168,8 @@ void main() {
     const allowed = {
       'README.md',
       'PRIVACY.md',
-      'ARCHITECTURE.md',
-      'CONTRIBUTING.md',
+      'docs/ARCHITECTURE.md',
+      'docs/CONTRIBUTING.md',
       'AGENTS.md',
       'CLAUDE.md',
       'core/README.md',
@@ -187,7 +187,7 @@ void main() {
     expect(
       problems,
       isEmpty,
-      reason: 'no stray notes or summaries (CONTRIBUTING.md)',
+      reason: 'no stray notes or summaries (docs/CONTRIBUTING.md)',
     );
   });
 }

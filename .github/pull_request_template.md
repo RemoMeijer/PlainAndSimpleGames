@@ -1,4 +1,4 @@
-<!-- One issue per pull request. Read CONTRIBUTING.md (and AGENTS.md for AI agents) first. -->
+<!-- One issue per pull request. Read docs/CONTRIBUTING.md (and AGENTS.md for AI agents) first. -->
 
 Closes #
 
@@ -24,4 +24,4 @@ Files outside the issue's scope: none
 - [ ] `tool/check.sh` passes
 - [ ] No new package (or approved in the issue and added to the allowlist)
 - [ ] No id, key, encoding or move meaning changed (or `rulesVersion` bumped and explained above)
-- [ ] Nothing from "Code that gets rejected" in CONTRIBUTING.md
+- [ ] Nothing from "Code that gets rejected" in docs/CONTRIBUTING.md

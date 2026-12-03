@@ -108,7 +108,7 @@ abstract final class RetroGrain {
 }
 
 /// A tiny seeded generator, so the grain never depends on `dart:math` `Random`, whose output may
-/// change between SDK releases (ARCHITECTURE.md §5).
+/// change between SDK releases (docs/ARCHITECTURE.md §5).
 class _Xorshift32 {
   _Xorshift32(this._state);
 

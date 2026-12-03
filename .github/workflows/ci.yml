@@ -1,5 +1,5 @@
 # Every pull request and every push to main: tool/check.sh, the same script contributors run
-# locally (CONTRIBUTING.md). Release builds are in release.yml.
+# locally (docs/CONTRIBUTING.md). Release builds are in release.yml.
 name: CI
 
 on:
@@ -34,7 +34,7 @@ jobs:
         env:
           BASE_REF: ${{ github.base_ref }}
         run: |
-          # Goldens are frozen (ARCHITECTURE.md §9): a pull request may add them, never change them.
+          # Goldens are frozen (docs/ARCHITECTURE.md §9): a pull request may add them, never change them.
           changed=$(git diff --diff-filter=MDR --name-only "origin/$BASE_REF...HEAD" -- core/test/golden test/golden)
           test -z "$changed" || { echo "Existing goldens changed: $changed"; exit 1; }
 

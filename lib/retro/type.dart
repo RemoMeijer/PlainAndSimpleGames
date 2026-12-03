@@ -125,7 +125,7 @@ abstract final class RetroType {
     letterSpacing: 9 * 0.26,
   );
 
-  /// The rank index is sized from the card, not the system text scale (ARCHITECTURE.md §8):
+  /// The rank index is sized from the card, not the system text scale (docs/ARCHITECTURE.md §8):
   /// 16 pt at a 48 pt wide card.
   static TextStyle cardRank(double cardWidth) {
     final size = cardWidth * 16 / 48;

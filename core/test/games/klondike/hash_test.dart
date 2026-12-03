@@ -10,7 +10,7 @@ KlondikeState _start(int seed, DrawCount draw) {
   return rules.start(options, rules.deal(options, seed));
 }
 
-// Frozen forever (ARCHITECTURE.md §7): saves store the hash and compare it after a replay. A
+// Frozen forever (docs/ARCHITECTURE.md §7): saves store the hash and compare it after a replay. A
 // failing value means old saves no longer load: fix the code, never the value. Each was
 // computed from the sheet, not from this code: §3's byte order over §4's layout of the PCG32
 // reference shuffle.

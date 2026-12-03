@@ -17,7 +17,7 @@ class AboutScreen extends StatelessWidget {
 
   static const _cardWidth = 320.0;
 
-  /// The source address, shown as plain text: the app opens no addresses (ARCHITECTURE.md R3).
+  /// The source address, shown as plain text: the app opens no addresses (docs/ARCHITECTURE.md R3).
   static const sourceUrl = 'https://github.com/RemoMeijer/PlainAndSimpleGames';
 
   @override
@@ -86,7 +86,7 @@ class AboutScreen extends StatelessWidget {
                                 section(
                                   l10n.shellAboutSourceHeading,
                                   // Plain text to select and copy: the app has no networking and
-                                  // opens no links (ARCHITECTURE.md R3).
+                                  // opens no links (docs/ARCHITECTURE.md R3).
                                   SelectableText(
                                     AboutScreen.sourceUrl,
                                     style: body,

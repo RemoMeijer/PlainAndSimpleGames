@@ -26,7 +26,7 @@ const _codeLimit = 1 << 14;
 const _maxCount = 13;
 
 /// A Klondike move (docs/games/klondike.md §5): an extension type over its code, because saves
-/// store that int and a move is just as cheap as one (ARCHITECTURE.md §4).
+/// store that int and a move is just as cheap as one (docs/ARCHITECTURE.md §4).
 ///
 /// The code is `kind | from << 2 | to << 6 | count << 10`, with draw exactly 1 and recycle
 /// exactly 2. Saves store it, so the layout is stable forever.

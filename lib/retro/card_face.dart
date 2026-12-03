@@ -6,7 +6,7 @@ import 'grain.dart';
 import 'type.dart';
 
 /// The rank labels of the corner indices, laid out once per label, colour and card size and then
-/// reused by every card and frame (look.md §15.2, ARCHITECTURE.md §9).
+/// reused by every card and frame (look.md §15.2, docs/ARCHITECTURE.md §9).
 abstract final class CardRankText {
   static final _laidOut = <(String, Color), TextPainter>{};
   static double _cardWidth = 0;
@@ -33,7 +33,7 @@ abstract final class CardRankText {
         ),
       ),
       textDirection: TextDirection.ltr,
-      // Card indices are sized from the card, not the system text scale (ARCHITECTURE.md §8).
+      // Card indices are sized from the card, not the system text scale (docs/ARCHITECTURE.md §8).
       textScaler: TextScaler.noScaling,
       maxLines: 1,
     )..layout();
@@ -120,5 +120,5 @@ class CardFacePainter extends CustomPainter {
       !identical(old.colors, colors);
 }
 
-// Painting is single-threaded, so one fill serves every card (ARCHITECTURE.md §9: reuse Paint).
+// Painting is single-threaded, so one fill serves every card (docs/ARCHITECTURE.md §9: reuse Paint).
 final _fill = Paint();

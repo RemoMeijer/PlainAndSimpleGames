@@ -1,6 +1,6 @@
 ---
 name: Task
-about: One unit of work for one lane (see CONTRIBUTING.md)
+about: One unit of work for one lane (see docs/CONTRIBUTING.md)
 title: "<lane>: "
 ---
 

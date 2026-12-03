@@ -3,7 +3,7 @@ import 'package:plainsimplegames_core/games/klondike/cards.dart';
 import '../../l10n/app_localizations.dart';
 
 /// The keywords of the ARB select messages for ranks, by rank (0 = ace). They only pick a case;
-/// what each language shows for it lives in the ARB files (ARCHITECTURE.md §9).
+/// what each language shows for it lives in the ARB files (docs/ARCHITECTURE.md §9).
 const _rankKeys = [
   'ace',
   'two',

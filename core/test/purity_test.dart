@@ -2,7 +2,7 @@ import 'dart:io';
 
 import 'package:test/test.dart';
 
-/// ARCHITECTURE.md §3: `core` is pure Dart. In the pub workspace every package of the app is
+/// docs/ARCHITECTURE.md §3: `core` is pure Dart. In the pub workspace every package of the app is
 /// importable from here (only a lint would complain), so this test allows a fixed set of
 /// imports instead of banning a few.
 const _allowedDartLibraries = {

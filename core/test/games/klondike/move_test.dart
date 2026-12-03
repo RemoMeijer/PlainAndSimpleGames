@@ -3,7 +3,7 @@ import 'package:test/test.dart';
 
 import 'fixtures.dart';
 
-// Frozen forever (ARCHITECTURE.md §9): saves store these codes. The layout is sheet §5's
+// Frozen forever (docs/ARCHITECTURE.md §9): saves store these codes. The layout is sheet §5's
 // `kind | from << 2 | to << 6 | count << 10`, written out as literals here on purpose.
 void main() {
   group('decodeMove', () {

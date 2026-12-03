@@ -12,7 +12,7 @@ import 'package:plainsimplegames/session/stats.dart';
 import '../platform/fake_sound.dart';
 import 'real_io.dart';
 
-/// docs/look.md §15.4 and ARCHITECTURE.md R6: nothing ticks while the player does nothing. Every
+/// docs/look.md §15.4 and docs/ARCHITECTURE.md R6: nothing ticks while the player does nothing. Every
 /// game of the registry is opened the way the app opens it, so a new game is checked without
 /// anyone remembering to add a test.
 void main() {

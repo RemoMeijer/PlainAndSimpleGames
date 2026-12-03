@@ -4,7 +4,7 @@ typedef StatsEntry = ({int played, int won, int? bestMs});
 
 const StatsEntry _none = (played: 0, won: 0, bestMs: null);
 
-/// The counters of `stats.json` (ARCHITECTURE.md §5–§7), per game id and per stats key
+/// The counters of `stats.json` (docs/ARCHITECTURE.md §5–§7), per game id and per stats key
 /// (`Rules.statsKey`). Immutable: [record] returns new stats.
 ///
 /// A game is counted once, when it ends (§6): played and its result together, so the two can

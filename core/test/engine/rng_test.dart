@@ -1,7 +1,7 @@
 import 'package:plainsimplegames_core/engine/rng.dart';
 import 'package:test/test.dart';
 
-// Every value below is frozen forever (ARCHITECTURE.md §9, "Stable forever"): each "Deal #N"
+// Every value below is frozen forever (docs/ARCHITECTURE.md §9, "Stable forever"): each "Deal #N"
 // is a seed, so these outputs decide which deal every deal number gives. A failing vector means
 // the change gives every deal number a different deal. Fix the code, never the vector. Each
 // vector was cross-checked against an independent Python implementation of the PCG reference.

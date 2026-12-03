@@ -12,7 +12,7 @@ import 'package:plainsimplegames_core/engine/stats.dart';
 import '../platform/storage.dart';
 import 'stats.dart';
 
-/// The one thing a game screen listens to (ARCHITECTURE.md §8): the current game as a core
+/// The one thing a game screen listens to (docs/ARCHITECTURE.md §8): the current game as a core
 /// [Session], and the toolbar's actions on it (New, Undo).
 ///
 /// A controller from [load] keeps its game in `saves/<game id>.json` (§7): every change that

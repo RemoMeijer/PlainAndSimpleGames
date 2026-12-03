@@ -25,8 +25,8 @@ flutter run
 ```
 
 The repo root is the Flutter app. The game logic lives in [`core/`](core/), a pure Dart
-package without Flutter. How it fits together: [ARCHITECTURE.md](ARCHITECTURE.md). How to
-contribute: [CONTRIBUTING.md](CONTRIBUTING.md).
+package without Flutter. How it fits together: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). How to
+contribute: [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md).
 
 ## License
 

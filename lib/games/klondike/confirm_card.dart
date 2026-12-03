@@ -7,7 +7,7 @@ import '../../retro/printed_card.dart';
 import '../../retro/shape.dart';
 import '../../retro/type.dart';
 
-/// Asks whether to leave the started game for a new deal (ARCHITECTURE.md §6: leaving a
+/// Asks whether to leave the started game for a new deal (docs/ARCHITECTURE.md §6: leaving a
 /// started game that isn't over abandons it). True when the player chose to deal again.
 /// [onPress] is the screen's press sound (see [overScreen]).
 Future<bool> confirmAbandon(BuildContext context, {VoidCallback? onPress}) {

@@ -6,7 +6,7 @@ import 'package:plainsimplegames_core/engine/stats.dart';
 import '../platform/storage.dart';
 import 'read_or_report.dart';
 
-/// The app's one [Stats], loaded at start and saved in `stats.json` (ARCHITECTURE.md §7) every
+/// The app's one [Stats], loaded at start and saved in `stats.json` (docs/ARCHITECTURE.md §7) every
 /// time a game is recorded or the player clears a game's results. What counts and when is the
 /// `SessionController`'s part (§6).
 final class StatsController {

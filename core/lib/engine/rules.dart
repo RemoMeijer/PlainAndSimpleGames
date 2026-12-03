@@ -1,11 +1,11 @@
-/// How a game stands (ARCHITECTURE.md §4, §6).
+/// How a game stands (docs/ARCHITECTURE.md §4, §6).
 ///
 /// Still [playing], or finished as [won] or [lost]. Each game's sheet says what counts as lost;
 /// a game may never report [lost]. A game that reaches [won] or [lost] is finished: the app
 /// records its result, and a save of it is dropped on load.
 enum Outcome { playing, won, lost }
 
-/// The one interface every game implements (ARCHITECTURE.md §4).
+/// The one interface every game implements (docs/ARCHITECTURE.md §4).
 ///
 /// Type parameters: [O] options, [D] deal, [S] state, [M] move.
 ///

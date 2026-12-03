@@ -37,7 +37,7 @@ jobs:
         run: flutter pub get --enforce-lockfile
 
       - name: Install the F-Droid scanner
-        # check.sh --apk fails without it (ARCHITECTURE.md R1). pipx is preinstalled on the
+        # check.sh --apk fails without it (docs/ARCHITECTURE.md R1). pipx is preinstalled on the
         # runner; plain pip is blocked there by PEP 668.
         run: pipx install fdroidserver==2.4.6
 

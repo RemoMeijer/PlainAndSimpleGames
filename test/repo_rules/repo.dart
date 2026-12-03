@@ -1,7 +1,7 @@
 import 'dart:io';
 
 /// Helpers for the repo-rules tests: finding files, reading imports, and the layer table of
-/// ARCHITECTURE.md §3. Paths are relative to the repo root (where `flutter test` runs).
+/// docs/ARCHITECTURE.md §3. Paths are relative to the repo root (where `flutter test` runs).
 
 /// Folders never scanned: tool output, caches and git internals.
 const _skipDirs = {
@@ -127,7 +127,7 @@ Module? moduleOf(String path) {
   return null;
 }
 
-/// The layer table of ARCHITECTURE.md §3.
+/// The layer table of docs/ARCHITECTURE.md §3.
 bool mayImport(Module from, Module to) {
   if (from.kind == to.kind && from.name == to.name) return true;
   bool oneOf(Set<String> kinds) => kinds.contains(to.kind);
