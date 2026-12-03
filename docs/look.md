@@ -303,6 +303,8 @@ Positions at a 390 pt wide screen (scale them with the width; let them run off t
 | Win headline ("Well played") | 26 | 800 | 0.02 em | `ink` | sentence case |
 | Win numbers | 20 | 800 | tabular | `ink` | — |
 | Win number labels ("Time", "Moves") | 9 | 700 | 0.26 em | `ink` at 55 % | caps |
+| Body (About page, a confirmation's message) | 14, line height 1.4 | 600 | — | `ink` | sentence case |
+| Confirmation question ("Start a new game?") | 18 | 800 | 0.02 em | `ink` | sentence case |
 
 UI text follows the system text scale; **card indices do not** (ARCHITECTURE.md §8): they are
 sized from the card.
@@ -444,7 +446,7 @@ section only says how it looks.
 | Board | starts at y 78 |
 | Top row | y 14 on the board: stock (column 1), waste (column 2), column 3 empty, the four foundations in columns 4–7 |
 | Columns | y = 14 + card height + 22 |
-| Bottom buttons | chips sitting **on the table**, 30 from the bottom: Undo on the left (18 in), Deal again on the right (18 in) |
+| Bottom buttons | chips sitting **on the table**, 30 from the bottom: Undo on the left (18 in), Deal again on the right (18 in); Undo is faded while there is nothing to undo (§10.6) |
 
 There is **no bar** behind the bottom buttons and no toolbar strip: they are objects lying on
 the table, like everything else. During the win they fade out (§9).
@@ -531,6 +533,21 @@ There is no Finish button. When the player's move makes the game sheet's auto-co
 available (stock and waste empty, every card face up), the remaining cards fly up by themselves
 one by one as normal moves (§10.1), 60 ms apart, then the win (§9). With reduced motion the
 board jumps straight to the end.
+
+### 8.8 Confirmations
+
+A question to the player ("Start a new game?" before Deal again abandons a started game,
+"Reset statistics?") is a **printed card** like the win card, never a system dialog: `paper` +
+grain, radius `radiusLid` + 2, the 5 pt `paper-edge` edge strip and the win card's shadow,
+about 280 pt wide, 22 pt padding, centred on the screen. Top to bottom: the game's name as a
+win caption, the question (§5, confirmation question), one line of body text saying what
+happens, and two chips side by side: **Cancel** (paper) and the action (`accent`, named after
+what it does: "Deal again", "Reset"). It fades in and out in 160 ms; no dimmed backdrop.
+System back and a tap outside answer Cancel.
+
+The stats panel has its **Reset** chip (paper) beside its Close chip (`accent`); Reset asks
+first, with the card above, and is faded (§10.6) while nothing is recorded. It clears the
+game's statistics for every draw mode; the game on the table still counts when it ends.
 
 ## 9. Win
 
@@ -635,6 +652,10 @@ Pressing a chip, the Play button or a cover moves its face down by its edge heig
 edge strip shrinks to 0 and the shadow tightens (90 ms ease for chips and Play, 120 ms for
 covers). On release it springs back. Navigation buttons (Home, Play, a cover) run their action
 110 ms after the press, so the press is seen; Undo and Deal again act at once. Sound: "press".
+
+A chip without an action (Undo with nothing to take back, Reset with nothing recorded) keeps its
+place, shape and colours and fades to **50 %** opacity, face, edge, shadow and label together:
+the printed chip, only paler. It doesn't press and makes no sound. No grey, no outline.
 
 ### 10.7 Paging the covers
 

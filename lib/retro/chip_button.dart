@@ -48,6 +48,9 @@ class RetroChipButton extends StatefulWidget {
   /// The press, 90 ms ease (§10.6).
   static const pressDuration = Duration(milliseconds: 90);
 
+  /// A chip without an action fades to this, face, edge, shadow and label together (§10.6).
+  static const disabledOpacity = 0.5;
+
   static const _iconSize = 18.0;
   static const _padding = 16.0;
   static const _gap = 8.0;
@@ -129,26 +132,35 @@ class _RetroChipButtonState extends State<RetroChipButton>
         onTapUp: enabled ? (_) => _setPressed(false) : null,
         onTapCancel: enabled ? () => _setPressed(false) : null,
         onTap: enabled ? _tap : null,
-        child: CustomPaint(
-          painter: widget.flat
-              ? null
-              : _ChipPainter(colors, widget.accent, _curve),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(
-              minWidth: RetroShape.minTouchTarget,
-              minHeight: RetroShape.minTouchTarget,
-            ),
-            child: AnimatedBuilder(
-              animation: _curve,
-              builder: (context, child) => Transform.translate(
-                offset: Offset(0, RetroShape.edgeChip * _curve.value),
-                child: child,
+        // Always there, so the tree stays the same when the action comes and goes; at 1 it
+        // adds no layer.
+        child: Opacity(
+          opacity: enabled ? 1 : RetroChipButton.disabledOpacity,
+          child: CustomPaint(
+            painter: widget.flat
+                ? null
+                : _ChipPainter(colors, widget.accent, _curve),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(
+                minWidth: RetroShape.minTouchTarget,
+                minHeight: RetroShape.minTouchTarget,
               ),
-              child: Padding(
-                padding: EdgeInsets.symmetric(
-                  horizontal: label == null ? 0 : RetroChipButton._padding,
+              child: AnimatedBuilder(
+                animation: _curve,
+                builder: (context, child) => Transform.translate(
+                  offset: Offset(0, RetroShape.edgeChip * _curve.value),
+                  child: child,
                 ),
-                child: Center(widthFactor: 1, heightFactor: 1, child: content),
+                child: Padding(
+                  padding: EdgeInsets.symmetric(
+                    horizontal: label == null ? 0 : RetroChipButton._padding,
+                  ),
+                  child: Center(
+                    widthFactor: 1,
+                    heightFactor: 1,
+                    child: content,
+                  ),
+                ),
               ),
             ),
           ),

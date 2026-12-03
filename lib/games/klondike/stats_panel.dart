@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/widgets.dart';
 import 'package:plainsimplegames_core/engine/stats.dart';
 import 'package:plainsimplegames_core/games/klondike/options.dart';
 import 'package:plainsimplegames_core/games/klondike/rules.dart';
@@ -11,12 +11,20 @@ import '../../retro/colors.dart';
 import '../../retro/printed_card.dart';
 import '../../retro/shape.dart';
 import '../../retro/type.dart';
+import 'confirm_card.dart';
 import 'win_card.dart';
 
-/// Shows [StatsPanel] over the table for [stats], as they are when the player opens it. System
-/// back, a tap outside and the Close chip all close it.
-Future<void> showStatsPanel(BuildContext context, Stats stats) {
+/// Shows [StatsPanel] over the table: the stats [read] gives, and [reset] clears them after the
+/// player confirms. System back, a tap outside and the Close chip all close it. [onPress] is the
+/// screen's press sound (see [overScreen]).
+Future<void> showStatsPanel(
+  BuildContext context, {
+  required Stats Function() read,
+  required VoidCallback reset,
+  VoidCallback? onPress,
+}) {
   final l10n = AppLocalizations.of(context);
+  final over = overScreen(context, onPress: onPress);
   return showGeneralDialog<void>(
     context: context,
     barrierDismissible: true,
@@ -25,27 +33,40 @@ Future<void> showStatsPanel(BuildContext context, Stats stats) {
     transitionDuration: const Duration(milliseconds: 160),
     transitionBuilder: (context, animation, _, child) =>
         FadeTransition(opacity: animation, child: child),
-    pageBuilder: (context, _, _) => Material(
-      type: MaterialType.transparency,
-      child: SafeArea(
-        child: Center(child: StatsPanel(stats: stats)),
-      ),
-    ),
+    pageBuilder: (context, _, _) => over(StatsPanel(read: read, reset: reset)),
   );
 }
 
 /// The printed card of the statistics: the results of Draw 1 and Draw 3 (game sheet §2), each
 /// as games played, games won, win rate and best time. It scrolls when the text is too large
-/// for the screen. No charts, no streaks, no reset.
-class StatsPanel extends StatelessWidget {
-  const StatsPanel({required this.stats, super.key});
+/// for the screen. No charts, no streaks. Reset sits beside Close and asks first (look.md §8.8).
+class StatsPanel extends StatefulWidget {
+  const StatsPanel({required this.read, required this.reset, super.key});
 
-  final Stats stats;
+  /// The stats as they are now; read again after a reset.
+  final Stats Function() read;
+
+  /// Clears this game's stats.
+  final VoidCallback reset;
 
   static const width = 280.0;
 
   @override
+  State<StatsPanel> createState() => _StatsPanelState();
+}
+
+class _StatsPanelState extends State<StatsPanel> {
+  late Stats _stats = widget.read();
+
+  Future<void> _reset() async {
+    if (!await confirmResetStats(context) || !mounted) return;
+    widget.reset();
+    setState(() => _stats = widget.read());
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final stats = _stats;
     final l10n = AppLocalizations.of(context);
     final colors = RetroColors.of(context);
     final soft = colors.ink.withValues(alpha: 0.55);
@@ -53,6 +74,13 @@ class StatsPanel extends StatelessWidget {
     final label = RetroType.chipLabel.copyWith(color: colors.ink);
     final number = RetroType.winNumber.copyWith(color: colors.ink);
     const game = KlondikeRules();
+    final empty = DrawCount.values.every(
+      (draw) =>
+          stats
+              .of(game.id, game.statsKey(KlondikeOptions(draw: draw)))
+              .played ==
+          0,
+    );
 
     Widget row(String name, String value) => Padding(
       padding: const EdgeInsets.symmetric(vertical: 4),
@@ -92,7 +120,7 @@ class StatsPanel extends StatelessWidget {
     return CustomPaint(
       painter: PrintedCardPainter(colors, radius: RetroShape.radiusLid + 2),
       child: SizedBox(
-        width: width,
+        width: StatsPanel.width,
         child: Padding(
           padding: const EdgeInsets.fromLTRB(22, 22, 22, 22),
           child: Column(
@@ -112,11 +140,24 @@ class StatsPanel extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 16),
-              RetroChipButton(
-                semanticLabel: l10n.klondikeStatsClose,
-                label: l10n.klondikeStatsClose,
-                accent: true,
-                onPressed: () => Navigator.pop(context),
+              Wrap(
+                spacing: 10,
+                runSpacing: 10,
+                alignment: WrapAlignment.center,
+                children: [
+                  RetroChipButton(
+                    semanticLabel: l10n.klondikeResetStats,
+                    label: l10n.klondikeReset,
+                    // Nothing to reset: the chip fades (look.md §10.6).
+                    onPressed: empty ? null : () => unawaited(_reset()),
+                  ),
+                  RetroChipButton(
+                    semanticLabel: l10n.klondikeStatsClose,
+                    label: l10n.klondikeStatsClose,
+                    accent: true,
+                    onPressed: () => Navigator.pop(context),
+                  ),
+                ],
               ),
             ],
           ),

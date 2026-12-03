@@ -27,15 +27,7 @@ class AboutScreen extends StatelessWidget {
     final caption = RetroType.winCaption.copyWith(
       color: colors.ink.withValues(alpha: 0.55),
     );
-    // Sentences are not spaced capitals (look.md §5): the chip label's weight and size, with
-    // no tracking, in the card's ink.
-    final body = RetroType.chipLabel.copyWith(
-      fontSize: 14,
-      fontWeight: FontWeight.w600,
-      letterSpacing: 0,
-      height: 1.4,
-      color: colors.ink,
-    );
+    final body = RetroType.body.copyWith(color: colors.ink);
 
     Widget section(String heading, Widget content) => Padding(
       padding: const EdgeInsets.only(top: 18),

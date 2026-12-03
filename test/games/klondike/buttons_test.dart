@@ -1,8 +1,11 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/widgets.dart';
 import 'package:plainsimplegames/games/klondike/card_motion.dart';
+import 'package:plainsimplegames/games/klondike/confirm_card.dart';
 import 'package:plainsimplegames/games/klondike/screen.dart';
+import 'package:plainsimplegames/platform/sound.dart';
 
+import '../../platform/fake_sound.dart';
 import 'harness.dart';
 
 // Deal 6 (draw 1): 3♦ (pile 9) fits on 4♠ (pile 6).
@@ -57,7 +60,7 @@ void main() {
       final c = await pumpScreen(tester);
       await tester.tap(chip('Deal again'));
       await tester.pumpAndSettle();
-      expect(find.byType(AlertDialog), findsNothing);
+      expect(find.byType(ConfirmCard), findsNothing);
       expect(c.seed, 7);
       expect(rules.hash(c.state), rules.hash(dealt(7)));
       expectAllInPlace(tester, c.state);
@@ -75,22 +78,66 @@ void main() {
         await tester.tap(chip('Deal again'));
         await tester.pumpAndSettle();
         expect(find.text('Start a new game?'), findsOneWidget);
-        await tester.tap(find.text('Cancel'));
+        expect(
+          find.descendant(
+            of: find.byType(ConfirmCard),
+            matching: find.text(
+              'This game isn\'t finished. It will count as lost.',
+            ),
+          ),
+          findsOneWidget,
+        );
+        await tester.tap(chip('Cancel'));
         await tester.pumpAndSettle();
-        expect(find.byType(AlertDialog), findsNothing);
+        expect(find.byType(ConfirmCard), findsNothing);
         expect((c.seed, c.started), (6, true));
 
         await tester.tap(chip('Deal again'));
         await tester.pumpAndSettle();
         await tester.tap(
           find.descendant(
-            of: find.byType(AlertDialog),
-            matching: find.text('Deal again'),
+            of: find.byType(ConfirmCard),
+            matching: chip('Deal again'),
           ),
         );
         await tester.pumpAndSettle();
         expect((c.seed, c.started), (7, false));
         expectAllInPlace(tester, c.state);
+      },
+    );
+
+    testWidgets(
+      'the question is a printed card: plain text, chips that sound, back or outside is no',
+      (tester) async {
+        final sound = FakeSound();
+        final c = await pumpScreen(tester, sound: sound);
+        await tapCard(tester, card('3d'));
+        await tester.pumpAndSettle();
+
+        for (final answer in ['back', 'outside', 'cancel']) {
+          await tester.tap(chip('Deal again'));
+          await tester.pumpAndSettle();
+          final question = find.text('Start a new game?');
+          expect(question, findsOneWidget);
+          // Not the app's fallback style, which underlines text outside a screen's own.
+          final style = DefaultTextStyle.of(tester.element(question)).style;
+          expect(style.decoration, isNot(TextDecoration.underline));
+          sound.played.clear();
+          switch (answer) {
+            case 'back':
+              await tester.binding.handlePopRoute();
+            case 'outside':
+              await tester.tapAt(const Offset(4, 400));
+            default:
+              await tester.tap(chip('Cancel'));
+          }
+          await tester.pumpAndSettle();
+          expect(find.byType(ConfirmCard), findsNothing, reason: answer);
+          expect((c.seed, c.started), (6, true), reason: answer);
+          if (answer == 'cancel') {
+            expect(sound.played, [SoundEffect.press]);
+          }
+        }
       },
     );
 
@@ -106,7 +153,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(KlondikeScreen), findsNothing);
       expect(find.text(homeText), findsOneWidget);
-      expect(find.byType(AlertDialog), findsNothing);
+      expect(find.byType(ConfirmCard), findsNothing);
       expect(c.state, same(moved));
     });
   });

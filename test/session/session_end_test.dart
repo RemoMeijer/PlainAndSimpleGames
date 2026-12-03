@@ -71,6 +71,47 @@ void main() {
     return (stats, game);
   }
 
+  test('clearing the stats forgets this game\'s results; the game on screen still counts', () async {
+    final storage = AppStorage(dir);
+    final stats = await StatsController.load(storage);
+    final seeds = [5, 6].iterator;
+    final game = await SessionController.load(
+      _rules,
+      storage,
+      nowMs: () => 0,
+      newSeed: (_, _) => (seeds..moveNext()).current,
+      stats: stats,
+    );
+    addTearDown(game.dispose);
+    game
+      ..play([1])
+      ..play([1, 1]);
+    // A result is recorded once the save that ends the game has landed.
+    await _settled(storage);
+    expect(stats.stats.of('three', 'all').won, 1);
+    stats.record('other', 'all', won: false);
+
+    game
+      ..newGame()
+      ..play([1])
+      ..clearStats();
+    expect(stats.stats.of('three', 'all').played, 0);
+    expect(
+      stats.stats.of('other', 'all').played,
+      1,
+      reason: 'other games keep theirs',
+    );
+    expect(
+      (game.state, game.started),
+      (1, true),
+      reason: 'the game is untouched',
+    );
+
+    game.play([1, 1]);
+    await _settled(storage);
+    expect(stats.stats.of('three', 'all'), (played: 1, won: 1, bestMs: 0));
+  });
+
   test(
     'a win is counted once, even when the app is killed right after it',
     () async {

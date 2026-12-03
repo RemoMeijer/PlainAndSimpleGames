@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:plainsimplegames/games/klondike/card_motion.dart';
+import 'package:plainsimplegames/games/klondike/confirm_card.dart';
 import 'package:plainsimplegames/games/klondike/motion.dart';
 import 'package:plainsimplegames/games/klondike/win_card.dart';
 import 'package:plainsimplegames/retro/chip_button.dart';
@@ -311,7 +311,7 @@ void main() {
 
       await tester.tap(chip('Deal again'));
       await tester.pumpAndSettle();
-      expect(find.byType(AlertDialog), findsNothing);
+      expect(find.byType(ConfirmCard), findsNothing);
       expect(c.seed, 2);
       expect(find.text('Well played'), findsNothing);
       expect(chip('Undo'), findsOneWidget);

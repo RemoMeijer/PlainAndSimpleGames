@@ -19,6 +19,9 @@ final class Stats {
   /// The results under [game] and [key]; all zero when nothing was recorded there.
   StatsEntry of(String game, String key) => _games[game]?[key] ?? _none;
 
+  /// These stats without anything recorded for [game], under any key: the player reset them.
+  Stats clear(String game) => Stats._({..._games}..remove(game));
+
   /// These stats with one more ended game under [game] and [key]: played, and [won] or lost.
   /// [timeMs] is the play time of a win; leave it out where the game keeps no best time (the
   /// sheet says where, e.g. Minesweeper's custom sizes). It is ignored for a loss.

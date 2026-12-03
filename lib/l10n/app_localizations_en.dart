@@ -113,6 +113,22 @@ class AppLocalizationsEn extends AppLocalizations {
       'This game isn\'t finished. It will count as lost.';
 
   @override
+  String get klondikeCancel => 'Cancel';
+
+  @override
+  String get klondikeReset => 'Reset';
+
+  @override
+  String get klondikeResetStats => 'Reset statistics';
+
+  @override
+  String get klondikeResetTitle => 'Reset statistics?';
+
+  @override
+  String get klondikeResetMessage =>
+      'Played, won and best times of both draw modes go back to zero.';
+
+  @override
   String get klondikeWon => 'Well played';
 
   @override

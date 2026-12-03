@@ -51,6 +51,21 @@ void main() {
     ));
   });
 
+  test('clearing a game is saved, and the next start reads it back', () async {
+    final stats = await StatsController.load(storage)
+      ..record('klondike', 'draw1', won: true, timeMs: 84210)
+      ..record('mines', 'beginner', won: false)
+      ..clear('klondike');
+    expect(stats.stats.of('klondike', 'draw1').played, 0);
+
+    final again = await StatsController.load(storage);
+    expect(again.stats.toJson(), {
+      'mines': {
+        'beginner': {'played': 1, 'won': 0},
+      },
+    });
+  });
+
   for (final (what, text) in [
     ('broken JSON', '{"klondike": {"dr'),
     ('a list', '[1, 2]'),

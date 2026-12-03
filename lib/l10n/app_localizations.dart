@@ -262,6 +262,36 @@ abstract class AppLocalizations {
   /// **'This game isn\'t finished. It will count as lost.'**
   String get klondikeAbandonMessage;
 
+  /// Chip on a confirmation card that answers no and closes it; also the screen-reader label of the area around the card.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get klondikeCancel;
+
+  /// Chip beside Close on the statistics panel, and the action chip of the card that asks to reset the statistics.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset'**
+  String get klondikeReset;
+
+  /// Screen-reader label of the Reset chip on the statistics panel.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset statistics'**
+  String get klondikeResetStats;
+
+  /// Question asked before Solitaire's statistics are reset.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset statistics?'**
+  String get klondikeResetTitle;
+
+  /// Text of the question asked before Solitaire's statistics are reset.
+  ///
+  /// In en, this message translates to:
+  /// **'Played, won and best times of both draw modes go back to zero.'**
+  String get klondikeResetMessage;
+
   /// Headline of the card shown when every card is on the foundations, in sentence case.
   ///
   /// In en, this message translates to:

@@ -17,7 +17,7 @@ import '../../retro/system_bars.dart';
 import '../../session/session_controller.dart';
 import '../../session/settings.dart';
 import '../../session/sound_effects.dart';
-import 'abandon_dialog.dart';
+import 'confirm_card.dart';
 import 'board.dart';
 import 'cascade.dart';
 import 'drag.dart';
@@ -223,12 +223,14 @@ class _KlondikeScreenState extends State<KlondikeScreen>
     _motion.deal(before, _game.state, animate: _animate);
   }
 
+  void _pressSound() => widget.sound.play(SoundEffect.press);
+
   Future<void> _newGame() async {
     if (_motion.isDealing) return;
     final before = _settle();
     // Leaving a started game that isn't over abandons it (ARCHITECTURE.md §6): ask first.
     if (_game.started && _game.outcome == Outcome.playing) {
-      final confirmed = await confirmAbandon(context);
+      final confirmed = await confirmAbandon(context, onPress: _pressSound);
       if (!confirmed || !mounted) return;
     }
     _game.newGame();
@@ -253,7 +255,14 @@ class _KlondikeScreenState extends State<KlondikeScreen>
     final stats = RetroChipButton(
       semanticLabel: l10n.klondikeStatistics,
       icon: const StatsIcon(),
-      onPressed: () => unawaited(showStatsPanel(context, _game.stats)),
+      onPressed: () => unawaited(
+        showStatsPanel(
+          context,
+          read: () => _game.stats,
+          reset: _game.clearStats,
+          onPress: _pressSound,
+        ),
+      ),
     );
     final undo = RetroChipButton(
       semanticLabel: l10n.klondikeUndo,
@@ -276,7 +285,7 @@ class _KlondikeScreenState extends State<KlondikeScreen>
     return Listener(
       onPointerDown: (_) => _skip(),
       child: RetroPressSound(
-        onPress: () => widget.sound.play(SoundEffect.press),
+        onPress: _pressSound,
         child: RetroSystemBars(
           child: DefaultTextStyle(
             style: const TextStyle(),

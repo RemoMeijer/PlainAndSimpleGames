@@ -58,6 +58,19 @@ void main() {
     expect(stats.of('mines', 'beginner'), _zero);
   });
 
+  test('clear forgets one game under every key, and leaves the others', () {
+    final before = const Stats()
+        .record('klondike', 'draw1', won: true, timeMs: 5)
+        .record('klondike', 'draw3', won: false)
+        .record('mines', 'beginner', won: false);
+    final after = before.clear('klondike');
+    expect(after.of('klondike', 'draw1'), _zero);
+    expect(after.of('klondike', 'draw3'), _zero);
+    expect(after.of('mines', 'beginner'), (played: 1, won: 0, bestMs: null));
+    expect(after.toJson().keys, ['mines']);
+    expect(before.of('klondike', 'draw1'), (played: 1, won: 1, bestMs: 5));
+  });
+
   test('record returns new stats and leaves the old ones as they were', () {
     final one = const Stats().record('klondike', 'draw1', won: true, timeMs: 9);
     final two = one.record('klondike', 'draw1', won: false);

@@ -155,6 +155,11 @@ final class SessionController<O, D, S, M> extends ChangeNotifier {
   /// The results recorded so far, read fresh each time; empty for a controller without stats.
   Stats get stats => _stats?.stats ?? const Stats();
 
+  /// Forgets every result recorded for this game, under each stats key: the player reset them.
+  /// The game being played is not touched, and still counts when it ends. Notifies nobody: the
+  /// board did not change.
+  void clearStats() => _stats?.clear(rules.id);
+
   final int Function() _nowMs;
 
   /// Where the game is saved; null for a game kept in memory only.

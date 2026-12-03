@@ -288,10 +288,26 @@ void main() {
     await tester.pump(RetroChipButton.pressDuration);
     expect(faceOffset(tester), 0);
     await gesture.up();
+    double opacity() => tester
+        .widget<Opacity>(
+          find.descendant(
+            of: find.byType(RetroChipButton),
+            matching: find.byType(Opacity),
+          ),
+        )
+        .opacity;
+    expect(opacity(), RetroChipButton.disabledOpacity, reason: 'faded');
     expect(
       tester.getSemantics(find.byType(RetroChipButton)),
       matchesSemantics(label: 'Undo', isButton: true, hasEnabledState: true),
     );
+
+    await tester.pumpWidget(
+      host(
+        RetroChipButton(semanticLabel: 'Undo', label: 'Undo', onPressed: () {}),
+      ),
+    );
+    expect(opacity(), 1, reason: 'with an action, not faded');
     handle.dispose();
   });
 

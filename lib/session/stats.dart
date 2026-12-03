@@ -7,7 +7,8 @@ import '../platform/storage.dart';
 import 'read_or_report.dart';
 
 /// The app's one [Stats], loaded at start and saved in `stats.json` (ARCHITECTURE.md §7) every
-/// time a game is recorded. What counts and when is the `SessionController`'s part (§6).
+/// time a game is recorded or the player clears a game's results. What counts and when is the
+/// `SessionController`'s part (§6).
 final class StatsController {
   StatsController._(this._storage, this._stats, this._writable);
 
@@ -36,6 +37,13 @@ final class StatsController {
   /// be read.
   void record(String game, String key, {required bool won, int? timeMs}) {
     _stats = _stats.record(game, key, won: won, timeMs: timeMs);
+    if (_writable) unawaited(_save(_stats));
+  }
+
+  /// Forgets everything recorded for [game] (see [Stats.clear]) and saves the stats, unless the
+  /// file could not be read.
+  void clear(String game) {
+    _stats = _stats.clear(game);
     if (_writable) unawaited(_save(_stats));
   }
 

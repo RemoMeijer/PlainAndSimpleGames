@@ -97,6 +97,21 @@ abstract final class RetroType {
     fontWeight: FontWeight.w800,
     letterSpacing: 26 * 0.02,
   );
+
+  /// Sentences, as on the About page and in a confirmation (look.md §5): not spaced capitals.
+  static const body = TextStyle(
+    fontFamily: fontFamily,
+    fontSize: 14,
+    fontWeight: FontWeight.w600,
+    letterSpacing: 0,
+    height: 1.4,
+  );
+  static const confirmQuestion = TextStyle(
+    fontFamily: fontFamily,
+    fontSize: 18,
+    fontWeight: FontWeight.w800,
+    letterSpacing: 18 * 0.02,
+  );
   static const winNumber = TextStyle(
     fontFamily: fontFamily,
     fontSize: 20,
