@@ -9,7 +9,7 @@ Solitaire
 • Statistics per draw mode: games played, won, win rate and best time.
 
 Made to be calm
-• A printed, paper-like table in light and night colours, following your system.
+• A printed, paper-like table in light and night colours: following your system, or the one you pick.
 • Works upright and sideways, on phones and tablets.
 • Follows your system text size; every control has a screen-reader label.
 • Short, quiet sound effects, which you can turn off.

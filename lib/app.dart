@@ -54,16 +54,19 @@ class PlainSimpleGamesApp extends StatelessWidget {
         LookSetting.day => ThemeMode.light,
         LookSetting.night => ThemeMode.dark,
       },
-      builder: (context, child) => switch (look) {
-        LookSetting.auto => child!,
-        _ => MediaQuery(
-          data: MediaQuery.of(context).copyWith(
-            platformBrightness: look == LookSetting.night
-                ? Brightness.dark
-                : Brightness.light,
+      // Always a MediaQuery, so switching Look keeps the same tree around the Navigator.
+      builder: (context, child) {
+        final system = MediaQuery.of(context);
+        return MediaQuery(
+          data: system.copyWith(
+            platformBrightness: switch (look) {
+              LookSetting.auto => system.platformBrightness,
+              LookSetting.day => Brightness.light,
+              LookSetting.night => Brightness.dark,
+            },
           ),
           child: child!,
-        ),
+        );
       },
       theme: retroTheme(RetroColors.light),
       darkTheme: retroTheme(RetroColors.night),

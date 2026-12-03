@@ -2,7 +2,8 @@
 """Renders the app icon from the look sheet's tokens (docs/look.md §3): a paper card with a red
 heart in front of a teal card back, on the blush-sand table with one faint printed circle.
 
-Deterministic: rerunning writes the same files. Needs Pillow (`python3 -m pip install pillow`);
+Deterministic: rerunning writes the same files with the same Pillow version (made with
+Pillow 10.2.0; another version may round pixels differently). Needs Pillow;
 the app itself ships only the PNGs and one XML file this script writes.
 
     python3 tool/make_icon.py
@@ -111,10 +112,10 @@ def write(img, path):
 def main():
     res = ROOT / "android/app/src/main/res"
     # Legacy launcher icons (48 dp) and adaptive layers (108 dp; the safe zone is the middle
-    # 66 dp, so the cards fill about 62 % of the foreground).
+    # 66 dp, so the cards, at 55 % of the foreground, stay inside it on round launchers).
     for name, scale in (("mdpi", 1), ("hdpi", 1.5), ("xhdpi", 2), ("xxhdpi", 3), ("xxxhdpi", 4)):
         write(full_icon(int(48 * scale)), res / f"mipmap-{name}/ic_launcher.png")
-        fg = cards_layer(int(108 * scale), 0.62)
+        fg = cards_layer(int(108 * scale), 0.55)
         write(fg, res / f"mipmap-{name}/ic_launcher_foreground.png")
         write(table(int(108 * scale)), res / f"mipmap-{name}/ic_launcher_background.png")
         # Android 13 themed icons tint one shape: the cards' silhouette.

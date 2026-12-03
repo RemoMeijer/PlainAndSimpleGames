@@ -8,7 +8,7 @@ the internet permission.
 
 What the app keeps, only on your device, in its own private folder:
 
-- your settings (sound, the draw mode for new games);
+- your settings (sound, day or night, the draw mode for new games);
 - your statistics (games played and won, best times);
 - the game you are playing, so you can continue where you left off.
 
