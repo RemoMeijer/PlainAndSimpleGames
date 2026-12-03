@@ -5,7 +5,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:plainsimplegames/games/klondike/settings_menu.dart';
 import 'package:plainsimplegames/platform/sound.dart';
+import 'package:plainsimplegames/retro/chip_button.dart';
 import 'package:plainsimplegames/retro/chip_switch.dart';
+import 'package:plainsimplegames/session/settings.dart';
 import 'package:plainsimplegames/platform/storage.dart';
 import 'package:plainsimplegames_core/games/klondike/options.dart';
 import 'package:plainsimplegames_core/games/klondike/state.dart';
@@ -43,6 +45,7 @@ Future<void> _tapChoice(WidgetTester tester, String label) async {
 
 void main() {
   _largeText();
+  _aligned();
   testWidgets(
     'the settings chip lies at the top right, level with Home, and opens the menu '
     'under it in 160 ms; tapping it again closes it the same way',
@@ -255,6 +258,46 @@ void main() {
   });
 }
 
+void _aligned() {
+  testWidgets('the three switches are equally wide and the columns line up', (
+    tester,
+  ) async {
+    await pumpScreen(tester);
+    await tester.tap(chip('Settings'));
+    await tester.pumpAndSettle();
+    final switches = [
+      tester.getRect(find.byType(RetroChipSwitch<DrawCount>)),
+      tester.getRect(find.byType(RetroChipSwitch<bool>)),
+      tester.getRect(find.byType(RetroChipSwitch<LookSetting>)),
+    ];
+    final labels = [
+      for (final t in ['DRAW', 'SOUND', 'LOOK']) tester.getRect(find.text(t)),
+    ];
+    for (final r in switches) {
+      expect(r.width, switches.first.width);
+      expect(r.left, switches.first.left);
+    }
+    for (final r in labels) {
+      expect(r.left, labels.first.left);
+    }
+    final tiles = tester.widgetList<RetroChipButton>(
+      find.byType(RetroChipButton),
+    );
+    for (final t in ['Day', 'Night', 'On', 'Off', '1', '3']) {
+      expect(
+        tester
+            .getSize(find.widgetWithText(RetroChipButton, t.toUpperCase()))
+            .width,
+        tester.getSize(find.widgetWithText(RetroChipButton, 'NIGHT')).width,
+      );
+    }
+    expect(tiles.length, greaterThan(6));
+    for (final r in switches) {
+      expect(r.height, greaterThanOrEqualTo(44));
+    }
+  });
+}
+
 void _largeText() {
   testWidgets('at 2× text every row still fits inside the menu card', (
     tester,
@@ -264,6 +307,13 @@ void _largeText() {
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
     final card = tester.getRect(find.byType(SettingsMenu));
+    final left = tester.getRect(find.byType(RetroChipSwitch<DrawCount>)).left;
+    for (final type in [
+      find.byType(RetroChipSwitch<bool>),
+      find.byType(RetroChipSwitch<LookSetting>),
+    ]) {
+      expect(tester.getRect(type).left, left, reason: 'rows stay aligned');
+    }
     for (final label in ['Look: night', 'Look: day', 'Sound on']) {
       final rect = tester.getRect(chip(label));
       expect(rect.left, greaterThanOrEqualTo(card.left));

@@ -339,11 +339,6 @@
     "description": "Row label in the settings menu, shown in capitals: whether the app is in its day or night colours, or follows the system. App-wide."
   },
 
-  "klondikeLookAuto": "Auto",
-  "@klondikeLookAuto": {
-    "description": "Choice on the settings menu's Look switch, shown in capitals: follow the system's light or dark mode."
-  },
-
   "klondikeLookDay": "Day",
   "@klondikeLookDay": {
     "description": "Choice on the settings menu's Look switch, shown in capitals: always the light colours."
@@ -354,9 +349,9 @@
     "description": "Choice on the settings menu's Look switch, shown in capitals: always the night colours."
   },
 
-  "klondikeLookAutoLabel": "Look: follow the system",
-  "@klondikeLookAutoLabel": {
-    "description": "Screen-reader label of the Look switch's choice klondikeLookAuto."
+  "klondikeLookHint": "Tap the chosen one again to follow the system",
+  "@klondikeLookHint": {
+    "description": "Screen-reader hint of the settings menu's Look row: with neither Day nor Night chosen, the app follows the system's light or dark mode."
   },
 
   "klondikeLookDayLabel": "Look: day",

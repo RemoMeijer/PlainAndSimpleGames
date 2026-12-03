@@ -516,13 +516,19 @@ only, one per row, each row at least 44 pt tall:
 |---|---|---|
 | Draw | two-way switch: "1" / "3" | takes effect from the next deal (game sheet §2) |
 | Sound | on / off | app-wide |
-| Look | three-way switch: "Auto" / "Day" / "Night" | app-wide, every screen at once; Auto follows the system (§12) |
+| Look | two-way switch: "Day" / "Night" | app-wide, every screen at once; neither lit means Auto, which follows the system (§12) |
 
 - **Switches look like printed chips:** a row of small chips side by side in a hollow (a slot,
   §4.2); the chosen one is raised with its 3 pt edge in `accent` with `on-accent` text, the
   others lie flat in the hollow, `chip-ink` at 70 %. Choosing one presses it in (§10.6) with the
   `press` sound.
-- Row labels are small caps (11 pt / 750 / 0.2 em, `ink`), the switch on the right.
+- **The three rows are equal.** Row labels are small caps (11 pt / 750 / 0.2 em, `ink`),
+  left-aligned in one column; the switches start at the same x in a second column. Every chip
+  is as wide as the widest label of all six, so the switches are equally wide. At large text,
+  where a switch no longer fits beside its label, all three drop under their labels together.
+- **Tap the lit one again for Auto.** Look has no Auto chip: with neither Day nor Night lit the
+  app follows the system. Tapping the lit chip again turns it off, back to Auto. The Look row
+  tells screen readers so; each chip says whether it is selected.
 - The menu opens in 160 ms (it lifts in from 8 pt higher, scale 0.97 → 1, opacity 0 → 1) and
   closes the same way backwards. Tapping outside it or the chip again closes it. No dimmed
   backdrop: the table stays as it is.

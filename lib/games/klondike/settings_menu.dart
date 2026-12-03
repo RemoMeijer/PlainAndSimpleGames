@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 import 'package:plainsimplegames_core/engine/rules.dart';
@@ -18,7 +19,7 @@ import '../../session/settings.dart';
 
 /// The settings chip (docs/look.md §8.1) and the menu it opens (§8.6): a printed card that
 /// drops onto the table under the chip, with a switch for Draw (from the next deal, game sheet
-/// §2) and one each for Sound and Look (both app-wide). A change applies and is saved at once. Tapping the chip
+/// §2) and one each for Sound and Look (both app-wide), equally wide and in two columns. A change applies and is saved at once. Tapping the chip
 /// again or anywhere outside the menu closes it; there is no dimmed backdrop.
 class SettingsButton extends StatefulWidget {
   const SettingsButton({
@@ -155,35 +156,118 @@ class SettingsMenu extends StatelessWidget {
 
   final Rules<KlondikeOptions, KlondikeDeal, KlondikeState, KlondikeMove> rules;
 
+  /// The gap between the label column and the switches.
+  static const _gap = 12.0;
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final colors = RetroColors.of(context);
     final style = RetroType.chipLabel.copyWith(color: colors.ink);
-    // At large text the control no longer fits beside its label: it drops under it, and shrinks
-    // if it is still too wide (the Look switch has three chips).
-    Widget row(String label, Widget control) => ConstrainedBox(
-      constraints: const BoxConstraints(minHeight: RetroShape.minTouchTarget),
-      child: Wrap(
-        alignment: WrapAlignment.spaceBetween,
-        crossAxisAlignment: WrapCrossAlignment.center,
-        runAlignment: WrapAlignment.center,
-        runSpacing: 4,
-        children: [
-          Text(label.toUpperCase(), style: style, maxLines: 1),
-          ConstrainedBox(
-            constraints: const BoxConstraints(
-              maxWidth: SettingsButton.menuWidth - 32,
-            ),
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              alignment: Alignment.centerRight,
-              child: control,
-            ),
-          ),
-        ],
+    final scaler = MediaQuery.textScalerOf(context);
+    double textWidth(String text) {
+      final painter = TextPainter(
+        text: TextSpan(text: text.toUpperCase(), style: style),
+        textDirection: TextDirection.ltr,
+        textScaler: scaler,
+      )..layout();
+      final width = painter.width;
+      painter.dispose();
+      return width;
+    }
+
+    final drawChoices = [
+      (
+        value: DrawCount.one,
+        label: l10n.klondikeDrawOne,
+        semanticLabel: l10n.klondikeDrawOneCard,
       ),
-    );
+      (
+        value: DrawCount.three,
+        label: l10n.klondikeDrawThree,
+        semanticLabel: l10n.klondikeDrawThreeCards,
+      ),
+    ];
+    final soundChoices = [
+      (
+        value: true,
+        label: l10n.klondikeOn,
+        semanticLabel: l10n.klondikeSoundOn,
+      ),
+      (
+        value: false,
+        label: l10n.klondikeOff,
+        semanticLabel: l10n.klondikeSoundOff,
+      ),
+    ];
+    final lookChoices = [
+      (
+        value: LookSetting.day,
+        label: l10n.klondikeLookDay,
+        semanticLabel: l10n.klondikeLookDayLabel,
+      ),
+      (
+        value: LookSetting.night,
+        label: l10n.klondikeLookNight,
+        semanticLabel: l10n.klondikeLookNightLabel,
+      ),
+    ];
+    // All six tiles are as wide as the widest label (plus the chip's padding and the tracking
+    // it adds on the left), so the three switches match.
+    final labels = [
+      for (final c in [...drawChoices, ...soundChoices, ...lookChoices])
+        c.label,
+    ];
+    final tile = [
+      RetroShape.minTouchTarget,
+      for (final label in labels)
+        textWidth(label) + 2 * RetroChipButton.padding + style.letterSpacing!,
+    ].reduce(math.max);
+    final switchWidth = 2 * tile + 2 * RetroChipSwitch.inset;
+    final labelWidth = [
+      for (final label in [
+        l10n.klondikeSettingDraw,
+        l10n.klondikeSettingSound,
+        l10n.klondikeSettingLook,
+      ])
+        textWidth(label),
+    ].reduce(math.max);
+    // At large text the switches no longer fit beside their labels: all of them drop under
+    // theirs together, so they stay aligned.
+    final stacked =
+        labelWidth + _gap + switchWidth > SettingsButton.menuWidth - 32;
+    Widget row(String label, Widget control, {String? hint}) {
+      // Shrinks if even alone on its line it is too wide (at the largest text).
+      control = ConstrainedBox(
+        constraints: const BoxConstraints(
+          maxWidth: SettingsButton.menuWidth - 32,
+        ),
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
+          child: control,
+        ),
+      );
+      final text = Semantics(
+        hint: hint,
+        child: Text(label.toUpperCase(), style: style, maxLines: 1),
+      );
+      return ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: RetroShape.minTouchTarget),
+        child: stacked
+            ? Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [text, const SizedBox(height: 4), control],
+              )
+            : Row(
+                children: [
+                  SizedBox(width: labelWidth + _gap, child: text),
+                  control,
+                ],
+              ),
+      );
+    }
+
     return CustomPaint(
       painter: PrintedCardPainter(colors, radius: RetroShape.radiusLid),
       child: SizedBox(
@@ -199,18 +283,8 @@ class SettingsMenu extends StatelessWidget {
                   l10n.klondikeSettingDraw,
                   RetroChipSwitch(
                     value: settings.optionsFor(rules).draw,
-                    choices: [
-                      (
-                        value: DrawCount.one,
-                        label: l10n.klondikeDrawOne,
-                        semanticLabel: l10n.klondikeDrawOneCard,
-                      ),
-                      (
-                        value: DrawCount.three,
-                        label: l10n.klondikeDrawThree,
-                        semanticLabel: l10n.klondikeDrawThreeCards,
-                      ),
-                    ],
+                    choices: drawChoices,
+                    tileWidth: tile,
                     onChanged: (draw) =>
                         settings.setOptions(rules, KlondikeOptions(draw: draw)),
                   ),
@@ -220,18 +294,8 @@ class SettingsMenu extends StatelessWidget {
                   l10n.klondikeSettingSound,
                   RetroChipSwitch(
                     value: settings.settings.sound,
-                    choices: [
-                      (
-                        value: true,
-                        label: l10n.klondikeOn,
-                        semanticLabel: l10n.klondikeSoundOn,
-                      ),
-                      (
-                        value: false,
-                        label: l10n.klondikeOff,
-                        semanticLabel: l10n.klondikeSoundOff,
-                      ),
-                    ],
+                    choices: soundChoices,
+                    tileWidth: tile,
                     onChanged: (sound) => settings.settings = settings.settings
                         .copyWith(sound: sound),
                   ),
@@ -239,27 +303,18 @@ class SettingsMenu extends StatelessWidget {
                 const SizedBox(height: 8),
                 row(
                   l10n.klondikeSettingLook,
+                  hint: l10n.klondikeLookHint,
                   RetroChipSwitch(
                     value: settings.settings.look,
-                    choices: [
-                      (
-                        value: LookSetting.auto,
-                        label: l10n.klondikeLookAuto,
-                        semanticLabel: l10n.klondikeLookAutoLabel,
-                      ),
-                      (
-                        value: LookSetting.day,
-                        label: l10n.klondikeLookDay,
-                        semanticLabel: l10n.klondikeLookDayLabel,
-                      ),
-                      (
-                        value: LookSetting.night,
-                        label: l10n.klondikeLookNight,
-                        semanticLabel: l10n.klondikeLookNightLabel,
-                      ),
-                    ],
-                    onChanged: (look) => settings.settings = settings.settings
-                        .copyWith(look: look),
+                    choices: lookChoices,
+                    tileWidth: tile,
+                    // Auto lights neither tile; tapping the lit one again turns it off.
+                    onChanged: (look) =>
+                        settings.settings = settings.settings.copyWith(
+                          look: look == settings.settings.look
+                              ? LookSetting.auto
+                              : look,
+                        ),
                   ),
                 ),
               ],

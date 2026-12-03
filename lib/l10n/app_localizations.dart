@@ -448,12 +448,6 @@ abstract class AppLocalizations {
   /// **'Look'**
   String get klondikeSettingLook;
 
-  /// Choice on the settings menu's Look switch, shown in capitals: follow the system's light or dark mode.
-  ///
-  /// In en, this message translates to:
-  /// **'Auto'**
-  String get klondikeLookAuto;
-
   /// Choice on the settings menu's Look switch, shown in capitals: always the light colours.
   ///
   /// In en, this message translates to:
@@ -466,11 +460,11 @@ abstract class AppLocalizations {
   /// **'Night'**
   String get klondikeLookNight;
 
-  /// Screen-reader label of the Look switch's choice klondikeLookAuto.
+  /// Screen-reader hint of the settings menu's Look row: with neither Day nor Night chosen, the app follows the system's light or dark mode.
   ///
   /// In en, this message translates to:
-  /// **'Look: follow the system'**
-  String get klondikeLookAutoLabel;
+  /// **'Tap the chosen one again to follow the system'**
+  String get klondikeLookHint;
 
   /// Screen-reader label of the Look switch's choice klondikeLookDay.
   ///

@@ -52,7 +52,9 @@ class RetroChipButton extends StatefulWidget {
   static const disabledOpacity = 0.5;
 
   static const _iconSize = 18.0;
-  static const _padding = 16.0;
+
+  /// The label's room left and right of it.
+  static const padding = 16.0;
   static const _gap = 8.0;
 
   @override
@@ -153,7 +155,7 @@ class _RetroChipButtonState extends State<RetroChipButton>
                 ),
                 child: Padding(
                   padding: EdgeInsets.symmetric(
-                    horizontal: label == null ? 0 : RetroChipButton._padding,
+                    horizontal: label == null ? 0 : RetroChipButton.padding,
                   ),
                   child: Center(
                     widthFactor: 1,

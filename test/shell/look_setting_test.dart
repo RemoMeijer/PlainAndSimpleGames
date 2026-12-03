@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:plainsimplegames/app.dart';
 import 'package:plainsimplegames/games/klondike/screen.dart';
 import 'package:plainsimplegames/platform/storage.dart';
+import 'package:plainsimplegames/retro/chip_button.dart';
 import 'package:plainsimplegames/retro/colors.dart';
 import 'package:plainsimplegames/session/settings.dart';
 import 'package:plainsimplegames/session/sound_effects.dart';
@@ -80,8 +81,24 @@ void main() {
     await tester.pumpAndSettle();
     expect(_table(tester), same(RetroColors.light));
     expect(_home(tester), same(RetroColors.light));
-    await tester.tap(chip('Look: follow the system'));
+    await tester.tap(chip('Look: day'));
     await tester.pumpAndSettle();
     expect(_table(tester), same(RetroColors.night), reason: 'back to Auto');
+  });
+
+  testWidgets('Night then Day switches at once; Day again is Auto', (
+    tester,
+  ) async {
+    await _openSolitaire(tester);
+    await tester.tap(chip('Look: night'));
+    await tester.pumpAndSettle();
+    await tester.tap(chip('Look: day'));
+    await tester.pumpAndSettle();
+    expect(_table(tester), same(RetroColors.light));
+    final lit = find.byWidgetPredicate((w) => w is RetroChipButton && w.accent);
+    expect(lit, findsNWidgets(3), reason: 'Draw, Sound and Day');
+    await tester.tap(chip('Look: day'));
+    await tester.pumpAndSettle();
+    expect(lit, findsNWidgets(2), reason: 'Auto lights neither Look tile');
   });
 }

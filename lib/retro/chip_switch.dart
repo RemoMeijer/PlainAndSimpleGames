@@ -18,12 +18,17 @@ class RetroChipSwitch<T> extends StatelessWidget {
     required this.value,
     required this.choices,
     required this.onChanged,
+    this.tileWidth,
     super.key,
   });
 
   final T value;
   final List<RetroSwitchChoice<T>> choices;
   final ValueChanged<T> onChanged;
+
+  /// The width of every chip, so that several switches can match; null lets each chip be as
+  /// wide as its label. Tapping the chosen chip reports its value again.
+  final double? tileWidth;
 
   /// The hollow's room around the chips, more at the bottom for the raised chip's edge strip.
   /// Not given by the sheet.
@@ -47,13 +52,16 @@ class RetroChipSwitch<T> extends StatelessWidget {
               container: true,
               selected: choice.value == value,
               inMutuallyExclusiveGroup: true,
-              child: RetroChipButton(
-                key: ValueKey(choice.value),
-                semanticLabel: choice.semanticLabel,
-                label: choice.label,
-                accent: choice.value == value,
-                flat: choice.value != value,
-                onPressed: () => onChanged(choice.value),
+              child: SizedBox(
+                width: tileWidth,
+                child: RetroChipButton(
+                  key: ValueKey(choice.value),
+                  semanticLabel: choice.semanticLabel,
+                  label: choice.label,
+                  accent: choice.value == value,
+                  flat: choice.value != value,
+                  onPressed: () => onChanged(choice.value),
+                ),
               ),
             ),
         ],
