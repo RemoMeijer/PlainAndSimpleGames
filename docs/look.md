@@ -847,6 +847,16 @@ Notes for whoever implements this. They follow docs/ARCHITECTURE.md; when in dou
 - No `Ticker` active when the board is idle (after a move, after the deal, after the win).
 - Reduced motion: a move ends in its final state in the same frame.
 
+### 15.5 App icon
+
+The launcher icon is the look in one square: a paper card with a red heart in front of a teal
+card back, both tilted, each with its edge strip and one soft shadow, on the blush-sand table
+with one faint printed circle (light tokens only; the stores show one icon). Android gets an
+adaptive icon (table background, cards foreground inside the 66 dp safe zone, the cards'
+silhouette as the monochrome layer for themed icons) and the legacy square; iOS gets every size
+of its asset catalogue, opaque. `tool/make_icon.py` renders all of them from these tokens and
+reruns byte-identical; change the script, never the PNGs.
+
 ## 16. What we rejected, and why
 
 Knowing what *not* to do matters as much as the spec. These were tried as mockups and turned

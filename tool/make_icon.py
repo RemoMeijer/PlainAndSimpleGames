@@ -1,0 +1,144 @@
+#!/usr/bin/env python3
+"""Renders the app icon from the look sheet's tokens (docs/look.md §3): a paper card with a red
+heart in front of a teal card back, on the blush-sand table with one faint printed circle.
+
+Deterministic: rerunning writes the same files. Needs Pillow (`python3 -m pip install pillow`);
+the app itself ships only the PNGs and one XML file this script writes.
+
+    python3 tool/make_icon.py
+"""
+
+from pathlib import Path
+
+from PIL import Image, ImageDraw, ImageFilter
+
+ROOT = Path(__file__).resolve().parent.parent
+
+# Light tokens from lib/retro/colors.dart (look.md §3.2).
+TABLE = (0xEE, 0xDD, 0xD3)
+TABLE_PRINT = (0xE6, 0xCF, 0xC3)
+PAPER = (0xFF, 0xFC, 0xF6)
+PAPER_EDGE = (0xDC, 0xCC, 0xBE)
+RED = (0xBC, 0x32, 0x40)
+BACK = (0x2D, 0x6A, 0x66)
+BACK_EDGE = (0x1C, 0x46, 0x43)
+BACK_LINE = (0xF7, 0xE4, 0xDC)
+SHADOW = (60, 40, 30)
+
+SS = 4  # supersampling: draw at 4× and scale down for smooth edges
+BASE = 1024
+
+
+def heart(draw, cx, cy, w, fill):
+    """A heart of width [w] centred at (cx, cy): two circles and a point."""
+    r = w * 0.27
+    top = cy - w * 0.22
+    for dx in (-w * 0.22, w * 0.22):
+        draw.ellipse([cx + dx - r, top - r, cx + dx + r, top + r], fill=fill)
+    draw.polygon(
+        [(cx - w * 0.485, top + r * 0.35), (cx + w * 0.485, top + r * 0.35), (cx, cy + w * 0.5)],
+        fill=fill,
+    )
+
+
+def card(w, h, face):
+    """One card layer (RGBA, w × h plus room for its edge strip), drawn at supersampled size."""
+    radius = w * 0.11
+    edge = h * 0.035
+    layer = Image.new("RGBA", (int(w), int(h + edge)), (0, 0, 0, 0))
+    d = ImageDraw.Draw(layer)
+    edge_colour = BACK_EDGE if face == "back" else PAPER_EDGE
+    face_colour = BACK if face == "back" else PAPER
+    # The edge strip: the same card shape, shifted down, in the edge colour (look.md §4).
+    d.rounded_rectangle([0, edge, w - 1, h + edge - 1], radius, fill=edge_colour)
+    d.rounded_rectangle([0, 0, w - 1, h - 1], radius, fill=face_colour)
+    if face == "back":
+        inset = w * 0.09
+        d.rounded_rectangle(
+            [inset, inset, w - inset, h - inset],
+            radius * 0.6,
+            outline=BACK_LINE,
+            width=max(1, int(w * 0.03)),
+        )
+    else:
+        heart(d, w / 2, h / 2, w * 0.56, RED)
+    return layer
+
+
+def cards_layer(size, content):
+    """The two cards, tilted, on a transparent square of [size] px; [content] is the share of
+    the square their group fills."""
+    s = size * SS
+    layer = Image.new("RGBA", (s, s), (0, 0, 0, 0))
+    w = s * content * 0.56
+    h = w * 1.4
+    for face, angle, dx in (("back", 11, -0.13), ("face", -7, 0.09)):
+        c = card(w, h, face).rotate(angle, resample=Image.BICUBIC, expand=True)
+        x = int(s / 2 + dx * s * content - c.width / 2)
+        y = int(s / 2 - c.height / 2)
+        # One soft shadow under each card (look.md §4: `1 3 5 shadow`), scaled up.
+        shadow = Image.new("RGBA", c.size, (0, 0, 0, 0))
+        shadow.paste((*SHADOW, 70), mask=c.getchannel("A"))
+        shadow = shadow.filter(ImageFilter.GaussianBlur(s * 0.012))
+        layer.alpha_composite(shadow, (x, y + int(s * 0.012)))
+        layer.alpha_composite(c, (x, y))
+    return layer.resize((size, size), Image.LANCZOS)
+
+
+def table(size):
+    """The table with one faint printed circle (look.md §6), full bleed."""
+    s = size * SS
+    img = Image.new("RGBA", (s, s), (*TABLE, 255))
+    d = ImageDraw.Draw(img)
+    r = s * 0.42
+    cx, cy = s * 0.66, s * 0.30
+    d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=(*TABLE_PRINT, 255))
+    return img.resize((size, size), Image.LANCZOS)
+
+
+def full_icon(size):
+    """Table and cards in one opaque square (iOS, and Android before adaptive icons)."""
+    img = table(size)
+    img.alpha_composite(cards_layer(size, 0.78))
+    return img.convert("RGB")
+
+
+def write(img, path):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    img.save(path, optimize=True)
+
+
+def main():
+    res = ROOT / "android/app/src/main/res"
+    # Legacy launcher icons (48 dp) and adaptive layers (108 dp; the safe zone is the middle
+    # 66 dp, so the cards fill about 62 % of the foreground).
+    for name, scale in (("mdpi", 1), ("hdpi", 1.5), ("xhdpi", 2), ("xxhdpi", 3), ("xxxhdpi", 4)):
+        write(full_icon(int(48 * scale)), res / f"mipmap-{name}/ic_launcher.png")
+        fg = cards_layer(int(108 * scale), 0.62)
+        write(fg, res / f"mipmap-{name}/ic_launcher_foreground.png")
+        write(table(int(108 * scale)), res / f"mipmap-{name}/ic_launcher_background.png")
+        # Android 13 themed icons tint one shape: the cards' silhouette.
+        mono = Image.new("RGBA", fg.size, (0, 0, 0, 0))
+        mono.paste((255, 255, 255, 255), mask=fg.getchannel("A").point(lambda a: 255 if a > 128 else 0))
+        write(mono, res / f"mipmap-{name}/ic_launcher_monochrome.png")
+    adaptive = res / "mipmap-anydpi-v26/ic_launcher.xml"
+    adaptive.parent.mkdir(parents=True, exist_ok=True)
+    adaptive.write_text(
+        '<?xml version="1.0" encoding="utf-8"?>\n'
+        '<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">\n'
+        '    <background android:drawable="@mipmap/ic_launcher_background" />\n'
+        '    <foreground android:drawable="@mipmap/ic_launcher_foreground" />\n'
+        '    <monochrome android:drawable="@mipmap/ic_launcher_monochrome" />\n'
+        "</adaptive-icon>\n"
+    )
+    # iOS: every size the asset catalogue lists, opaque (the App Store refuses alpha).
+    ios = ROOT / "ios/Runner/Assets.xcassets/AppIcon.appiconset"
+    for path in sorted(ios.glob("Icon-App-*.png")):
+        dims = path.stem.removeprefix("Icon-App-")  # e.g. 83.5x83.5@2x
+        points, factor = dims.split("@")
+        px = round(float(points.split("x")[0]) * int(factor.removesuffix("x")))
+        write(full_icon(px), path)
+
+
+if __name__ == "__main__":
+    main()
