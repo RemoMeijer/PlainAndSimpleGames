@@ -42,6 +42,7 @@ Future<void> _tapChoice(WidgetTester tester, String label) async {
 }
 
 void main() {
+  _largeText();
   testWidgets(
     'the settings chip lies at the top right, level with Home, and opens the menu '
     'under it in 160 ms; tapping it again closes it the same way',
@@ -251,5 +252,23 @@ void main() {
     expect(find.text('DRAW'), findsOneWidget);
     expect(find.text('SOUND'), findsOneWidget);
     semantics.dispose();
+  });
+}
+
+void _largeText() {
+  testWidgets('at 2× text every row still fits inside the menu card', (
+    tester,
+  ) async {
+    await pumpScreen(tester, textScale: 2);
+    await tester.tap(chip('Settings'));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    final card = tester.getRect(find.byType(SettingsMenu));
+    for (final label in ['Look: night', 'Look: day', 'Sound on']) {
+      final rect = tester.getRect(chip(label));
+      expect(rect.left, greaterThanOrEqualTo(card.left));
+      expect(rect.right, lessThanOrEqualTo(card.right));
+      expect(rect.height, greaterThanOrEqualTo(44 * 0.5));
+    }
   });
 }

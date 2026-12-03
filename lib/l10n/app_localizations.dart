@@ -442,6 +442,48 @@ abstract class AppLocalizations {
   /// **'Sound off'**
   String get klondikeSoundOff;
 
+  /// Row label in the settings menu, shown in capitals: whether the app is in its day or night colours, or follows the system. App-wide.
+  ///
+  /// In en, this message translates to:
+  /// **'Look'**
+  String get klondikeSettingLook;
+
+  /// Choice on the settings menu's Look switch, shown in capitals: follow the system's light or dark mode.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto'**
+  String get klondikeLookAuto;
+
+  /// Choice on the settings menu's Look switch, shown in capitals: always the light colours.
+  ///
+  /// In en, this message translates to:
+  /// **'Day'**
+  String get klondikeLookDay;
+
+  /// Choice on the settings menu's Look switch, shown in capitals: always the night colours.
+  ///
+  /// In en, this message translates to:
+  /// **'Night'**
+  String get klondikeLookNight;
+
+  /// Screen-reader label of the Look switch's choice klondikeLookAuto.
+  ///
+  /// In en, this message translates to:
+  /// **'Look: follow the system'**
+  String get klondikeLookAutoLabel;
+
+  /// Screen-reader label of the Look switch's choice klondikeLookDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Look: day'**
+  String get klondikeLookDayLabel;
+
+  /// Screen-reader label of the Look switch's choice klondikeLookNight.
+  ///
+  /// In en, this message translates to:
+  /// **'Look: night'**
+  String get klondikeLookNightLabel;
+
   /// Screen-reader label of the stock, the face-down pile that is tapped to turn up cards.
   ///
   /// In en, this message translates to:

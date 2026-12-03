@@ -208,6 +208,27 @@ class AppLocalizationsEn extends AppLocalizations {
   String get klondikeSoundOff => 'Sound off';
 
   @override
+  String get klondikeSettingLook => 'Look';
+
+  @override
+  String get klondikeLookAuto => 'Auto';
+
+  @override
+  String get klondikeLookDay => 'Day';
+
+  @override
+  String get klondikeLookNight => 'Night';
+
+  @override
+  String get klondikeLookAutoLabel => 'Look: follow the system';
+
+  @override
+  String get klondikeLookDayLabel => 'Look: day';
+
+  @override
+  String get klondikeLookNightLabel => 'Look: night';
+
+  @override
   String get klondikeStock => 'stock';
 
   @override

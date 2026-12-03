@@ -516,6 +516,7 @@ only, one per row, each row at least 44 pt tall:
 |---|---|---|
 | Draw | two-way switch: "1" / "3" | takes effect from the next deal (game sheet §2) |
 | Sound | on / off | app-wide |
+| Look | three-way switch: "Auto" / "Day" / "Night" | app-wide, every screen at once; Auto follows the system (§12) |
 
 - **Switches look like printed chips:** a row of small chips side by side in a hollow (a slot,
   §4.2); the chosen one is raised with its 3 pt edge in `accent` with `on-accent` text, the
@@ -709,8 +710,8 @@ is the one extra clip. Sound is on by default, with a setting to turn it off.
 A designed dark version, not an inverted one: **a deep inky base with the pastels kept almost
 as they are, so they glow a little.**
 
-- It follows the system's dark mode (`MediaQuery.platformBrightness`). An in-app override can
-  come later as a setting.
+- It follows the system's dark mode (`MediaQuery.platformBrightness`) unless the player picks
+  Day or Night in the settings menu's Look row (§8.6); that choice applies to the whole app.
 - Backgrounds become ink: home `#12151C`, table `#181F28`. Slots are darker than the table.
 - **Card faces stay paper**, dimmed to `#EAE3D6` rather than inverted, so the corners stay
   legible without glare; the ink stays dark.

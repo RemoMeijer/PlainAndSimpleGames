@@ -31,7 +31,12 @@ class PlainSimpleGamesApp extends StatelessWidget {
   final SoundEffects sound;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: settings,
+    builder: (context, _) => _app(settings.settings.look),
+  );
+
+  Widget _app(LookSetting look) {
     return MaterialApp(
       onGenerateTitle: (context) => AppLocalizations.of(context).shellAppTitle,
       // Not AppLocalizations.localizationsDelegates: that generated list still
@@ -42,6 +47,24 @@ class PlainSimpleGamesApp extends StatelessWidget {
         ...GlobalMaterialLocalizations.delegates,
       ],
       supportedLocales: AppLocalizations.supportedLocales,
+      // The one place the Look setting is applied: every screen, painter and system-bar style
+      // reads the brightness from the MediaQuery (RetroColors.of), so it is overridden here.
+      themeMode: switch (look) {
+        LookSetting.auto => ThemeMode.system,
+        LookSetting.day => ThemeMode.light,
+        LookSetting.night => ThemeMode.dark,
+      },
+      builder: (context, child) => switch (look) {
+        LookSetting.auto => child!,
+        _ => MediaQuery(
+          data: MediaQuery.of(context).copyWith(
+            platformBrightness: look == LookSetting.night
+                ? Brightness.dark
+                : Brightness.light,
+          ),
+          child: child!,
+        ),
+      },
       theme: retroTheme(RetroColors.light),
       darkTheme: retroTheme(RetroColors.night),
       home: HomeScreen(

@@ -52,6 +52,28 @@ void main() {
     );
   });
 
+  test('settings_v2.json adds the Look; v1 reads as Auto', () async {
+    final storage = storageWith(
+      'test/golden/settings_v2.json',
+      'settings.json',
+    );
+    final controller = await SettingsController.load(storage);
+    expect(controller.settings.look, LookSetting.night, reason: _frozen);
+    expect(controller.settings.sound, isTrue, reason: _frozen);
+    expect(
+      controller.settings.toJson(),
+      jsonDecode(File('test/golden/settings_v2.json').readAsStringSync()),
+      reason: _frozen,
+    );
+    expect(
+      Settings.fromJson(
+        jsonDecode(File('test/golden/settings_v1.json').readAsStringSync()),
+      ).look,
+      LookSetting.auto,
+      reason: _frozen,
+    );
+  });
+
   test('stats_v1.json reads as the counters it was written for', () async {
     final storage = storageWith('test/golden/stats_v1.json', 'stats.json');
     final stats = (await StatsController.load(storage)).stats;

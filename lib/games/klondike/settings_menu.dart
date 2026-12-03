@@ -18,7 +18,7 @@ import '../../session/settings.dart';
 
 /// The settings chip (docs/look.md §8.1) and the menu it opens (§8.6): a printed card that
 /// drops onto the table under the chip, with a switch for Draw (from the next deal, game sheet
-/// §2) and one for Sound (app-wide). A change applies and is saved at once. Tapping the chip
+/// §2) and one each for Sound and Look (both app-wide). A change applies and is saved at once. Tapping the chip
 /// again or anywhere outside the menu closes it; there is no dimmed backdrop.
 class SettingsButton extends StatefulWidget {
   const SettingsButton({
@@ -160,12 +160,27 @@ class SettingsMenu extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final colors = RetroColors.of(context);
     final style = RetroType.chipLabel.copyWith(color: colors.ink);
+    // At large text the control no longer fits beside its label: it drops under it, and shrinks
+    // if it is still too wide (the Look switch has three chips).
     Widget row(String label, Widget control) => ConstrainedBox(
       constraints: const BoxConstraints(minHeight: RetroShape.minTouchTarget),
-      child: Row(
+      child: Wrap(
+        alignment: WrapAlignment.spaceBetween,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        runAlignment: WrapAlignment.center,
+        runSpacing: 4,
         children: [
-          Expanded(child: Text(label.toUpperCase(), style: style, maxLines: 1)),
-          control,
+          Text(label.toUpperCase(), style: style, maxLines: 1),
+          ConstrainedBox(
+            constraints: const BoxConstraints(
+              maxWidth: SettingsButton.menuWidth - 32,
+            ),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerRight,
+              child: control,
+            ),
+          ),
         ],
       ),
     );
@@ -219,6 +234,32 @@ class SettingsMenu extends StatelessWidget {
                     ],
                     onChanged: (sound) => settings.settings = settings.settings
                         .copyWith(sound: sound),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                row(
+                  l10n.klondikeSettingLook,
+                  RetroChipSwitch(
+                    value: settings.settings.look,
+                    choices: [
+                      (
+                        value: LookSetting.auto,
+                        label: l10n.klondikeLookAuto,
+                        semanticLabel: l10n.klondikeLookAutoLabel,
+                      ),
+                      (
+                        value: LookSetting.day,
+                        label: l10n.klondikeLookDay,
+                        semanticLabel: l10n.klondikeLookDayLabel,
+                      ),
+                      (
+                        value: LookSetting.night,
+                        label: l10n.klondikeLookNight,
+                        semanticLabel: l10n.klondikeLookNightLabel,
+                      ),
+                    ],
+                    onChanged: (look) => settings.settings = settings.settings
+                        .copyWith(look: look),
                   ),
                 ),
               ],

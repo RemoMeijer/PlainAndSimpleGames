@@ -32,6 +32,27 @@ void main() {
       });
     });
 
+    test('the look round trips and falls back to Auto', () {
+      expect(const Settings().look, LookSetting.auto);
+      for (final look in LookSetting.values) {
+        final settings = const Settings(sound: false)
+            .copyWith(look: look)
+            .withOptions('a', 1);
+        final back = Settings.fromJson(
+          jsonDecode(jsonEncode(settings.toJson())),
+        );
+        expect(back.look, look);
+        expect(back.sound, isFalse);
+        expect(back.options, {'a': 1});
+      }
+      expect(Settings.fromJson({'look': 'sepia'}).look, LookSetting.auto);
+      expect(Settings.fromJson({'look': 3}).look, LookSetting.auto);
+      expect(
+        Settings.fromJson(const <String, Object?>{}).look,
+        LookSetting.auto,
+      );
+    });
+
     test('copyWith and withOptions keep the other fields', () {
       final settings = const Settings(sound: false)
           .withOptions('a', 1)

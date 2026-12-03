@@ -8,12 +8,16 @@ import 'read_or_report.dart';
 
 /// The player's settings (docs/ARCHITECTURE.md §7), as stored in `settings.json`.
 ///
-/// Only what a sheet asks for: sound (docs/look.md §8.6, §11) and each game's default options.
-/// There is no theme (the night edition follows the system, look.md §12), no animations switch
+/// Only what a sheet asks for: sound (docs/look.md §8.6, §11), the look (day or night, or
+/// follow the system, §12) and each game's default options. There is no animations switch
 /// (reduced motion follows the system, docs/ARCHITECTURE.md §9) and no auto-move (game sheet C5).
 @immutable
 final class Settings {
-  const Settings({this.sound = true, this.options = const {}});
+  const Settings({
+    this.sound = true,
+    this.look = LookSetting.auto,
+    this.options = const {},
+  });
 
   /// Reads what [toJson] wrote. Never throws: a broken file counts as no file (§7), unknown keys
   /// are ignored, and a key with a value of the wrong type keeps its default.
@@ -24,6 +28,7 @@ final class Settings {
         final bool sound => sound,
         _ => true,
       },
+      look: LookSetting.values.asNameMap()[json['look']] ?? LookSetting.auto,
       options: switch (json['options']) {
         final Map<String, Object?> options => Map.unmodifiable(options),
         _ => const {},
@@ -34,22 +39,38 @@ final class Settings {
   /// Whether the app plays sounds; app-wide, on by default (look.md §11).
   final bool sound;
 
+  /// Which look the whole app wears; [LookSetting.auto] follows the system (look.md §12).
+  final LookSetting look;
+
   /// Per game id, the options a new game of it starts with, as that game's
   /// [Rules.encodeOptions] wrote them. Kept encoded so this class knows no game; a value its
   /// game no longer accepts is ignored when read (see [SettingsController.optionsFor]).
   final Map<String, Object?> options;
 
-  Settings copyWith({bool? sound}) =>
-      Settings(sound: sound ?? this.sound, options: options);
+  Settings copyWith({bool? sound, LookSetting? look}) => Settings(
+    sound: sound ?? this.sound,
+    look: look ?? this.look,
+    options: options,
+  );
 
   /// These settings with [encoded] as the default options of game [gameId].
   Settings withOptions(String gameId, Object? encoded) => Settings(
     sound: sound,
+    look: look,
     options: Map.unmodifiable({...options, gameId: encoded}),
   );
 
-  Map<String, Object?> toJson() => {'sound': sound, 'options': options};
+  /// The default look is left out, so a file that never had the key reads and writes back the
+  /// same (golden `settings_v1.json`).
+  Map<String, Object?> toJson() => {
+    'sound': sound,
+    if (look != LookSetting.auto) 'look': look.name,
+    'options': options,
+  };
 }
+
+/// Which colours the app wears: the system's, or one of the two editions (look.md §12).
+enum LookSetting { auto, day, night }
 
 /// The app's one [Settings], loaded at start and saved in `settings.json` on every change.
 final class SettingsController extends ChangeNotifier {
