@@ -105,6 +105,16 @@ void main() {
     });
   });
 
+  test('the card atlas stays within 4096 px a side, at the screen\'s density if it can', () {
+    // A phone: 48 pt cards, 8 cells of 72 × 92 pt across, 7 down, at 3×.
+    expect(atlasScale(const Size(576, 644), 3), 3);
+    // 130 pt cards (a 12.9" iPad's size, in portrait): 154 × 208 pt cells; a dense Android
+    // tablet with cards that large at 3×.
+    const tablet = Size(8 * 154, 7 * 208);
+    expect(atlasScale(tablet, 3), lessThan(3));
+    expect(tablet.longestSide * atlasScale(tablet, 3), maxTextureSide);
+  });
+
   group('on the screen', () {
     testWidgets(
       'starts once the last card is home and stops when it ends, every card gone',

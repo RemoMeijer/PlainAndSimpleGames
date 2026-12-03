@@ -146,6 +146,19 @@ final class CascadeFlight {
   }
 }
 
+/// The scale to draw the card atlas, of [size] points, at: the screen's [devicePixelRatio],
+/// unless the image would then be wider or taller than [maxTextureSide] pixels. A large Android
+/// tablet at about 2.8× or more would need more than some GPUs take; the flying cards are then a
+/// little softer instead.
+@visibleForTesting
+double atlasScale(Size size, double devicePixelRatio) =>
+    math.min(devicePixelRatio, maxTextureSide / size.longestSide);
+
+/// The largest texture side to ask for. Vulkan guarantees 4096 and Metal more; OpenGL ES 3.0,
+/// which Flutter falls back to on some Android devices, guarantees only 2048, but its GPUs take
+/// at least 4096 in practice.
+const maxTextureSide = 4096;
+
 /// The cascade on screen: [start] runs it with a ticker that stops when it ends or on [skip]
 /// (look.md §15.3: nothing ticks once it is over); a skipped one stays as it was. It calls
 /// [onBounce] on hard bounces, at most every 60 ms, and [onRise] 1.6 s in.
@@ -205,9 +218,13 @@ final class Cascade extends ChangeNotifier {
     Size card,
     RetroColors colors,
     List<String> letters,
-    double scale,
+    double devicePixelRatio,
   ) {
     _cell = Size(card.width + 2 * _margin, card.height + 2 * _margin);
+    final scale = atlasScale(
+      Size(_cell.width * _columns, _cell.height * (52 / _columns).ceil()),
+      devicePixelRatio,
+    );
     _scale = scale;
     final recorder = ui.PictureRecorder();
     final canvas = Canvas(recorder)..scale(scale);
