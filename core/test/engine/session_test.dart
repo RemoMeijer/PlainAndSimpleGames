@@ -85,7 +85,7 @@ void main() {
       expect(session.state, same(session.startState));
       expect(session.started, isFalse);
       expect(session.groups, isEmpty);
-      expect((session.canUndo, session.canRedo), (false, false));
+      expect(session.canUndo, isFalse);
     });
 
     test('uses the deal it is given, not one made from the seed (§7)', () {
@@ -103,7 +103,7 @@ void main() {
     });
 
     test('takes started from a save: started, yet at the start (§6)', () {
-      // A restarted game, or one undone back to its start, is saved like this.
+      // A game undone back to its start is saved like this.
       final session = Session(
         rules: rules,
         options: _options,
@@ -114,9 +114,7 @@ void main() {
       expect(session.started, isTrue);
       expect(session.state, same(session.startState));
       expect(session.groups, isEmpty);
-      expect((session.canUndo, session.canRedo), (false, false));
-      expect(session.restart(), isTrue);
-      expect(session.started, isTrue, reason: 'restart keeps it');
+      expect(session.canUndo, isFalse);
       session.play([_draw]);
       expect(session.undo(), isTrue);
       expect(session.started, isTrue, reason: 'undo keeps it');
@@ -214,20 +212,18 @@ void main() {
       expect(session.groups, hasLength(1));
     });
 
-    test('a finished game can be neither undone nor restarted (§6)', () {
+    test('a finished game cannot be undone (§6)', () {
       final session = lostAfter(3)
         ..play([_draw])
         ..play([_draw, _draw]);
       final end = session.state;
       expect(session.canUndo, isFalse);
       expect(session.undo(), isFalse);
-      expect(session.restart(), isFalse);
       expect(session.state, same(end));
       expect(session.groups, hasLength(2));
-      expect(session.canRedo, isFalse);
     });
 
-    test('a won Klondike game takes no move, undo or restart (sheet §9)', () {
+    test('a won Klondike game takes no move or undo (sheet §9)', () {
       final session = Session(
         rules: rules,
         options: _options,
@@ -249,81 +245,55 @@ void main() {
       expect(session.play([_draw]), isNull);
       expect(session.play([move(5, 12)]), isNull);
       expect((session.canUndo, session.undo()), (false, false));
-      expect(session.restart(), isFalse);
       expect(session.state, same(won));
       expect(session.groups, hasLength(51));
     });
   });
 
-  group('undo and redo', () {
-    test('step back and forth through the exact states, a group at a time', () {
+  group('undo', () {
+    test('steps back through the exact states, a group at a time', () {
       final session = _newGame();
-      expect((session.undo(), session.redo()), (false, false));
+      expect(session.undo(), isFalse);
       final one = [_draw];
       final two = [_draw, _draw];
       session.play(one);
       final afterOne = session.state;
       session.play(two);
-      final afterTwo = session.state;
 
       expect(session.undo(), isTrue);
       expect(session.state, same(afterOne));
       expect(session.groups, [one]);
-      expect((session.canUndo, session.canRedo), (true, true));
+      expect(session.canUndo, isTrue);
       expect(session.undo(), isTrue);
       expect(session.state, same(session.startState));
       expect(session.groups, isEmpty);
       expect((session.canUndo, session.undo()), (false, false));
       expect(session.state, same(session.startState));
       expect(session.started, isTrue, reason: 'undo keeps started');
-
-      // The most recently undone group comes back first.
-      expect(session.redo(), isTrue);
-      expect(session.state, same(afterOne));
-      expect(session.redo(), isTrue);
-      expect(session.state, same(afterTwo));
-      expect(session.groups, [one, two]);
-      expect((session.canRedo, session.redo()), (false, false));
-      expect(session.state, same(afterTwo));
     });
 
-    test('a new group clears redo; a refused one does not', () {
+    test('a group played after an undo follows the groups still played', () {
       final session = _newGame()
         ..play([_draw])
         ..play([_draw]);
       session.undo();
-      expect(session.play([_recycle]), isNull);
-      expect(session.canRedo, isTrue);
+      final before = session.state;
+      expect(session.play([_recycle]), isNull, reason: 'refused: no change');
+      expect(session.state, same(before));
 
       final steps = session.play([_draw, _draw])!;
-      expect(session.canRedo, isFalse);
-      expect(session.redo(), isFalse);
       expect(session.state, same(steps.last));
       expect(session.groups, [
         [_draw],
         [_draw, _draw],
       ]);
-    });
-  });
-
-  group('restart', () {
-    test('goes back to the start, keeps started, clears groups and redo', () {
-      final session = _newGame()
-        ..play([_draw])
-        ..play([_draw, _draw]);
-      session.undo();
-      expect(session.restart(), isTrue);
-      expect(session.state, same(session.startState));
-      expect(session.started, isTrue);
-      expect(session.groups, isEmpty);
-      expect((session.canUndo, session.canRedo), (false, false));
-      expect((session.undo(), session.redo()), (false, false));
-      expect(session.state, same(session.startState));
+      expect(session.undo(), isTrue);
+      expect(session.state, same(before));
     });
 
-    test('leaves a fresh game fresh', () {
+    test('a refused undo leaves a fresh game fresh', () {
       final session = _newGame();
-      expect(session.restart(), isTrue);
+      expect(session.undo(), isFalse);
       expect(session.started, isFalse);
       expect(session.state, same(session.startState));
     });

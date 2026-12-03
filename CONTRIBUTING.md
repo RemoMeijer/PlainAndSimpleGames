@@ -80,7 +80,7 @@ A change is done when:
 - [ ] the pull request says honestly what was and wasn't verified (e.g. "not run on iOS").
 
 A whole game is done when, in addition, it has a replay test, a no-mutation test and golden
-saves; undo/redo/restart with auto-moves grouped; save and resume across an app kill; stats;
+saves; undo with auto-moves grouped; save and resume across an app kill; stats;
 screen-reader labels everywhere; both themes, small and large screens, both orientations and
 large text; and it has been played on an iPhone.
 

@@ -162,8 +162,8 @@ the soft "can't" sound.
 
 Auto-complete is saved as real moves (ARCHITECTURE.md §7). It is computed by pure functions in
 `core/lib/games/klondike/` (`canAutoComplete`, `autoComplete`; a tap's move by `bestTarget`); the
-app appends it to the player's move and passes the whole group to `Session.play`. Never on undo,
-redo or load, and never before the first move (ARCHITECTURE.md §6). Older saves may hold
+app appends it to the player's move and passes the whole group to `Session.play`. Never on undo
+or load, and never before the first move (ARCHITECTURE.md §6). Older saves may hold
 auto-moves; they are ordinary legal moves and still replay.
 
 ## 9. Lifecycle

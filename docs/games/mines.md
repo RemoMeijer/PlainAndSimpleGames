@@ -57,7 +57,7 @@ Records our implementation choices only; the rules of Minesweeper are not repeat
 - **This needs one addition to the game contract** (ARCHITECTURE.md §4), written together with this game,
   not before: `dealsOnFirstMove`, `deal(options, seed, firstMove)` and `start(options, deal?)`.
   Until the first reveal the board has no mines. The first move then replaces that mine-less
-  start state, so undo/restart never return to it.
+  start state, so undo never returns to it.
 - **"Same board again" reuses the stored deal**, not the seed: the same seed with a different
   first tap gives a different board.
 - **Saved as the mine positions** (an Expert-sized bitmap is 60 bytes, base64 in the JSON), not

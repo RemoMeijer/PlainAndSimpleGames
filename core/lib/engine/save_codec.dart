@@ -53,8 +53,8 @@ final class SaveCodec<O, D, S, M> {
   /// Null unless [json] is exactly a save of this game and these rules that replays to its
   /// hash; it never throws.
   ///
-  /// The loaded game has nothing to redo. A finished game loads too: the codec only checks
-  /// that the save is sound, and the app decides to drop it (§6).
+  /// A finished game loads too: the codec only checks that the save is sound, and the app
+  /// decides to drop it (§6).
   ({Session<O, D, S, M> session, int elapsedMs})? decode(Object? json) {
     if (json is! Map<Object?, Object?> || json.length != _keyCount) return null;
     if (json

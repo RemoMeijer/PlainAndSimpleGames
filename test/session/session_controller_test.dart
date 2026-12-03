@@ -41,11 +41,6 @@ int Function() _notifications(Listenable controller) {
   return () => calls;
 }
 
-/// What the toolbar shows: (undo, redo, restart) enabled.
-(bool, bool, bool) _buttons(
-  SessionController<Object?, Object?, Object?, Object?> c,
-) => (c.canUndo, c.canRedo, c.canRestart);
-
 void main() {
   // The controller follows the app lifecycle through the widgets binding.
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -59,7 +54,7 @@ void main() {
         expect(_rules.hash(c.state), _startHash(4711));
         expect(c.state.draw, _rules.defaultOptions.draw);
         expect((c.started, c.outcome), (false, Outcome.playing));
-        expect(_buttons(c), (false, false, false));
+        expect(c.canUndo, isFalse);
       },
     );
 
@@ -85,7 +80,7 @@ void main() {
       expect(c.state, same(steps.last));
       expect(notified(), 1);
       expect((c.started, c.outcome), (true, Outcome.playing));
-      expect(_buttons(c), (true, false, true));
+      expect(c.canUndo, isTrue);
     });
 
     test('a refused group changes nothing and notifies nobody', () {
@@ -99,103 +94,40 @@ void main() {
       expect(c.state, same(before));
       expect(notified(), 0);
       expect(c.started, isFalse);
-      expect(_buttons(c), (false, false, false));
+      expect(c.canUndo, isFalse);
     });
   });
 
-  group('undo and redo', () {
-    test('step a group at a time, each notifying once', () {
+  group('undo', () {
+    test('steps back a group at a time, each notifying once', () {
       final c = _klondike();
       final start = c.state;
       final notified = _notifications(c);
       c.play([_draw]);
       final one = c.state;
       c.play([_draw, _draw]);
-      final two = c.state;
       expect(notified(), 2);
 
       expect(c.undo(), isTrue);
       expect(c.state, same(one));
       expect(notified(), 3);
-      expect(_buttons(c), (true, true, true));
+      expect(c.canUndo, isTrue);
       expect(c.undo(), isTrue);
       expect(c.state, same(start));
       expect(notified(), 4);
-      expect(_buttons(c), (false, true, false));
+      expect(c.canUndo, isFalse);
       expect(c.started, isTrue, reason: 'undo keeps started');
-
-      expect(c.redo(), isTrue);
-      expect(c.state, same(one));
-      expect(notified(), 5);
-      expect(c.redo(), isTrue);
-      expect(c.state, same(two));
-      expect(notified(), 6);
-      expect(_buttons(c), (true, false, true));
     });
 
-    test('are refused without notifying when there is nothing to step to', () {
+    test('is refused without notifying when there is nothing to take back', () {
       final c = _klondike();
       final notified = _notifications(c);
-      expect((c.undo(), c.redo()), (false, false));
+      expect(c.undo(), isFalse);
       c.play([_draw]);
-      expect(c.redo(), isFalse);
       c.undo();
       expect(c.undo(), isFalse);
       expect(notified(), 2);
     });
-
-    test('a new group clears what redo could restore', () {
-      final c = _klondike()
-        ..play([_draw])
-        ..undo()
-        ..play([_draw, _draw]);
-      expect(_buttons(c), (true, false, true));
-      expect(c.redo(), isFalse);
-    });
-  });
-
-  group('restart', () {
-    test(
-      'goes back to the deal, keeps started, clears redo, notifies once',
-      () {
-        final c = _klondike();
-        final start = c.state;
-        c
-          ..play([_draw])
-          ..play([_draw])
-          ..undo();
-        final notified = _notifications(c);
-        expect(c.restart(), isTrue);
-        expect(c.state, same(start));
-        expect(notified(), 1);
-        expect((c.started, c.seed), (true, 4711));
-        expect(_buttons(c), (false, false, false));
-      },
-    );
-
-    test('with only redo left, it is refused and keeps redo', () {
-      final c = _klondike()
-        ..play([_draw])
-        ..undo();
-      final notified = _notifications(c);
-      expect(c.canRestart, isFalse);
-      expect(c.restart(), isFalse);
-      expect((c.canRedo, notified()), (true, 0));
-    });
-
-    test(
-      'is refused without notifying when the board is already at the deal',
-      () {
-        final c = _klondike();
-        final notified = _notifications(c);
-        expect(c.restart(), isFalse, reason: 'fresh game');
-        c
-          ..play([_draw])
-          ..restart();
-        expect(c.restart(), isFalse, reason: 'just restarted');
-        expect(notified(), 2);
-      },
-    );
   });
 
   group('new game', () {
@@ -211,7 +143,7 @@ void main() {
       expect(_rules.hash(c.state), _startHash(42));
       expect(c.state.draw, _rules.defaultOptions.draw);
       expect((c.started, c.outcome), (false, Outcome.playing));
-      expect(_buttons(c), (false, false, false));
+      expect(c.canUndo, isFalse);
     });
 
     test('re-deals a fresh game too', () {
@@ -222,26 +154,29 @@ void main() {
   });
 
   group('a finished game', () {
-    test('takes no move, undo or restart, notifies nobody, and only a new game leaves it', () {
-      final seeds = [5, 6].iterator;
-      final c = SessionController(
-        const ThreeMoves(),
-        newSeed: () => (seeds..moveNext()).current,
-      );
-      c.play([1]);
-      final notified = _notifications(c);
-      expect(c.play([1, 1]), [2, 3]);
-      expect((c.state, c.outcome, notified()), (3, Outcome.won, 1));
-      expect(_buttons(c), (false, false, false));
+    test(
+      'takes no move or undo, notifies nobody, and only a new game leaves it',
+      () {
+        final seeds = [5, 6].iterator;
+        final c = SessionController(
+          const ThreeMoves(),
+          newSeed: () => (seeds..moveNext()).current,
+        );
+        c.play([1]);
+        final notified = _notifications(c);
+        expect(c.play([1, 1]), [2, 3]);
+        expect((c.state, c.outcome, notified()), (3, Outcome.won, 1));
+        expect(c.canUndo, isFalse);
 
-      expect(c.play([1]), isNull);
-      expect((c.undo(), c.redo(), c.restart()), (false, false, false));
-      expect((c.state, notified()), (3, 1));
-      expect(c.started, isTrue);
+        expect(c.play([1]), isNull);
+        expect(c.undo(), isFalse);
+        expect((c.state, notified()), (3, 1));
+        expect(c.started, isTrue);
 
-      c.newGame();
-      expect((c.seed, c.state, c.outcome), (6, 0, Outcome.playing));
-      expect((c.started, notified()), (false, 2));
-    });
+        c.newGame();
+        expect((c.seed, c.state, c.outcome), (6, 0, Outcome.playing));
+        expect((c.started, notified()), (false, 2));
+      },
+    );
   });
 }

@@ -142,7 +142,7 @@ void main() {
       addTearDown(c.dispose);
       expect((c.seed, c.started, c.outcome), (4711, true, Outcome.playing));
       expect(_rules.hash(c.state), _rules.hash(game.state));
-      expect((c.canUndo, c.canRedo), (true, false));
+      expect(c.canUndo, isTrue);
 
       expect(c.undo(), isTrue);
       expect(
@@ -203,38 +203,30 @@ void main() {
   });
 
   group('saving', () {
-    test(
-      'every play, undo, redo, restart and new game is saved at once',
-      () async {
-        final c = await _load();
-        addTearDown(c.dispose);
+    test('every play, undo and new game is saved at once', () async {
+      final c = await _load();
+      addTearDown(c.dispose);
 
-        c.play([_draw]);
-        expect((await _saved()).session.groups, hasLength(1));
-        c.play([_draw, _draw]);
-        expect((await _saved()).session.groups, hasLength(2));
-        c.undo();
-        expect((await _saved()).session.groups, hasLength(1));
-        c.redo();
-        expect((await _saved()).session.groups, hasLength(2));
-        c.restart();
-        final restarted = (await _saved()).session;
-        expect((restarted.groups.length, restarted.started), (0, true));
-        c.newGame();
-        final fresh = (await _saved()).session;
-        expect(
-          (fresh.seed, fresh.started, fresh.groups.length),
-          (42, false, 0),
-        );
-      },
-    );
+      c.play([_draw]);
+      expect((await _saved()).session.groups, hasLength(1));
+      c.play([_draw, _draw]);
+      expect((await _saved()).session.groups, hasLength(2));
+      c.undo();
+      expect((await _saved()).session.groups, hasLength(1));
+      c.undo();
+      final undone = (await _saved()).session;
+      expect((undone.groups.length, undone.started), (0, true));
+      c.newGame();
+      final fresh = (await _saved()).session;
+      expect((fresh.seed, fresh.started, fresh.groups.length), (42, false, 0));
+    });
 
     test('a refused action writes nothing', () async {
       final c = await _load();
       addTearDown(c.dispose);
       await _storage.delete(_save);
       expect(c.play([const KlondikeMove.recycle()]), isNull);
-      expect((c.undo(), c.redo(), c.restart()), (false, false, false));
+      expect(c.undo(), isFalse);
       expect(await _storage.readJson(_save), isNull);
     });
 

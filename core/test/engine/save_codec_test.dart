@@ -60,7 +60,6 @@ void _expectSameGame(_Klondike loaded, _Klondike saved) {
   expect(loaded.started, saved.started);
   expect(loaded.groups, saved.groups);
   expect(snapshot(loaded.state), snapshot(saved.state));
-  expect(loaded.canRedo, isFalse, reason: 'redo is not saved');
   while (saved.undo()) {
     expect(loaded.undo(), isTrue);
     expect(snapshot(loaded.state), snapshot(saved.state));
@@ -144,24 +143,20 @@ void main() {
       );
     }
 
-    test('after undo: only the groups still played, and no redo', () {
+    test('after undo: only the groups still played', () {
       final saved = _midGame(_drawThree)
         ..undo()
         ..undo();
-      expect(saved.canRedo, isTrue);
       _expectSameGame(_codec.decode(_save(saved))!.session, saved);
     });
 
-    test('after a restart or undoing every group: started, no groups', () {
-      final restarted = _midGame(_drawOne)..restart();
-      final undone = _newGame(_drawOne, 42)..play([_draw]);
-      undone.undo();
-      for (final saved in [restarted, undone]) {
-        final loaded = _codec.decode(_save(saved))!.session;
-        expect(loaded.started, isTrue);
-        expect(loaded.groups, isEmpty);
-        _expectSameGame(loaded, saved);
-      }
+    test('after undoing every group: started, no groups', () {
+      final saved = _newGame(_drawOne, 42)..play([_draw]);
+      saved.undo();
+      final loaded = _codec.decode(_save(saved))!.session;
+      expect(loaded.started, isTrue);
+      expect(loaded.groups, isEmpty);
+      _expectSameGame(loaded, saved);
     });
 
     test('a won game loads, still won: dropping it is up to the app (§6)', () {
@@ -169,7 +164,7 @@ void main() {
       final loaded = _codec.decode(_save(saved))!.session;
       expect(rules.outcome(loaded.state), Outcome.won);
       expect(loaded.groups, hasLength(51));
-      expect((loaded.canUndo, loaded.restart()), (false, false));
+      expect((loaded.canUndo, loaded.undo()), (false, false));
       _expectSameGame(loaded, saved);
     });
 

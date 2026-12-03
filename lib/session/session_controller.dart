@@ -13,15 +13,15 @@ import '../platform/storage.dart';
 import 'stats.dart';
 
 /// The one thing a game screen listens to (ARCHITECTURE.md §8): the current game as a core
-/// [Session], and the toolbar's actions on it (New, Undo, Redo, Restart).
+/// [Session], and the toolbar's actions on it (New, Undo).
 ///
 /// A controller from [load] keeps its game in `saves/<game id>.json` (§7): every change that
 /// notifies listeners (below) is saved at once, a won or lost game included, and hiding the app
 /// writes the game again if the last save failed. The constructor makes one that keeps the game
 /// in memory only, as tests use it.
 ///
-/// Listeners are called exactly when something a screen shows changed: after a group was played,
-/// undone or redone, after a restart and after a new deal. A refused action changes nothing and
+/// Listeners are called exactly when something a screen shows changed: after a group was played
+/// or undone, and after a new deal. A refused action changes nothing and
 /// calls nobody, so a screen can rebuild on every call without comparing states first.
 ///
 /// Like [Session], it never adds moves: the game's screen builds each group (the player's move
@@ -87,7 +87,7 @@ final class SessionController<O, D, S, M> extends ChangeNotifier {
   /// recorded again. A save that is there but cannot be read throws, as [AppStorage.readJson]
   /// does: it may hold a game in progress, so no new deal is written over it. A new game is
   /// saved before its first move because the app can be killed without notice: unsaved, the
-  /// next open would deal different cards. A resumed game has nothing to redo, and undo works.
+  /// next open would deal different cards. A resumed game can be undone.
   /// The other parameters are as for the constructor.
   static Future<SessionController<O, D, S, M>> load<O, D, S, M>(
     Rules<O, D, S, M> rules,
@@ -177,23 +177,16 @@ final class SessionController<O, D, S, M> extends ChangeNotifier {
   /// The number the deal was made from, which the game can show as its deal number.
   int get seed => _session.seed;
 
-  /// Whether a group was ever played in this game; undo and restart keep it (§6). While it is
+  /// Whether a group was ever played in this game; undo keeps it (§6). While it is
   /// true and [outcome] is still [Outcome.playing], a new game abandons this one, so the screen
   /// asks the player first.
   bool get started => _session.started;
 
-  /// Whether the game is still being played or was won or lost. A finished game takes no move,
-  /// undo or restart (§6); only [newGame] leaves it.
+  /// Whether the game is still being played or was won or lost. A finished game takes no move
+  /// or undo (§6); only [newGame] leaves it.
   Outcome get outcome => rules.outcome(_session.state);
 
   bool get canUndo => _session.canUndo;
-
-  bool get canRedo => _session.canRedo;
-
-  /// Whether [restart] would change the board: there is a group to take back, which is never so
-  /// once the game is finished. On a board already at its start, [Session.restart] would only
-  /// drop the groups left to redo, which nobody presses Restart for.
-  bool get canRestart => canUndo;
 
   /// The play time of this game in milliseconds. Once the game is won or lost the clock has
   /// stopped, so this is the time to show with the result.
@@ -210,13 +203,6 @@ final class SessionController<O, D, S, M> extends ChangeNotifier {
 
   /// Takes back the last group, auto-moves included. Returns whether it did.
   bool undo() => _changedIf(_session.undo());
-
-  /// Plays the last undone group again. Returns whether there was one.
-  bool redo() => _changedIf(_session.redo());
-
-  /// Goes back to the start of the same deal; [started] stays true. Returns false, and changes
-  /// nothing, unless [canRestart].
-  bool restart() => canRestart && _changedIf(_session.restart());
 
   /// Deals a new game with a new deal number. Always allowed: asking before abandoning a started
   /// game is the screen's part (see [started]). A started game that isn't over is recorded as
@@ -247,7 +233,7 @@ final class SessionController<O, D, S, M> extends ChangeNotifier {
   /// stats never get ahead of the save (see the class comment). Both are queued before
   /// notifying, so a listener that throws cannot cost the player the move or the result.
   /// Only the group that ends the game gets here with a finished outcome: a finished game
-  /// takes no move, undo or restart, so it is recorded once.
+  /// takes no move or undo, so it is recorded once.
   void _changed({_Result? abandoned}) {
     _revision++;
     _runClock();

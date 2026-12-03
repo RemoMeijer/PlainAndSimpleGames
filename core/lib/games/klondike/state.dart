@@ -59,6 +59,6 @@ final class KlondikeState {
   final int fan;
 
   /// Every move played, including the cards auto-complete sends up (C11). In the state so Undo
-  /// and Restart roll it back (C13).
+  /// rolls it back (C13).
   final int moves;
 }

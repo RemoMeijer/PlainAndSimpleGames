@@ -150,7 +150,7 @@ Principles:
 |-------|----------------|
 | `Rng` | Our own PCG32. Test vectors freeze its raw output, `nextInt(n)` (rejection sampling) and the shuffle loop forever. Never `dart:math` `Random`: its output may change between SDK releases. |
 | `Fnv32` | FNV-1a 32-bit for `Rules.hash`, masked to 32 bits after every step. Never `hashCode`/`Object.hash`: not stable between runs. |
-| `Session` | Options, seed, deal, the start state, and per **move group** its moves and the state after it. One user action = one group (a move plus the auto-moves it triggers); undo drops the last group. `play(List<M> group)` applies the moves one by one and is all-or-nothing; it returns the state after each move (not stored), so the screen can animate the steps and work out each move's events. A `started` flag (set by the first move, kept by undo and restart) drives the lifecycle. `Session` never computes auto-moves: each game has its own pure functions for that, and the app passes them in. |
+| `Session` | Options, seed, deal, the start state, and per **move group** its moves and the state after it. One user action = one group (a move plus the auto-moves it triggers); undo drops the last group. `play(List<M> group)` applies the moves one by one and is all-or-nothing; it returns the state after each move (not stored), so the screen can animate the steps and work out each move's events. A `started` flag (set by the first move, kept by undo) drives the lifecycle. `Session` never computes auto-moves: each game has its own pure functions for that, and the app passes them in. |
 | `SaveCodec` | Session ↔ small JSON. Loading replays every group through `Session.play` and checks the final hash. Never throws: anything off returns null. |
 | `Clock` | Immutable play-time value. "Now" is monotonic milliseconds passed in by the app. |
 | `Stats` | Counters per game and fixed stats key. "Played" and the result are recorded together when a game ends. |
@@ -164,9 +164,10 @@ Principles:
 | Won / Lost | `outcome` says so | Played + result recorded; the save holds the finished game until the next deal is saved over it. |
 | Abandoned | New game or Give up while Playing | Recorded as played + lost, after a confirmation. |
 
-- "Restart" replays the same deal; it stays the same game and keeps `started`.
-- A won or lost game is final: no move, undo or restart, so its result is never counted twice.
-- Auto-moves are added only to a player's action: never on undo, redo, restart or load, and
+- Undo stays in the same game: undone back to its start, it keeps `started`. There is no redo
+  and no restart (game sheet C12); a game that needs one asks for it in an `engine` issue.
+- A won or lost game is final: no move or undo, so its result is never counted twice.
+- Auto-moves are added only to a player's action: never on undo or load, and
   never before the first move.
 - A save of a finished game is dropped on load without touching stats.
 - A result (won, lost or abandoned) is recorded only after the save that ends the game has

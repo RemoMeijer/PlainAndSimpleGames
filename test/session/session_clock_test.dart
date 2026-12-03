@@ -85,12 +85,12 @@ void main() {
         expect(c.elapsedMs, 3000);
         c
           ..undo()
-          ..restart();
+          ..undo();
         _now = 9000;
         expect(
           c.elapsedMs,
           4000,
-          reason: 'undo and restart keep the same game',
+          reason: 'undo keeps the same game, back to its start too',
         );
         expect(c.started, isTrue);
         expect(
