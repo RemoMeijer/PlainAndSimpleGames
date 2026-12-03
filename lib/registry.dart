@@ -21,11 +21,7 @@ import 'session/stats.dart';
 
 /// The games the app ships (docs/ARCHITECTURE.md §8): one line per game, with explicit type
 /// arguments.
-final games = <GameEntry<Object?, Object?, Object?, Object?>>[];
-
-/// Games still being built, shown only in debug builds. A game's line moves to [games] when the
-/// game is done.
-final debugGames = <GameEntry<Object?, Object?, Object?, Object?>>[
+final games = <GameEntry<Object?, Object?, Object?, Object?>>[
   GameEntry<KlondikeOptions, KlondikeDeal, KlondikeState, KlondikeMove>(
     const KlondikeRules(),
     KlondikeScreen.new,
@@ -34,6 +30,10 @@ final debugGames = <GameEntry<Object?, Object?, Object?, Object?>>[
     newSeed: klondikeNewSeed,
   ),
 ];
+
+/// Games still being built, shown only in debug builds. A game's line moves to [games] when the
+/// game is done.
+final debugGames = <GameEntry<Object?, Object?, Object?, Object?>>[];
 
 /// Games that are not out yet, shown after the real ones in every build as covers that open
 /// nothing (docs/look.md §7.4). A line moves to [games] or [debugGames] when its game exists.
