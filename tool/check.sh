@@ -79,8 +79,11 @@ run "dart test (core, including purity)" bash -c 'cd core && dart test'
 
 if [ "${1:-}" = "--apk" ]; then
   echo "6. Release APKs: permissions, 16 KB alignment, F-Droid scanner"
+  # The Dart debug info goes to build/symbols instead of the APK (700 KB less on arm64). Keep
+  # that folder of a build you publish: `flutter symbolize` needs it to read a stack trace.
   run "release build (armeabi-v7a, arm64-v8a)" \
-    flutter build apk --release --split-per-abi --target-platform android-arm,android-arm64
+    flutter build apk --release --split-per-abi --target-platform android-arm,android-arm64 \
+      --split-debug-info=build/symbols
   sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-$HOME/Android/Sdk}}"
   aapt2=$(ls -d "$sdk"/build-tools/*/aapt2 2>/dev/null | sort -V | tail -1)
   zipalign=$(ls -d "$sdk"/build-tools/*/zipalign 2>/dev/null | sort -V | tail -1)
