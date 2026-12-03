@@ -211,8 +211,10 @@ Total well under 50 KB; nothing grows over time.
 
 ## 8. The app (`lib/`)
 
-- **Registry.** `lib/registry.dart` defines `GameEntry` and holds two lists: `games` (shipped)
-  and `debugGames` (shown only in debug builds, for games still being built). Adding a game = a
+- **Registry.** `lib/registry.dart` defines `GameEntry` and holds three lists: `games` (shipped),
+  `debugGames` (shown only in debug builds, for games still being built) and `comingSoon`
+  (cover-only `ComingSoonEntry`s with a title and a `CoverArt`, no rules or screen, shown after
+  the others in every build as covers that open nothing). Adding a game = a
   folder in `core/lib/games/`, a folder in `lib/games/`, one line in `debugGames` (with explicit
   type arguments); when the game is done, that line moves to `games`. Games never import the registry. The registry holds `GameEntry` and the lists only, with no
   widgets beyond what `GameEntry` needs. `GameEntry<O, D, S, M>` keeps its typed fields private

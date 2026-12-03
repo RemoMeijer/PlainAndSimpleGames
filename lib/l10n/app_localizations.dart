@@ -148,6 +148,18 @@ abstract class AppLocalizations {
   /// **'Cover {page} of {count}'**
   String shellPage(int page, int count);
 
+  /// Quiet label under the home screen's covers, in place of the Play button, when the cover shown is a game that is not out yet.
+  ///
+  /// In en, this message translates to:
+  /// **'Coming soon'**
+  String get shellComingSoon;
+
+  /// Screen-reader label of the cover of a game that is not out yet, on the home screen.
+  ///
+  /// In en, this message translates to:
+  /// **'{title}, coming soon'**
+  String shellComingSoonGame(String title);
+
   /// The promise at the bottom of the home screen, shown in spaced capitals. Keep it short: one line on a small phone.
   ///
   /// In en, this message translates to:
@@ -201,6 +213,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Close'**
   String get shellAboutClose;
+
+  /// The name of the game Sudoku: shown on the home screen on its coming-soon cover.
+  ///
+  /// In en, this message translates to:
+  /// **'Sudoku'**
+  String get sudokuTitle;
+
+  /// Subtitle on Sudoku's cover on the home screen, shown in spaced capitals: the kind of puzzle and its grid size.
+  ///
+  /// In en, this message translates to:
+  /// **'Classic · 9 × 9'**
+  String get sudokuCoverSubtitle;
+
+  /// Tag at the top right of Sudoku's cover on the home screen, shown in spaced capitals: how many people play.
+  ///
+  /// In en, this message translates to:
+  /// **'1 player'**
+  String get sudokuCoverPlayers;
 
   /// The name of the game Klondike, as players know it: shown on the home screen and in the game's title bar.
   ///

@@ -45,6 +45,14 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get shellComingSoon => 'Coming soon';
+
+  @override
+  String shellComingSoonGame(String title) {
+    return '$title, coming soon';
+  }
+
+  @override
   String get shellPromise => 'No ads · No tracking · No network';
 
   @override
@@ -72,6 +80,15 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get shellAboutClose => 'Close';
+
+  @override
+  String get sudokuTitle => 'Sudoku';
+
+  @override
+  String get sudokuCoverSubtitle => 'Classic · 9 × 9';
+
+  @override
+  String get sudokuCoverPlayers => '1 player';
 
   @override
   String get klondikeTitle => 'Solitaire';

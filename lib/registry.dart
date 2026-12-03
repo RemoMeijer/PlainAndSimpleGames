@@ -9,6 +9,7 @@ import 'package:plainsimplegames_core/games/klondike/state.dart';
 import 'games/klondike/cover.dart';
 import 'games/klondike/deals.dart';
 import 'games/klondike/screen.dart';
+import 'games/sudoku/cover.dart';
 import 'l10n/app_localizations.dart';
 import 'platform/storage.dart';
 import 'retro/cover_art.dart';
@@ -33,6 +34,23 @@ final debugGames = <GameEntry<Object?, Object?, Object?, Object?>>[
     newSeed: klondikeNewSeed,
   ),
 ];
+
+/// Games that are not out yet, shown after the real ones in every build as covers that open
+/// nothing (docs/look.md §7.4). A line moves to [games] or [debugGames] when its game exists.
+final comingSoon = <ComingSoonEntry>[
+  ComingSoonEntry(title: (l10n) => l10n.sudokuTitle, cover: sudokuCover),
+];
+
+/// A game that is not out yet: a title and a cover, with no rules and no screen.
+final class ComingSoonEntry {
+  const ComingSoonEntry({required this.title, required this.cover});
+
+  /// The game's title in the app's language.
+  final String Function(AppLocalizations l10n) title;
+
+  /// The cover, in the context's colours and language.
+  final CoverArt Function(BuildContext context) cover;
+}
 
 /// One game of the registry: its rules, its screen and its cover on the home screen.
 ///

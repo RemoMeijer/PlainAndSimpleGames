@@ -72,6 +72,21 @@
     }
   },
 
+  "shellComingSoon": "Coming soon",
+  "@shellComingSoon": {
+    "description": "Quiet label under the home screen's covers, in place of the Play button, when the cover shown is a game that is not out yet."
+  },
+  "shellComingSoonGame": "{title}, coming soon",
+  "@shellComingSoonGame": {
+    "description": "Screen-reader label of the cover of a game that is not out yet, on the home screen.",
+    "placeholders": {
+      "title": {
+        "type": "String",
+        "example": "Sudoku"
+      }
+    }
+  },
+
   "shellPromise": "No ads · No tracking · No network",
   "@shellPromise": {
     "description": "The promise at the bottom of the home screen, shown in spaced capitals. Keep it short: one line on a small phone."
@@ -115,6 +130,19 @@
   "shellAboutClose": "Close",
   "@shellAboutClose": {
     "description": "Chip on the about page that closes it and returns to the home screen."
+  },
+
+  "sudokuTitle": "Sudoku",
+  "@sudokuTitle": {
+    "description": "The name of the game Sudoku: shown on the home screen on its coming-soon cover."
+  },
+  "sudokuCoverSubtitle": "Classic · 9 × 9",
+  "@sudokuCoverSubtitle": {
+    "description": "Subtitle on Sudoku's cover on the home screen, shown in spaced capitals: the kind of puzzle and its grid size."
+  },
+  "sudokuCoverPlayers": "1 player",
+  "@sudokuCoverPlayers": {
+    "description": "Tag at the top right of Sudoku's cover on the home screen, shown in spaced capitals: how many people play."
   },
 
   "klondikeTitle": "Solitaire",

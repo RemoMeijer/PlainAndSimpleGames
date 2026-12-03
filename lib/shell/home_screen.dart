@@ -7,7 +7,7 @@ import 'package:flutter/widgets.dart';
 
 import '../l10n/app_localizations.dart';
 import '../platform/storage.dart';
-import '../registry.dart' show GameEntry;
+import '../registry.dart' show ComingSoonEntry, GameEntry;
 import '../registry.dart' as registry;
 import '../platform/sound.dart';
 import '../retro/background.dart';
@@ -37,6 +37,7 @@ class HomeScreen extends StatefulWidget {
     required this.sound,
     this.games,
     this.debugGames,
+    this.comingSoon,
   });
 
   /// Where the games are saved, passed on to each game it opens.
@@ -57,6 +58,10 @@ class HomeScreen extends StatefulWidget {
   /// Games still being built, shown after [games]; when null, the registry's
   /// [registry.debugGames] in debug builds and none otherwise.
   final List<GameEntry<Object?, Object?, Object?, Object?>>? debugGames;
+
+  /// Games not out yet, shown last as covers that open nothing; the registry's
+  /// [registry.comingSoon] when null.
+  final List<ComingSoonEntry>? comingSoon;
 
   /// Dots resize and recolour in 180 ms (§10.7); a dot tap or an arrow key pages as fast.
   static const pageDuration = Duration(milliseconds: 180);
@@ -85,6 +90,8 @@ class _HomeScreenState extends State<HomeScreen> {
     ...widget.games ?? registry.games,
     ...widget.debugGames ?? (kDebugMode ? registry.debugGames : const []),
   ];
+
+  List<ComingSoonEntry> get _soon => widget.comingSoon ?? registry.comingSoon;
 
   bool get _reducedMotion => MediaQuery.disableAnimationsOf(context);
 
@@ -167,6 +174,8 @@ class _HomeScreenState extends State<HomeScreen> {
     final l10n = AppLocalizations.of(context);
     final padding = MediaQuery.paddingOf(context);
     final entries = _entries;
+    final soon = _soon;
+    final count = entries.length + soon.length;
     return RetroSystemBars(
       child: RetroPressSound(
         onPress: () => widget.sound.play(SoundEffect.press),
@@ -187,7 +196,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   child: _Wordmark(colors: colors, label: l10n.shellAppTitle),
                 ),
                 Expanded(
-                  child: entries.isEmpty
+                  child: count == 0
                       ? Center(
                           child: Text(
                             l10n.shellNoGames,
@@ -200,31 +209,36 @@ class _HomeScreenState extends State<HomeScreen> {
                       : Focus(
                           autofocus: true,
                           onKeyEvent: (node, event) =>
-                              _onKey(node, event, entries.length),
-                          child: _pager(entries, l10n),
+                              _onKey(node, event, count),
+                          child: _pager(entries, soon, l10n),
                         ),
                 ),
-                if (entries.isNotEmpty) ...[
+                if (count > 0) ...[
                   // One page has no dots (§7.4); the row keeps its place so Play doesn't move.
                   SizedBox(
                     height: RetroShape.minTouchTarget,
-                    child: entries.length > 1
-                        ? _dots(entries.length, colors, l10n)
-                        : null,
+                    child: count > 1 ? _dots(count, colors, l10n) : null,
                   ),
                   const SizedBox(height: 18),
                   ValueListenableBuilder(
                     valueListenable: _page,
                     builder: (context, page, _) {
-                      final entry = entries[math.min(page, entries.length - 1)];
+                      page = math.min(page, count - 1);
                       return FractionallySizedBox(
                         widthFactor:
                             RetroCover.width / BackgroundPainter.referenceWidth,
-                        child: PlayButton(
-                          label: l10n.shellPlay,
-                          semanticLabel: l10n.shellPlayGame(entry.title(l10n)),
-                          onPressed: () => _open(entry),
-                        ),
+                        child: page >= entries.length
+                            ? _ComingSoonLabel(
+                                label: l10n.shellComingSoon,
+                                color: colors.chromeSoft,
+                              )
+                            : PlayButton(
+                                label: l10n.shellPlay,
+                                semanticLabel: l10n.shellPlayGame(
+                                  entries[page].title(l10n),
+                                ),
+                                onPressed: () => _open(entries[page]),
+                              ),
                       );
                     },
                   ),
@@ -259,6 +273,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Widget _pager(
     List<GameEntry<Object?, Object?, Object?, Object?>> entries,
+    List<ComingSoonEntry> soon,
     AppLocalizations l10n,
   ) {
     final maxWidth =
@@ -267,7 +282,7 @@ class _HomeScreenState extends State<HomeScreen> {
         BackgroundPainter.referenceWidth;
     return PageView.builder(
       controller: _pages,
-      itemCount: entries.length,
+      itemCount: entries.length + soon.length,
       onPageChanged: (page) {
         _page.value = page;
         widget.sound.play(SoundEffect.flip);
@@ -278,7 +293,7 @@ class _HomeScreenState extends State<HomeScreen> {
       itemBuilder: (context, index) => ListenableBuilder(
         listenable: widget.settings,
         builder: (context, _) =>
-            _cover(context, entries, index, maxWidth, l10n),
+            _cover(context, entries, soon, index, maxWidth, l10n),
       ),
     );
   }
@@ -286,13 +301,18 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget _cover(
     BuildContext context,
     List<GameEntry<Object?, Object?, Object?, Object?>> entries,
+    List<ComingSoonEntry> soon,
     int index,
     double maxWidth,
     AppLocalizations l10n,
   ) {
-    final entry = entries[index];
-    final art = entry.cover(context, widget.settings);
-    final title = entry.title(l10n);
+    final entry = index < entries.length ? entries[index] : null;
+    final upcoming = entry == null ? soon[index - entries.length] : null;
+    final art = entry != null
+        ? entry.cover(context, widget.settings)
+        : upcoming!.cover(context);
+    final title = entry != null ? entry.title(l10n) : upcoming!.title(l10n);
+    final number = l10n.shellCoverNumber(index + 1);
     return Padding(
       // The cover's top is 22 pt into the page and the page is 470 tall (§7.1); on taller
       // screens the room goes below the cover, on shorter ones the cover shrinks.
@@ -303,17 +323,29 @@ class _HomeScreenState extends State<HomeScreen> {
           constraints: BoxConstraints(maxWidth: maxWidth),
           child: AspectRatio(
             aspectRatio: RetroCover.width / RetroCover.height,
-            child: Pressable(
-              semanticLabel: l10n.shellCoverLabel(title, art.subtitle),
-              pressDuration: Pressable.coverPressDuration,
-              onPressed: () => _open(entry),
-              builder: (press) => RetroCover(
-                art: art,
-                title: title,
-                number: l10n.shellCoverNumber(index + 1),
-                press: press,
-              ),
-            ),
+            // A cover that is not out yet is a picture: it does not press and opens nothing.
+            child: entry == null
+                ? Semantics(
+                    label: l10n.shellComingSoonGame(title),
+                    excludeSemantics: true,
+                    child: RetroCover(
+                      art: art,
+                      title: title,
+                      number: number,
+                      press: kAlwaysDismissedAnimation,
+                    ),
+                  )
+                : Pressable(
+                    semanticLabel: l10n.shellCoverLabel(title, art.subtitle),
+                    pressDuration: Pressable.coverPressDuration,
+                    onPressed: () => _open(entry),
+                    builder: (press) => RetroCover(
+                      art: art,
+                      title: title,
+                      number: number,
+                      press: press,
+                    ),
+                  ),
           ),
         ),
       ),
@@ -363,6 +395,25 @@ class _HomeScreenState extends State<HomeScreen> {
       ),
     );
   }
+}
+
+/// What takes Play's place under a cover that is not out yet: the same height, so nothing moves.
+class _ComingSoonLabel extends StatelessWidget {
+  const _ComingSoonLabel({required this.label, required this.color});
+
+  final String label;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    height: PlayButton.height,
+    child: Center(
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: _SmallCaps(label, RetroType.chipLabel.copyWith(color: color)),
+      ),
+    ),
+  );
 }
 
 /// From the wordmark dot's top (11 below the status bar) to the pager's top at 128 (§7.1).

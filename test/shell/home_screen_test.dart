@@ -10,6 +10,7 @@ import 'package:plainsimplegames/platform/storage.dart';
 import 'package:plainsimplegames/session/settings.dart';
 import 'package:plainsimplegames/session/sound_effects.dart';
 import 'package:plainsimplegames/session/stats.dart';
+import 'package:plainsimplegames/registry.dart' as registry;
 import 'package:plainsimplegames/retro/background.dart';
 import 'package:plainsimplegames/retro/colors.dart';
 import 'package:plainsimplegames/retro/cover.dart';
@@ -33,7 +34,14 @@ Future<void> _pump(
   WidgetTester tester, {
   Entries games = const [],
   Entries debugGames = const [],
-}) => pumpHome(tester, _storage, games: games, debugGames: debugGames);
+  List<registry.ComingSoonEntry>? comingSoon,
+}) => pumpHome(
+  tester,
+  _storage,
+  games: games,
+  debugGames: debugGames,
+  comingSoon: comingSoon,
+);
 
 /// The page the pager shows, by the Play button's screen-reader label.
 Finder _play(String name) => find.bySemanticsLabel('Play $name');
@@ -100,6 +108,71 @@ void main() {
     expect(find.text('TWO'), findsOneWidget);
     expect(find.text('Nº 2'), findsOneWidget);
     expect(find.text('ONE'), findsNothing);
+  });
+
+  group('a game that is not out yet', () {
+    // Release builds pass no debug games; the registry's own list is used.
+    Future<void> pumpSudoku(WidgetTester tester, {Entries? debug}) => _pump(
+      tester,
+      games: [_entry('Solitaire')],
+      debugGames: debug ?? const [],
+      comingSoon: registry.comingSoon,
+    );
+
+    Future<void> showSudoku(WidgetTester tester) async {
+      await tester.drag(find.byType(PageView), const Offset(-300, 0));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('has a cover after the games, in release and in debug', (
+      tester,
+    ) async {
+      await pumpSudoku(tester);
+      expect(find.text('SOLITAIRE'), findsOneWidget);
+      await showSudoku(tester);
+      expect(find.text('SUDOKU'), findsOneWidget);
+      expect(find.text('Nº 2'), findsOneWidget);
+      expect(find.text('SOLITAIRE'), findsNothing);
+    });
+
+    testWidgets('comes after the debug games too', (tester) async {
+      await pumpSudoku(tester, debug: [_entry('Debug')]);
+      await showSudoku(tester);
+      expect(find.text('DEBUG'), findsOneWidget);
+      await showSudoku(tester);
+      expect(find.text('SUDOKU'), findsOneWidget);
+      expect(find.text('Nº 3'), findsOneWidget);
+    });
+
+    testWidgets('shows Coming soon, not Play, and opens nothing', (
+      tester,
+    ) async {
+      semantics = tester.ensureSemantics();
+      await pumpSudoku(tester);
+      expect(find.text('PLAY'), findsOneWidget);
+      expect(find.bySemanticsLabel(RegExp('^Cover 2 of 2')), findsOneWidget);
+      await showSudoku(tester);
+      expect(find.text('PLAY'), findsNothing);
+      expect(find.text('COMING SOON'), findsOneWidget);
+      expect(find.bySemanticsLabel('Sudoku, coming soon'), findsOneWidget);
+
+      await tester.tap(find.byType(RetroCover));
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.pumpAndSettle();
+      expect(find.byType(HomeScreen), findsOneWidget);
+      expect(find.text('Solitaire screen'), findsNothing);
+      expect(find.byType(RetroCover), findsOneWidget);
+      semantics.dispose();
+    });
+
+    testWidgets('at 2x text nothing overflows', (tester) async {
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await pumpSudoku(tester);
+      await showSudoku(tester);
+      expect(find.text('COMING SOON'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
   });
 
   testWidgets('one game has a cover and no page dots', (tester) async {

@@ -409,9 +409,12 @@ A cover is a flat box lid in its game's colours (`<game>-cover` etc., §13):
   on the left one and a heart on the right one (filled `draw`). For Minesweeper a 3 × 2 block of
   rounded tiles with a pennant flag on a pole and the digits 1 and 2.
 - **Title** centred at 318 (h − 82), **subtitle** centred at 344 (h − 56). §5.
-- **Only released games get a cover.** The home screen never teases a game that isn't out. The
-  mockup's Minesweeper page (§1) carries a "NEXT RELEASE" sticker only to show how its cover will
-  look; the app shows that cover once Minesweeper ships, without the sticker.
+- **Released games get a playable cover.** A game that is announced but not out (Sudoku, in every
+  build) gets a cover in the same print after the released ones, with "Coming soon" instead of
+  Play (§7.4). The mockup's Minesweeper page (§1) carries a "NEXT RELEASE" sticker only to show
+  how its cover will look; the app shows that cover once Minesweeper ships, without the sticker.
+- **Sudoku** (coming soon) uses the `ms-*` colours (§13.2): a 120 pt 3 × 3 grid in `draw`, 4 pt
+  outline and 2 pt inner lines, with the digits 5, 3, 8, 1 and 7 in Nunito 700.
 
 ### 7.3 Play button and opening a game
 
@@ -423,7 +426,10 @@ A cover is a flat box lid in its game's colours (`<game>-cover` etc., §13):
 ### 7.4 With more games
 
 One page per entry in the registry's `games` list (plus `debugGames` in debug builds), in
-registry order. Unreleased games get no page. With a single game there is one cover and no
+registry order. After them come the registry's `comingSoon` covers, in every build: they look the
+same, but the quiet label "COMING SOON" (`chrome-soft`, chip-label type, in Play's place, same
+height) replaces Play, the cover doesn't press, tapping it opens nothing, and a screen reader says
+"Sudoku, coming soon". They count in the dots. With a single page there is one cover and no
 dots. The dots grow with the number of pages. Each game gets its own cover colours
 from the palette (§13) and its own line drawing; everything else on the cover is the same.
 
@@ -745,6 +751,9 @@ Each in a light and a night value. Solitaire's are in §3.2. Because every paste
 same lightness, the covers next to each other on the home screen still look like one set.
 
 ### 13.2 Minesweeper on the same system
+
+The `ms-*` tokens (cover only, for now) are also Sudoku's, whose coming-soon cover is on the home
+screen (§7.2).
 
 Planned colours: table sky `#CADDF0`, cover sky with a butter circle, ink accent. On the board:
 

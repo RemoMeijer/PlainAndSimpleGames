@@ -64,6 +64,7 @@ Future<void> pumpHome(
   FakeSound? sound,
   Entries games = const [],
   Entries debugGames = const [],
+  List<ComingSoonEntry>? comingSoon,
   double top = 0,
   double bottom = 0,
 }) async {
@@ -86,6 +87,7 @@ Future<void> pumpHome(
         sound: SoundEffects(settings, sound ?? FakeSound()),
         games: games,
         debugGames: debugGames,
+        comingSoon: comingSoon ?? const [],
       ),
     ),
   );
