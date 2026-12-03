@@ -1,3 +1,4 @@
+import 'rng.dart';
 import 'rules.dart';
 import 'session.dart';
 
@@ -7,9 +8,6 @@ const _format = 1;
 
 /// The number of keys in a save: one with any other key, or one missing, is refused.
 const _keyCount = 10;
-
-/// Seeds are deal numbers, uint32s (the engine's `Rng`).
-const _seedLimit = 1 << 32;
 
 /// A [Session] as the small JSON value of ARCHITECTURE.md §7, and back.
 ///
@@ -33,7 +31,7 @@ final class SaveCodec<O, D, S, M> {
     required int elapsedMs,
   }) {
     assert(elapsedMs >= 0, 'a play time is never negative');
-    assert(session.seed >= 0 && session.seed < _seedLimit, 'a uint32 seed');
+    assert(session.seed >= 0 && session.seed < seedCount, 'a uint32 seed');
     return {
       'format': _format,
       'game': rules.id,
@@ -65,7 +63,7 @@ final class SaveCodec<O, D, S, M> {
           'game': final String game,
           'rules': final int version,
           'options': final Object? optionsJson,
-          'seed': final int seed && >= 0 && < _seedLimit,
+          'seed': final int seed && >= 0 && < seedCount,
           'deal': final Object? dealJson,
           'started': final bool started,
           'groups': final List<Object?> groups,

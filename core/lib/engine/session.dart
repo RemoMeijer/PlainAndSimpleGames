@@ -13,8 +13,9 @@ typedef _Group<S, M> = ({List<M> moves, S state});
 /// groups only, and none of them adds moves.
 ///
 /// A finished game ([Rules.outcome] is not [Outcome.playing]) is frozen: no move, undo or
-/// restart changes it. The app records its result and deletes its save at that point (§6), so
-/// anything that brought it back into play would count the same game twice.
+/// restart changes it. The app records its result once the save that ends it has landed (§6), and
+/// a finished save is dropped on load, so anything that brought it back into play would count
+/// the same game twice.
 final class Session<O, D, S, M> {
   /// The game made from [deal], which is `rules.deal(options, seed)` for a new game. The deal
   /// is passed in rather than made here because a save stores the deal itself, and a loaded

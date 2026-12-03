@@ -5,8 +5,7 @@ import 'state.dart';
 
 const _rules = KlondikeRules();
 
-/// What an event says happened (docs/games/klondike.md §6). The app maps each kind to a sound
-/// and a screen-reader announcement.
+/// What an event says happened (docs/games/klondike.md §6). The app maps each kind to a sound.
 enum KlondikeEventKind {
   /// [KlondikeEvent.count] cards, [KlondikeEvent.card] at the bottom, went from pile
   /// [KlondikeEvent.from] to pile [KlondikeEvent.to], which is not a foundation.

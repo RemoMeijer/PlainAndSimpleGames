@@ -3,6 +3,7 @@ import 'dart:math';
 
 import 'package:flutter/widgets.dart';
 import 'package:plainsimplegames_core/engine/clock.dart';
+import 'package:plainsimplegames_core/engine/rng.dart';
 import 'package:plainsimplegames_core/engine/rules.dart';
 import 'package:plainsimplegames_core/engine/save_codec.dart';
 import 'package:plainsimplegames_core/engine/session.dart';
@@ -361,16 +362,13 @@ Session<O, D, S, M> _dealt<O, D, S, M>(
   );
 }
 
-/// Deal numbers are uint32: the engine's `Rng` ignores higher bits.
-const _seedCount = 1 << 32;
-
 /// `dart:math`'s [Random] is banned from core because its output may change between SDK
 /// releases, which would change what a deal number means. Picking the number is different: it
 /// only has to be unpredictable, never reproducible. The engine's `Rng` turns it into the same
 /// deal everywhere, and a save keeps the deal itself.
 final _random = Random();
 
-int _randomSeed() => _random.nextInt(_seedCount);
+int _randomSeed() => _random.nextInt(seedCount);
 
 /// Started the first time a clock asks; only differences between its readings count.
 final _stopwatch = Stopwatch()..start();

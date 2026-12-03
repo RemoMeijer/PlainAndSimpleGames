@@ -1,3 +1,6 @@
+/// How many deal numbers there are: a deal number is a uint32, so it is below this.
+const seedCount = 1 << 32;
+
 /// The one source of randomness for deals: our own PCG32, so a deal number gives the same deal
 /// on every device and every SDK version (ARCHITECTURE.md §5). `dart:math` is not used because
 /// its output may change between SDK releases.

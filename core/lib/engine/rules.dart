@@ -2,7 +2,7 @@
 ///
 /// Still [playing], or finished as [won] or [lost]. Each game's sheet says what counts as lost;
 /// a game may never report [lost]. A game that reaches [won] or [lost] is finished: the app
-/// records its result and deletes the save.
+/// records its result, and a save of it is dropped on load.
 enum Outcome { playing, won, lost }
 
 /// The one interface every game implements (ARCHITECTURE.md §4).
