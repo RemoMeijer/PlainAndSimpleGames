@@ -34,8 +34,8 @@ final class Session<O, D, S, M> {
   final Rules<O, D, S, M> rules;
   final O options;
 
-  /// The number the deal was made from. Saves keep it so a game can be named and dealt again;
-  /// the game itself depends only on [deal].
+  /// The number the deal was made from. Saves keep it so the next deal can be picked from it
+  /// (a game may walk on from the previous number); the game itself depends only on [deal].
   final int seed;
 
   final D deal;

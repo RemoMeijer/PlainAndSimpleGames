@@ -852,4 +852,5 @@ Open:
 - Time: the game sheet's stats keep time, and the win card shows it. A live clock on the game
   screen is not part of this look (it would tick every second); add one only if asked.
 - The stats panel lives behind the square Statistics chip (three bars) beside the settings chip (§8.1); the About page
-  behind the quiet About chip above the home footer (§7). Copy game code has no place yet.
+  behind the quiet About chip above the home footer (§7). There is no game code to copy: deals
+  are not numbered for the player (game sheet §4).

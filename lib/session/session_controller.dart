@@ -183,7 +183,7 @@ final class SessionController<O, D, S, M> extends ChangeNotifier {
   /// The board as it stands now: what the screen draws once any step animation is over.
   S get state => _session.state;
 
-  /// The number the deal was made from, which the game can show as its deal number.
+  /// The number the deal was made from; the next new game is picked from it.
   int get seed => _session.seed;
 
   /// Whether a group was ever played in this game; undo keeps it (§6). While it is
