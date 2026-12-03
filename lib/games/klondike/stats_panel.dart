@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter/widgets.dart';
 import 'package:plainsimplegames_core/engine/stats.dart';
 import 'package:plainsimplegames_core/games/klondike/options.dart';
@@ -15,7 +13,8 @@ import 'confirm_card.dart';
 import 'win_card.dart';
 
 /// Shows [StatsPanel] over the table: the stats [read] gives, and [reset] clears them after the
-/// player confirms. System back, a tap outside and the Close chip all close it. [onPress] is the
+/// player confirms. System back, a tap outside and the Close chip close it; while it asks the
+/// Reset question, back and a tap outside turn it back to the stats instead. [onPress] is the
 /// screen's press sound (see [overScreen]).
 Future<void> showStatsPanel(
   BuildContext context, {
@@ -51,6 +50,10 @@ class StatsPanel extends StatefulWidget {
 
   static const width = 280.0;
 
+  /// The card turning from the stats to the Reset question and back: the contents cross-fade
+  /// and the card takes the new height (§8.8).
+  static const turnDuration = Duration(milliseconds: 160);
+
   @override
   State<StatsPanel> createState() => _StatsPanelState();
 }
@@ -58,10 +61,16 @@ class StatsPanel extends StatefulWidget {
 class _StatsPanelState extends State<StatsPanel> {
   late Stats _stats = widget.read();
 
-  Future<void> _reset() async {
-    if (!await confirmResetStats(context) || !mounted) return;
-    widget.reset();
-    setState(() => _stats = widget.read());
+  /// Whether the card shows the Reset question instead of the stats (look.md §8.8: a question
+  /// from inside a card is asked on that card).
+  bool _asking = false;
+
+  void _answer(bool reset) {
+    if (reset) widget.reset();
+    setState(() {
+      _asking = false;
+      _stats = widget.read();
+    });
   }
 
   @override
@@ -117,55 +126,109 @@ class _StatsPanelState extends State<StatsPanel> {
       );
     }
 
-    return CustomPaint(
-      painter: PrintedCardPainter(colors, radius: RetroShape.radiusLid + 2),
-      child: SizedBox(
-        width: StatsPanel.width,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(22, 22, 22, 22),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(l10n.klondikeStatistics.toUpperCase(), style: caption),
-              const SizedBox(height: 12),
-              Flexible(
-                child: SingleChildScrollView(
-                  child: Column(
-                    children: [
-                      block(l10n.klondikeStatsDraw1, DrawCount.one),
-                      const SizedBox(height: 16),
-                      block(l10n.klondikeStatsDraw3, DrawCount.three),
-                    ],
-                  ),
-                ),
+    final statsView = Column(
+      key: const ValueKey('stats'),
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(l10n.klondikeStatistics.toUpperCase(), style: caption),
+        const SizedBox(height: 12),
+        Flexible(
+          child: SingleChildScrollView(
+            child: Column(
+              children: [
+                block(l10n.klondikeStatsDraw1, DrawCount.one),
+                const SizedBox(height: 16),
+                block(l10n.klondikeStatsDraw3, DrawCount.three),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 16),
+        Wrap(
+          spacing: 10,
+          runSpacing: 10,
+          alignment: WrapAlignment.center,
+          children: [
+            RetroChipButton(
+              semanticLabel: l10n.klondikeResetStats,
+              label: l10n.klondikeReset,
+              // Nothing to reset: the chip fades (look.md §10.6).
+              onPressed: empty ? null : () => setState(() => _asking = true),
+            ),
+            RetroChipButton(
+              semanticLabel: l10n.klondikeStatsClose,
+              label: l10n.klondikeStatsClose,
+              accent: true,
+              onPressed: () => Navigator.pop(context),
+            ),
+          ],
+        ),
+      ],
+    );
+    final turn = MediaQuery.disableAnimationsOf(context)
+        ? Duration.zero
+        : StatsPanel.turnDuration;
+    final switcher = AnimatedSwitcher(
+      duration: turn,
+      layoutBuilder: _turnLayout,
+      child: _asking
+          // A live region, so a screen reader says the question that took the place
+          // of the chip it was on (an open dialog names its route the same way).
+          ? Semantics(
+              key: const ValueKey('reset'),
+              liveRegion: true,
+              container: true,
+              child: ConfirmQuestion(
+                question: l10n.klondikeResetTitle,
+                message: l10n.klondikeResetMessage,
+                action: l10n.klondikeReset,
+                onAnswer: _answer,
               ),
-              const SizedBox(height: 16),
-              Wrap(
-                spacing: 10,
-                runSpacing: 10,
-                alignment: WrapAlignment.center,
-                children: [
-                  RetroChipButton(
-                    semanticLabel: l10n.klondikeResetStats,
-                    label: l10n.klondikeReset,
-                    // Nothing to reset: the chip fades (look.md §10.6).
-                    onPressed: empty ? null : () => unawaited(_reset()),
+            )
+          : statsView,
+    );
+    // While asking, back and a tap outside answer Cancel: they turn the card back to the stats.
+    return PopScope(
+      canPop: !_asking,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _answer(false);
+      },
+      child: CustomPaint(
+        painter: PrintedCardPainter(colors, radius: RetroShape.radiusLid + 2),
+        child: SizedBox(
+          width: StatsPanel.width,
+          child: Padding(
+            padding: const EdgeInsets.all(22),
+            // With reduced motion the card just takes its new size (an AnimatedSize can't run
+            // at zero duration).
+            child: turn == Duration.zero
+                ? switcher
+                : AnimatedSize(
+                    duration: turn,
+                    curve: Curves.ease,
+                    alignment: Alignment.center,
+                    child: switcher,
                   ),
-                  RetroChipButton(
-                    semanticLabel: l10n.klondikeStatsClose,
-                    label: l10n.klondikeStatsClose,
-                    accent: true,
-                    onPressed: () => Navigator.pop(context),
-                  ),
-                ],
-              ),
-            ],
           ),
         ),
       ),
     );
   }
 }
+
+/// The card while it turns: only the side coming in sizes the card, so the card eases to its
+/// height while the sides cross-fade, and the side going out is laid over it, filling the same
+/// size, and takes no taps (a tap during the fade can't reach a chip that is leaving).
+Widget _turnLayout(Widget? current, List<Widget> previous) => Stack(
+  alignment: Alignment.center,
+  children: [
+    for (final side in previous)
+      Positioned.fill(
+        child: IgnorePointer(child: ExcludeSemantics(child: side)),
+      ),
+    ?current,
+  ],
+);
 
 /// The statistics chip's icon: three bars drawn in code, in the colour and size the chip gives
 /// its icons (like the settings chip's icon).

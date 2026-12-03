@@ -102,10 +102,21 @@ void main() {
 
       await tester.tap(chip('Reset statistics'));
       await tester.pumpAndSettle();
+      // Asked on the panel's own card: no second card, and the stats make way for the question.
       expect(find.text('Reset statistics?'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byType(StatsPanel),
+          matching: find.byType(ConfirmQuestion),
+        ),
+        findsOneWidget,
+      );
+      expect(find.byType(ConfirmCard), findsNothing);
+      expect(find.text('PLAYED'), findsNothing);
       await tester.tap(chip('Cancel'));
       await tester.pumpAndSettle();
-      expect(find.byType(ConfirmCard), findsNothing);
+      expect(find.byType(ConfirmQuestion), findsNothing);
+      expect(find.text('PLAYED'), findsNWidgets(2));
       expect(find.byType(StatsPanel), findsOneWidget);
       expect(stats.stats.of('klondike', 'draw1').played, 3);
       expect(find.text('33%'), findsOneWidget);
@@ -123,10 +134,13 @@ void main() {
       await tester.tap(chip('Reset statistics'));
       await tester.pumpAndSettle();
       await tester.tap(
-        find.descendant(of: find.byType(ConfirmCard), matching: chip('Reset')),
+        find.descendant(
+          of: find.byType(ConfirmQuestion),
+          matching: chip('Reset'),
+        ),
       );
       await tester.pumpAndSettle();
-      expect(find.byType(ConfirmCard), findsNothing);
+      expect(find.byType(ConfirmQuestion), findsNothing);
       expect(
         find.byType(StatsPanel),
         findsOneWidget,
@@ -147,10 +161,10 @@ void main() {
     expect(isEnabled(tester, 'Reset statistics'), isFalse);
     await tester.tap(chip('Reset statistics'));
     await tester.pumpAndSettle();
-    expect(find.byType(ConfirmCard), findsNothing);
+    expect(find.byType(ConfirmQuestion), findsNothing);
   });
 
-  testWidgets('back or a tap outside the question keeps the stats', (
+  testWidgets('back or a tap outside turns the card back to the stats, kept', (
     tester,
   ) async {
     final stats = await _stats(tester);
@@ -159,14 +173,20 @@ void main() {
     for (final answer in ['back', 'outside']) {
       await tester.tap(chip('Reset statistics'));
       await tester.pumpAndSettle();
-      expect(find.byType(ConfirmCard), findsOneWidget);
+      expect(find.byType(ConfirmQuestion), findsOneWidget);
       if (answer == 'back') {
         await tester.binding.handlePopRoute();
       } else {
         await tester.tapAt(const Offset(4, 4));
       }
       await tester.pumpAndSettle();
-      expect(find.byType(ConfirmCard), findsNothing, reason: answer);
+      expect(find.byType(ConfirmQuestion), findsNothing, reason: answer);
+      expect(
+        find.byType(StatsPanel),
+        findsOneWidget,
+        reason: '$answer: still open',
+      );
+      expect(find.text('33%'), findsOneWidget, reason: answer);
       expect(stats.stats.of('klondike', 'draw1').played, 3, reason: answer);
     }
   });
@@ -202,15 +222,98 @@ void main() {
       expect(tester.takeException(), isNull);
       expect(
         find.descendant(
-          of: find.byType(ConfirmCard),
+          of: find.byType(ConfirmQuestion),
           matching: find.byType(SingleChildScrollView),
         ),
         findsOneWidget,
       );
       expect(
-        tester.getRect(find.byType(ConfirmCard)).height,
+        tester.getRect(find.byType(StatsPanel)).height,
         lessThanOrEqualTo(300),
       );
     },
   );
+
+  testWidgets(
+    'the card turns in 160 ms: the fade and the new height together',
+    (tester) async {
+      await pumpScreen(tester, stats: await _stats(tester));
+      await _open(tester);
+      final before = tester.getRect(find.byType(StatsPanel)).height;
+      await tester.tap(chip('Reset statistics'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 80));
+      final midway = tester.getRect(find.byType(StatsPanel)).height;
+      expect(midway, lessThan(before), reason: 'already easing while it fades');
+      await tester.pump(StatsPanel.turnDuration);
+      final done = tester.getRect(find.byType(StatsPanel)).height;
+      await tester.pumpAndSettle();
+      expect(tester.getRect(find.byType(StatsPanel)).height, done);
+      expect(midway, greaterThan(done));
+    },
+  );
+
+  testWidgets('a tap during the turn never reaches the side going out', (
+    tester,
+  ) async {
+    final stats = await _stats(tester);
+    await pumpScreen(tester, stats: stats);
+    await _open(tester);
+    final close = tester.getCenter(chip('Close'));
+    await tester.tap(chip('Reset statistics'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 60));
+    await tester.tapAt(close);
+    await tester.pumpAndSettle();
+    expect(
+      find.byType(StatsPanel),
+      findsOneWidget,
+      reason: 'Close was fading out',
+    );
+
+    // That tap landed outside the smaller question card, so it answered Cancel. Ask again.
+    await tester.tap(chip('Reset statistics'));
+    await tester.pumpAndSettle();
+
+    // And after Cancel, the question's Reset chip, fading out, can't be hit.
+    final reset = tester.getCenter(
+      find.descendant(
+        of: find.byType(ConfirmQuestion),
+        matching: chip('Reset'),
+      ),
+    );
+    await tester.tap(chip('Cancel'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 60));
+    await tester.tapAt(reset);
+    await tester.pumpAndSettle();
+    expect(stats.stats.of('klondike', 'draw1').played, 3);
+  });
+
+  testWidgets('with reduced motion the card turns at once', (tester) async {
+    await pumpScreen(tester, stats: await _stats(tester), reduceMotion: true);
+    await _open(tester);
+    await tester.tap(chip('Reset statistics'));
+    // The next frame, with no time passing: the side going out leaves as soon as it is drawn.
+    await tester.pump();
+    await tester.pump();
+    expect(find.byType(ConfirmQuestion), findsOneWidget);
+    expect(find.text('PLAYED'), findsNothing);
+  });
+
+  testWidgets('back turns the question back, a second back closes the panel', (
+    tester,
+  ) async {
+    await pumpScreen(tester, stats: await _stats(tester));
+    await _open(tester);
+    await tester.tap(chip('Reset statistics'));
+    await tester.pumpAndSettle();
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.byType(StatsPanel), findsOneWidget);
+    expect(find.byType(ConfirmQuestion), findsNothing);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.byType(StatsPanel), findsNothing);
+  });
 }

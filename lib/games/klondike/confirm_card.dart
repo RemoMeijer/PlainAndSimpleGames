@@ -21,17 +21,6 @@ Future<bool> confirmAbandon(BuildContext context, {VoidCallback? onPress}) {
   );
 }
 
-/// Asks whether to reset Solitaire's statistics. True when the player chose to reset them.
-Future<bool> confirmResetStats(BuildContext context) {
-  final l10n = AppLocalizations.of(context);
-  return _confirm(
-    context,
-    question: l10n.klondikeResetTitle,
-    message: l10n.klondikeResetMessage,
-    action: l10n.klondikeReset,
-  );
-}
-
 /// Shows [ConfirmCard] over the screen, as the stats panel shows itself; system back and a tap
 /// outside answer no.
 Future<bool> _confirm(
@@ -86,9 +75,9 @@ Widget Function(Widget card) overScreen(
   };
 }
 
-/// A question on the printed card of the win card and the stats panel (docs/look.md §8.8): the
-/// game's name as a caption, the [question], a line of [message], and two chips: Cancel, and
-/// [action] as the accent chip.
+/// A question asked from the table, on a printed card of its own like the win card's
+/// (docs/look.md §8.8). A question asked from inside a card is asked on that card instead (see
+/// [ConfirmQuestion]), so only one card lies over the table at a time.
 class ConfirmCard extends StatelessWidget {
   const ConfirmCard({
     required this.question,
@@ -106,76 +95,102 @@ class ConfirmCard extends StatelessWidget {
   static const width = 280.0;
 
   @override
+  Widget build(BuildContext context) => Semantics(
+    scopesRoute: true,
+    namesRoute: true,
+    explicitChildNodes: true,
+    label: question,
+    child: CustomPaint(
+      painter: PrintedCardPainter(
+        RetroColors.of(context),
+        radius: RetroShape.radiusLid + 2,
+      ),
+      child: SizedBox(
+        width: width,
+        child: Padding(
+          padding: const EdgeInsets.all(22),
+          child: ConfirmQuestion(
+            question: question,
+            message: message,
+            action: action,
+            onAnswer: onAnswer,
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+/// What a question shows, on whichever card asks it (§8.8): the game's name as a caption, the
+/// [question], a line of [message], and two chips: Cancel, and [action] as the accent chip.
+class ConfirmQuestion extends StatelessWidget {
+  const ConfirmQuestion({
+    required this.question,
+    required this.message,
+    required this.action,
+    required this.onAnswer,
+    super.key,
+  });
+
+  final String question;
+  final String message;
+  final String action;
+  final ValueChanged<bool> onAnswer;
+
+  @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final colors = RetroColors.of(context);
-    return Semantics(
-      scopesRoute: true,
-      namesRoute: true,
-      explicitChildNodes: true,
-      label: question,
-      child: CustomPaint(
-        painter: PrintedCardPainter(colors, radius: RetroShape.radiusLid + 2),
-        child: SizedBox(
-          width: width,
-          child: Padding(
-            padding: const EdgeInsets.all(22),
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          l10n.klondikeTitle.toUpperCase(),
+          style: RetroType.winCaption.copyWith(
+            color: colors.ink.withValues(alpha: 0.55),
+          ),
+        ),
+        const SizedBox(height: 12),
+        // Scrolls when large text needs more room than the screen has.
+        Flexible(
+          child: SingleChildScrollView(
             child: Column(
-              mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
-                  l10n.klondikeTitle.toUpperCase(),
-                  style: RetroType.winCaption.copyWith(
-                    color: colors.ink.withValues(alpha: 0.55),
-                  ),
+                  question,
+                  textAlign: TextAlign.center,
+                  style: RetroType.confirmQuestion.copyWith(color: colors.ink),
                 ),
-                const SizedBox(height: 12),
-                // Scrolls when large text needs more room than the screen has.
-                Flexible(
-                  child: SingleChildScrollView(
-                    child: Column(
-                      children: [
-                        Text(
-                          question,
-                          textAlign: TextAlign.center,
-                          style: RetroType.confirmQuestion.copyWith(
-                            color: colors.ink,
-                          ),
-                        ),
-                        const SizedBox(height: 8),
-                        Text(
-                          message,
-                          textAlign: TextAlign.center,
-                          style: RetroType.body.copyWith(color: colors.ink),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 18),
-                Wrap(
-                  spacing: 10,
-                  runSpacing: 10,
-                  alignment: WrapAlignment.center,
-                  children: [
-                    RetroChipButton(
-                      semanticLabel: l10n.klondikeCancel,
-                      label: l10n.klondikeCancel,
-                      onPressed: () => onAnswer(false),
-                    ),
-                    RetroChipButton(
-                      semanticLabel: action,
-                      label: action,
-                      accent: true,
-                      onPressed: () => onAnswer(true),
-                    ),
-                  ],
+                const SizedBox(height: 8),
+                Text(
+                  message,
+                  textAlign: TextAlign.center,
+                  style: RetroType.body.copyWith(color: colors.ink),
                 ),
               ],
             ),
           ),
         ),
-      ),
+        const SizedBox(height: 18),
+        Wrap(
+          spacing: 10,
+          runSpacing: 10,
+          alignment: WrapAlignment.center,
+          children: [
+            RetroChipButton(
+              semanticLabel: l10n.klondikeCancel,
+              label: l10n.klondikeCancel,
+              onPressed: () => onAnswer(false),
+            ),
+            RetroChipButton(
+              semanticLabel: action,
+              label: action,
+              accent: true,
+              onPressed: () => onAnswer(true),
+            ),
+          ],
+        ),
+      ],
     );
   }
 }

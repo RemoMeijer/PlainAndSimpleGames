@@ -545,9 +545,18 @@ happens, and two chips side by side: **Cancel** (paper) and the action (`accent`
 what it does: "Deal again", "Reset"). It fades in and out in 160 ms; no dimmed backdrop.
 System back and a tap outside answer Cancel.
 
-The stats panel has its **Reset** chip (paper) beside its Close chip (`accent`); Reset asks
-first, with the card above, and is faded (§10.6) while nothing is recorded. It clears the
-game's statistics for every draw mode; the game on the table still counts when it ends.
+**Only one printed card lies over the table at a time.** Two paper cards on top of each other
+read as one muddle (where does one end?), and a dimmed backdrop is the system-dialog look this
+sheet avoids. So a question asked from the table (Deal again) gets its own card, as above, but
+a question asked from inside a card is asked **on that card**: its contents cross-fade to the
+question while the card eases to the new height (160 ms, ease; at once with reduced motion),
+like turning the card over in the hand. Cancel, the action, back or a tap outside turn it
+back.
+
+The stats panel has its **Reset** chip (paper) beside its Close chip (`accent`), faded (§10.6)
+while nothing is recorded. Reset turns the panel into the question; Reset there clears the
+game's statistics for every draw mode and turns it back to the stats, now at zero. The game on
+the table still counts when it ends.
 
 ## 9. Win
 
