@@ -52,7 +52,7 @@ one lane and, by default, stays inside it; each lane owns its code *and* its tes
 | `retro` | `lib/retro/`, `test/retro/`, `assets/images/`, `assets/sounds/` |
 | `platform` | `lib/platform/`, `test/platform/`, `lib/main.dart`, `android/`, `ios/` |
 | `tooling` | `tool/`, `.github/`, `test/repo_rules/`, `core/test/purity_test.dart`, the pubspecs, `pubspec.lock`, `analysis_options.yaml` files, `l10n.yaml`, `flutter-version`, `.gitattributes`, `.gitignore` |
-| `docs` | `README.md`, `ARCHITECTURE.md`, `CONTRIBUTING.md`, `AGENTS.md`, `CLAUDE.md`, `core/README.md`, `fastlane/`, `docs/look.md`, `docs/look/` |
+| `docs` | `README.md`, `PRIVACY.md`, `ARCHITECTURE.md`, `CONTRIBUTING.md`, `AGENTS.md`, `CLAUDE.md`, `core/README.md`, `fastlane/`, `docs/look.md`, `docs/look/` |
 
 The `tooling` and `docs` lanes, and the engine contract, are changed only by the maintainer or
 with the maintainer's approval in the issue. Two issues whose scopes overlap are never worked on

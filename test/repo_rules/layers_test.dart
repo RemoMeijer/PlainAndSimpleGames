@@ -167,6 +167,7 @@ void main() {
   test('only the documented Markdown files exist', () {
     const allowed = {
       'README.md',
+      'PRIVACY.md',
       'ARCHITECTURE.md',
       'CONTRIBUTING.md',
       'AGENTS.md',

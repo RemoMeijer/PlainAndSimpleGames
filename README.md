@@ -12,6 +12,8 @@ For Android and iOS, built with Flutter.
 - **No cloud.** Your saves and statistics stay on your device, and are not included in
   device backups.
 
+The full privacy policy, as the app stores link to it: [PRIVACY.md](PRIVACY.md).
+
 ## Building
 
 The exact Flutter version is in [`flutter-version`](flutter-version).

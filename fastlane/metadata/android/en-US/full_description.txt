@@ -1,0 +1,23 @@
+Classic games, plain and simple, played by their classic rules. The first one is Klondike solitaire.
+
+Solitaire
+• Draw one or draw three, unlimited passes through the stock.
+• Every deal can be won: a solver won each one beforehand, seeing every card. You still have to find the way.
+• Tap a card to send it to its best place, or drag it where you want it.
+• Undo as far back as you like.
+• The game finishes itself once the stock is used up and every card is face up.
+• Statistics per draw mode: games played, won, win rate and best time.
+
+Made to be calm
+• A printed, paper-like table in light and night colours, following your system.
+• Works upright and sideways, on phones and tablets.
+• Follows your system text size; every control has a screen-reader label.
+• Short, quiet sound effects, which you can turn off.
+• Turns off its animations when your system asks for reduced motion.
+
+What it is not
+• No ads, no tracking, no accounts, no purchases.
+• No network: the app does not even ask for internet access.
+• Your games and statistics stay on your device and are not included in backups.
+
+Free software under the GNU GPL v3 or later. The source code is on GitHub.
