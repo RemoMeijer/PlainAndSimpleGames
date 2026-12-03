@@ -21,14 +21,14 @@ typedef Entries = List<GameEntry<Object?, Object?, Object?, Object?>>;
 
 /// A game whose screen and cover show its [name].
 GameEntry<Object?, Object?, Object?, Object?> fakeEntry(String name) {
-  final covers = <RetroColors, CoverArt>{};
+  final covers = <(RetroColors, DrawCount), CoverArt>{};
   return GameEntry<KlondikeOptions, KlondikeDeal, KlondikeState, KlondikeMove>(
     const KlondikeRules(),
     (controller, settings, sound) => Text('$name screen'),
     title: (l10n) => name,
-    // One instance per token set, as a game hands them out.
-    cover: (context) => covers.putIfAbsent(
-      RetroColors.of(context),
+    // One instance per token set and draw count, as a game hands them out.
+    cover: (context, options) => covers.putIfAbsent(
+      (RetroColors.of(context), options.draw),
       () => CoverArt(
         face: RetroColors.of(context).solCover,
         edge: RetroColors.of(context).solCoverEdge,
@@ -36,7 +36,10 @@ GameEntry<Object?, Object?, Object?, Object?> fakeEntry(String name) {
         title: RetroColors.of(context).solTitle,
         line: RetroColors.of(context).solLine,
         glow: RetroColors.of(context).glow,
-        subtitle: '$name subtitle',
+        subtitle: switch (options.draw) {
+          DrawCount.one => '$name subtitle',
+          DrawCount.three => '$name subtitle, draw three',
+        },
         players: '$name players',
         drawing: (canvas, circle) {},
       ),

@@ -45,9 +45,15 @@ final List<GameEntry<Object?, Object?, Object?, Object?>> _erased = [
     const KlondikeRules(),
     _TestScreen.new,
     title: (l10n) => 'Klondike',
-    cover: (context) => _art,
+    cover: (context, options) {
+      _coverOptions = options;
+      return _art;
+    },
   ),
 ];
+
+/// The options the entry above last made its cover for.
+KlondikeOptions? _coverOptions;
 
 final _art = CoverArt(
   face: const Color(0xFF000001),
@@ -110,17 +116,24 @@ void main() {
       expect(_erased.single.id, 'klondike');
     });
 
-    testWidgets('gives its cover', (tester) async {
+    testWidgets('gives its cover, for the default options in the settings', (
+      tester,
+    ) async {
+      settings.setOptions(
+        const KlondikeRules(),
+        const KlondikeOptions(draw: DrawCount.three),
+      );
       late CoverArt cover;
       await tester.pumpWidget(
         Builder(
           builder: (context) {
-            cover = _erased.single.cover(context);
+            cover = _erased.single.cover(context, settings);
             return const SizedBox();
           },
         ),
       );
       expect(cover, same(_art));
+      expect(_coverOptions?.draw, DrawCount.three);
     });
 
     testWidgets('opens its screen on a game of its rules from the storage', (

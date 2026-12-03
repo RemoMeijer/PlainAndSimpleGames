@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/widgets.dart';
+import 'package:plainsimplegames_core/games/klondike/options.dart';
 
 import '../../l10n/app_localizations.dart';
 import '../../retro/card_drawings.dart';
@@ -10,16 +11,23 @@ import '../../retro/cover_art.dart';
 /// Solitaire's cover on the home screen (docs/look.md §7.2): the `sol-*` colours and two
 /// overlapping cards, a spade on the left one and a heart on the right one.
 ///
-/// One instance per token set and language, so the cover repaints only when either changes.
-CoverArt klondikeCover(BuildContext context) {
+/// Its subtitle names the draw count of [options], the default a new game gets.
+///
+/// One instance per token set, language and draw count, so the cover repaints only when one
+/// of them changes.
+CoverArt klondikeCover(BuildContext context, KlondikeOptions options) {
   final colors = RetroColors.of(context);
   final l10n = AppLocalizations.of(context);
-  return _covers.putIfAbsent((colors, l10n), () => _cover(colors, l10n));
+  return _covers.putIfAbsent((
+    colors,
+    l10n,
+    options.draw,
+  ), () => _cover(colors, l10n, options.draw));
 }
 
-final _covers = <(RetroColors, AppLocalizations), CoverArt>{};
+final _covers = <(RetroColors, AppLocalizations, DrawCount), CoverArt>{};
 
-CoverArt _cover(RetroColors colors, AppLocalizations l10n) {
+CoverArt _cover(RetroColors colors, AppLocalizations l10n, DrawCount draw) {
   return CoverArt(
     face: colors.solCover,
     edge: colors.solCoverEdge,
@@ -27,7 +35,10 @@ CoverArt _cover(RetroColors colors, AppLocalizations l10n) {
     title: colors.solTitle,
     line: colors.solLine,
     glow: colors.glow,
-    subtitle: l10n.klondikeCoverSubtitle,
+    subtitle: switch (draw) {
+      DrawCount.one => l10n.klondikeCoverSubtitle,
+      DrawCount.three => l10n.klondikeCoverSubtitleDrawThree,
+    },
     players: l10n.klondikeCoverPlayers,
     drawing: (canvas, circle) => _paintCards(canvas, circle, colors),
   );

@@ -80,6 +80,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get klondikeCoverSubtitle => 'Klondike · Draw one';
 
   @override
+  String get klondikeCoverSubtitleDrawThree => 'Klondike · Draw three';
+
+  @override
   String get klondikeCoverPlayers => '1 player';
 
   @override

@@ -208,11 +208,17 @@ abstract class AppLocalizations {
   /// **'Solitaire'**
   String get klondikeTitle;
 
-  /// Subtitle on Solitaire's cover on the home screen, shown in spaced capitals: the variant and its draw mode.
+  /// Subtitle on Solitaire's cover on the home screen, shown in spaced capitals: the variant and its draw mode, when new games draw one card.
   ///
   /// In en, this message translates to:
   /// **'Klondike · Draw one'**
   String get klondikeCoverSubtitle;
+
+  /// Subtitle on Solitaire's cover on the home screen, shown in spaced capitals: the variant and its draw mode, when new games draw three cards.
+  ///
+  /// In en, this message translates to:
+  /// **'Klondike · Draw three'**
+  String get klondikeCoverSubtitleDrawThree;
 
   /// Tag at the top right of Solitaire's cover on the home screen, shown in spaced capitals: how many people play.
   ///

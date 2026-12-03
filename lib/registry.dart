@@ -60,7 +60,7 @@ final class GameEntry<O, D, S, M> {
 
   final String Function(AppLocalizations l10n) _title;
 
-  final CoverArt Function(BuildContext context) _cover;
+  final CoverArt Function(BuildContext context, O options) _cover;
 
   /// The game's id ([Rules.id]), stable forever: saves and stats are keyed by it.
   String get id => _rules.id;
@@ -71,8 +71,10 @@ final class GameEntry<O, D, S, M> {
   String title(AppLocalizations l10n) => _title(l10n);
 
   /// What the game brings to its cover on the home screen, in the context's colours and
-  /// language. Its type has no type arguments either.
-  CoverArt cover(BuildContext context) => _cover(context);
+  /// language, for the default options in [settings] (a cover may name them). Its type has no
+  /// type arguments either.
+  CoverArt cover(BuildContext context, SettingsController settings) =>
+      _cover(context, settings.optionsFor(_rules));
 
   /// The game's screen, on the game saved in [storage] or a new one with the default options in
   /// [settings], owned by the returned widget (see [SessionHost]). Its results go to [stats];

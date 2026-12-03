@@ -124,7 +124,11 @@
 
   "klondikeCoverSubtitle": "Klondike · Draw one",
   "@klondikeCoverSubtitle": {
-    "description": "Subtitle on Solitaire's cover on the home screen, shown in spaced capitals: the variant and its draw mode."
+    "description": "Subtitle on Solitaire's cover on the home screen, shown in spaced capitals: the variant and its draw mode, when new games draw one card."
+  },
+  "klondikeCoverSubtitleDrawThree": "Klondike · Draw three",
+  "@klondikeCoverSubtitleDrawThree": {
+    "description": "Subtitle on Solitaire's cover on the home screen, shown in spaced capitals: the variant and its draw mode, when new games draw three cards."
   },
 
   "klondikeCoverPlayers": "1 player",

@@ -274,36 +274,49 @@ class _HomeScreenState extends State<HomeScreen> {
       },
       // The cover's shadow and edge reach below the page.
       clipBehavior: Clip.none,
-      itemBuilder: (context, index) {
-        final entry = entries[index];
-        final art = entry.cover(context);
-        final title = entry.title(l10n);
-        return Padding(
-          // The cover's top is 22 pt into the page and the page is 470 tall (§7.1); on taller
-          // screens the room goes below the cover, on shorter ones the cover shrinks.
-          padding: const EdgeInsets.only(top: 22, bottom: 48),
-          child: Align(
-            alignment: Alignment.topCenter,
-            child: ConstrainedBox(
-              constraints: BoxConstraints(maxWidth: maxWidth),
-              child: AspectRatio(
-                aspectRatio: RetroCover.width / RetroCover.height,
-                child: Pressable(
-                  semanticLabel: l10n.shellCoverLabel(title, art.subtitle),
-                  pressDuration: Pressable.coverPressDuration,
-                  onPressed: () => _open(entry),
-                  builder: (press) => RetroCover(
-                    art: art,
-                    title: title,
-                    number: l10n.shellCoverNumber(index + 1),
-                    press: press,
-                  ),
-                ),
+      // A cover may name the game's default options, which its settings menu changes.
+      itemBuilder: (context, index) => ListenableBuilder(
+        listenable: widget.settings,
+        builder: (context, _) =>
+            _cover(context, entries, index, maxWidth, l10n),
+      ),
+    );
+  }
+
+  Widget _cover(
+    BuildContext context,
+    List<GameEntry<Object?, Object?, Object?, Object?>> entries,
+    int index,
+    double maxWidth,
+    AppLocalizations l10n,
+  ) {
+    final entry = entries[index];
+    final art = entry.cover(context, widget.settings);
+    final title = entry.title(l10n);
+    return Padding(
+      // The cover's top is 22 pt into the page and the page is 470 tall (§7.1); on taller
+      // screens the room goes below the cover, on shorter ones the cover shrinks.
+      padding: const EdgeInsets.only(top: 22, bottom: 48),
+      child: Align(
+        alignment: Alignment.topCenter,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxWidth: maxWidth),
+          child: AspectRatio(
+            aspectRatio: RetroCover.width / RetroCover.height,
+            child: Pressable(
+              semanticLabel: l10n.shellCoverLabel(title, art.subtitle),
+              pressDuration: Pressable.coverPressDuration,
+              onPressed: () => _open(entry),
+              builder: (press) => RetroCover(
+                art: art,
+                title: title,
+                number: l10n.shellCoverNumber(index + 1),
+                press: press,
               ),
             ),
           ),
-        );
-      },
+        ),
+      ),
     );
   }
 

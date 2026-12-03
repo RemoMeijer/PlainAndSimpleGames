@@ -14,9 +14,12 @@ import 'package:plainsimplegames/retro/background.dart';
 import 'package:plainsimplegames/retro/colors.dart';
 import 'package:plainsimplegames/retro/cover.dart';
 import 'package:plainsimplegames/shell/home_screen.dart';
+import 'package:plainsimplegames_core/games/klondike/options.dart';
+import 'package:plainsimplegames_core/games/klondike/rules.dart';
 
 import '../platform/fake_sound.dart';
 import '../session/real_io.dart';
+
 import 'home_harness.dart';
 
 const _entry = fakeEntry;
@@ -154,6 +157,23 @@ void main() {
         hasTapAction: true,
       ),
     );
+    semantics.dispose();
+  });
+
+  testWidgets('a cover follows a change of its game\'s default options', (
+    tester,
+  ) async {
+    semantics = tester.ensureSemantics();
+    await _pump(tester, games: _two);
+    tester
+        .widget<HomeScreen>(find.byType(HomeScreen))
+        .settings
+        .setOptions(
+          const KlondikeRules(),
+          const KlondikeOptions(draw: DrawCount.three),
+        );
+    await tester.pump();
+    expect(find.bySemanticsLabel('One, One subtitle, draw three'), findsOne);
     semantics.dispose();
   });
 
