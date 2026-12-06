@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Renders the app icon from the look sheet's tokens (docs/look.md §3): a paper card with a red
-heart in front of a teal card back, on the blush-sand table with one faint printed circle.
+heart in front of a teal card back, on the blush-sand table with one faint printed circle. Also
+the store's 512 px icon and 1024 × 500 feature graphic (fastlane/metadata/android/en-US/images/),
+so the listing always matches the app.
 
 Deterministic: rerunning writes the same files with the same Pillow version (made with
 Pillow 10.2.0; another version may round pixels differently). Needs Pillow;
@@ -11,7 +13,7 @@ the app itself ships only the PNGs and one XML file this script writes.
 
 from pathlib import Path
 
-from PIL import Image, ImageChops, ImageDraw, ImageFilter
+from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -25,6 +27,9 @@ BACK = (0x2D, 0x6A, 0x66)
 BACK_EDGE = (0x1C, 0x46, 0x43)
 BACK_LINE = (0xF7, 0xE4, 0xDC)
 SHADOW = (60, 40, 30)
+CHROME = (0x4A, 0x3C, 0x39)
+CHROME_SOFT = (0x70, 0x5E, 0x58)
+FONT = ROOT / "assets/fonts/Nunito-Latin.ttf"
 
 SS = 4  # supersampling: draw at 4× and scale down for smooth edges
 BASE = 1024
@@ -169,6 +174,42 @@ def full_icon(size):
     return img.convert("RGB")
 
 
+def table_wide(w, h):
+    """The table at any size, its printed circle in the top right like the icon's."""
+    img = Image.new("RGBA", (w * SS, h * SS), (*TABLE, 255))
+    d = ImageDraw.Draw(img)
+    r = h * SS * 0.62
+    cx, cy = w * SS * 0.86, h * SS * 0.18
+    d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=(*TABLE_PRINT, 255))
+    return img.resize((w, h), Image.LANCZOS)
+
+
+def small_caps(draw, x, y, text, size, weight, fill):
+    """Upper-case text tracked 0.34 em, like the home screen's wordmark (look.md §5, §7)."""
+    font = ImageFont.truetype(str(FONT), size)
+    font.set_variation_by_name(weight)
+    for ch in text.upper():
+        draw.text((x, y), ch, font=font, fill=fill)
+        x += font.getlength(ch) + size * 0.34
+    return x - size * 0.34
+
+
+def feature_graphic():
+    """The 1024 × 500 store banner: the icon's two cards on the left, the wordmark on the right.
+    Google may crop the edges or lay a play button over the middle, so nothing sits close to them."""
+    w, h = 1024, 500
+    img = table_wide(w, h)
+    img.alpha_composite(cards_layer(440, 0.84), (20, 30))
+    probe = ImageDraw.Draw(Image.new("L", (1, 1)))
+    title_w = small_caps(probe, 0, 0, "Plain & Simple", 40, b"Bold", 0)
+    games_w = small_caps(probe, 0, 0, "Games", 30, b"Regular", 0)
+    centre = 715  # the middle of the space right of the cards
+    d = ImageDraw.Draw(img)
+    small_caps(d, centre - title_w / 2, 200, "Plain & Simple", 40, b"Bold", CHROME)
+    small_caps(d, centre - games_w / 2, 258, "Games", 30, b"Regular", CHROME_SOFT)
+    return img.convert("RGB")
+
+
 def write(img, path):
     path.parent.mkdir(parents=True, exist_ok=True)
     img.save(path, optimize=True)
@@ -202,6 +243,10 @@ def main():
         points, factor = dims.split("@")
         px = round(float(points.split("x")[0]) * int(factor.removesuffix("x")))
         write(full_icon(px), path)
+    # Google Play's listing: a full square (Play rounds the corners itself) and the banner.
+    store = ROOT / "fastlane/metadata/android/en-US/images"
+    write(full_icon(512), store / "icon.png")
+    write(feature_graphic(), store / "featureGraphic.png")
 
 
 if __name__ == "__main__":

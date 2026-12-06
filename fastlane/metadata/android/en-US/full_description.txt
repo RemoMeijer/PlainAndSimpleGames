@@ -1,23 +1,26 @@
-Classic games, plain and simple, played by their classic rules. The first one is Klondike solitaire.
+Plain & Simple Games is a quiet, growing collection of classic card and logic games, played by their traditional rules.
 
-Solitaire
-• Draw one or draw three, unlimited passes through the stock.
+One calm box of classics instead of a dozen apps full of banners, streaks and coin shops. Every game shares the same warm, printed-paper look, saves your place automatically, and stays out of your way so you can simply play.
+
+<b>Included today: Klondike Solitaire</b>
 • Every deal can be won: a solver won each one beforehand, seeing every card. You still have to find the way.
-• Tap a card to send it to its best place, or drag it where you want it.
-• Undo as far back as you like.
-• The game finishes itself once the stock is used up and every card is face up.
-• Statistics per draw mode: games played, won, win rate and best time.
+• Play Draw 1 or Draw 3, with unlimited passes through the stock.
+• Tap a card to send it to its best spot, or drag stacks where you want them.
+• Step back as far as you like with unlimited undo.
+• Auto-complete finishes the deal once the stock is empty and all cards are face up.
+• Separate statistics for Draw 1 and Draw 3: games played, won, win rate and best time.
 
-Made to be calm
-• A printed, paper-like table in light and night colours: following your system, or the one you pick.
-• Works upright and sideways, on phones and tablets.
-• Follows your system text size; every control has a screen-reader label.
-• Short, quiet sound effects, which you can turn off.
-• Turns off its animations when your system asks for reduced motion.
+More classics will follow, each built with the same care and zero clutter.
 
-What it is not
-• No ads, no tracking, no accounts, no purchases.
-• No network: the app does not even ask for internet access.
-• Your games and statistics stay on your device and are not included in backups.
+<b>One calm table for every game</b>
+• Printed-paper visuals in day and night colours, following your system theme or your own choice.
+• Comfortable upright or sideways, on phones and tablets.
+• Short, quiet sound effects that are easy to switch off.
+• Respects your device settings: scales with system text size, honours reduced motion, and labels every control for screen readers.
 
-Free software under the GNU GPL v3 or later. The source code is on GitHub.
+<b>What Plain & Simple Games will never have</b>
+• No ads, no analytics, no crash trackers, no accounts and no in-app purchases.
+• Completely offline: the app does not even request Android's internet permission.
+• Strictly on your device: your games in progress, settings and statistics never leave your phone and are not included in cloud backups.
+
+Free and open-source software under the GNU GPL v3 or later. The source code is on GitHub.

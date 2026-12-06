@@ -148,6 +148,10 @@ void main() {
             !path.startsWith('ios/Runner/Assets.xcassets/') &&
             !RegExp(r'^assets/images/.+\.(png|webp)$').hasMatch(path) &&
             !RegExp(r'^docs/look/[a-z0-9-]+\.webp$').hasMatch(path) &&
+            // Store listing images (icon, banner, screenshots); they never ship in the app.
+            !RegExp(
+              r'^fastlane/metadata/android/[a-zA-Z-]+/images/[a-zA-Z/]+[0-9]*\.png$',
+            ).hasMatch(path) &&
             path != 'assets/fonts/Nunito-Latin.ttf')
           path,
     ];

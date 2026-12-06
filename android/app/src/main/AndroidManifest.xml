@@ -1,6 +1,9 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <!-- No INTERNET permission, on purpose (docs/ARCHITECTURE.md R3). The debug and profile
          manifests add it only so `flutter run` can connect. -->
+    <!-- Android assumes every app needs a touchscreen, which hides it from Chromebooks and other
+         devices played with a mouse or touchpad; every game here plays with clicks and drags. -->
+    <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
     <application
         android:label="Plain &amp; Simple Games"
         android:name="${applicationName}"
