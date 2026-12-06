@@ -30,16 +30,35 @@ SS = 4  # supersampling: draw at 4× and scale down for smooth edges
 BASE = 1024
 
 
+# The heart suit of the cards (docs/look.md §6), in its 100-unit box: a start point, then
+# cubic Bézier segments (two control points and an end point each).
+HEART_START = (50, 90)
+HEART_CURVES = (
+    ((22, 70), (6, 54), (6, 34)),
+    ((6, 19), (17, 9), (30, 9)),
+    ((40, 9), (46, 15), (50, 23)),
+    ((54, 15), (60, 9), (70, 9)),
+    ((83, 9), (94, 19), (94, 34)),
+    ((94, 54), (78, 70), (50, 90)),
+)
+
+
 def heart(draw, cx, cy, w, fill):
-    """A heart of width [w] centred at (cx, cy): two circles and a point."""
-    r = w * 0.27
-    top = cy - w * 0.22
-    for dx in (-w * 0.22, w * 0.22):
-        draw.ellipse([cx + dx - r, top - r, cx + dx + r, top + r], fill=fill)
-    draw.polygon(
-        [(cx - w * 0.485, top + r * 0.35), (cx + w * 0.485, top + r * 0.35), (cx, cy + w * 0.5)],
-        fill=fill,
-    )
+    """The cards' heart, [w] wide, centred on (cx, cy)."""
+    points = []
+    x0, y0 = HEART_START
+    for (x1, y1), (x2, y2), (x3, y3) in HEART_CURVES:
+        for i in range(1, 33):
+            t = i / 32
+            u = 1 - t
+            points.append((
+                u**3 * x0 + 3 * u * u * t * x1 + 3 * u * t * t * x2 + t**3 * x3,
+                u**3 * y0 + 3 * u * u * t * y1 + 3 * u * t * t * y2 + t**3 * y3,
+            ))
+        x0, y0 = x3, y3
+    # The path spans x 6..94 and y 9..90: scale its width to [w], centre its box.
+    k = w / 88
+    draw.polygon([(cx + (x - 50) * k, cy + (y - 49.5) * k) for x, y in points], fill=fill)
 
 
 def card(w, h, face):
@@ -157,14 +176,15 @@ def write(img, path):
 
 def main():
     res = ROOT / "android/app/src/main/res"
-    # Legacy launcher icons (48 dp) and adaptive layers (108 dp; the safe zone is the middle
-    # 66 dp, so the cards, at 55 % of the foreground, stay inside it on round launchers).
+    # Legacy launcher icons (48 dp) and adaptive layers (108 dp). The safe zone is the middle
+    # 66 dp circle; the cards fill 53.5 % of the layer (about 51 dp, logo 48–66 dp), so even
+    # their tilted corners stay inside it on round launchers.
     for name, scale in (("mdpi", 1), ("hdpi", 1.5), ("xhdpi", 2), ("xxhdpi", 3), ("xxxhdpi", 4)):
         write(full_icon(int(48 * scale)), res / f"mipmap-{name}/ic_launcher.png")
-        fg = cards_layer(int(108 * scale), 0.55)
+        fg = cards_layer(int(108 * scale), 0.535)
         write(fg, res / f"mipmap-{name}/ic_launcher_foreground.png")
         write(table(int(108 * scale)), res / f"mipmap-{name}/ic_launcher_background.png")
-        write(mono_layer(int(108 * scale), 0.55), res / f"mipmap-{name}/ic_launcher_monochrome.png")
+        write(mono_layer(int(108 * scale), 0.535), res / f"mipmap-{name}/ic_launcher_monochrome.png")
     adaptive = res / "mipmap-anydpi-v26/ic_launcher.xml"
     adaptive.parent.mkdir(parents=True, exist_ok=True)
     adaptive.write_text(

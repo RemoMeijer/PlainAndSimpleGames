@@ -881,9 +881,10 @@ Notes for whoever implements this. They follow docs/ARCHITECTURE.md; when in dou
 The launcher icon is the look in one square: a paper card with a red heart in front of a teal
 card back, both tilted, each with its edge strip and one soft shadow, on the blush-sand table
 with one faint printed circle (light tokens only; the stores show one icon). Android gets an
-adaptive icon (table background, cards foreground inside the 66 dp safe zone, the cards'
-silhouette as the monochrome layer for themed icons) and the legacy square; iOS gets every size
-of its asset catalogue, opaque. `tool/make_icon.py` renders all of them from these tokens and
+adaptive icon (table background; cards foreground, about 51 dp, inside the 66 dp safe circle;
+for themed icons a monochrome layer: the cards in one colour with the heart, the back's line
+and a gap between the cards cut out) and the legacy square; iOS gets every size of its asset
+catalogue, opaque. The heart is the cards' heart of §6. `tool/make_icon.py` renders all of them from these tokens and
 reruns byte-identical; change the script, never the PNGs.
 
 ## 16. What we rejected, and why
