@@ -614,8 +614,10 @@ A warm, small moment, in three parts:
      2.5 frames) so it runs the same at any frame rate;
    - it bounces on the floor (bottom of the board − card height − 6 pt), keeping 72 % of its
      vertical speed, with a very soft tap sound on hard bounces (at most one every 60 ms);
-   - it leaves a **trail**: every position it passes is drawn, and the whole trail fades by 9 %
-     per frame, so the trails are soft fading ribbons and never fill the screen;
+   - it leaves a **trail**: its position is recorded 30 times a second whatever the frame rate
+     and the last 20 (two thirds of a second) are drawn, without a shadow, each fading by 9 % per
+     1/60 s of age, so the trails are soft fading ribbons and never fill the screen; the card
+     itself, on top of the trails, keeps its shadow;
    - it ends when it leaves the screen at the side. Random values come from a seeded generator,
      so the cascade is the same every time.
 3. **The win card** rises 1.6 s after the cascade starts, in front of it: a printed card
@@ -879,9 +881,10 @@ Notes for whoever implements this. They follow docs/ARCHITECTURE.md; when in dou
 - Animations run only after a move, a deal or the win, and their controllers stop when done:
   nothing ticks while idle.
 - The cascade (§9) is one `CustomPainter` driven by a `Ticker` that runs only during the
-  cascade. Draw trails as each card's recent positions with alpha falling by 9 % per frame
-  (keep about the last 40 positions per card), which looks like the mockup's fading canvas
-  and is cheap. Seed its random numbers.
+  cascade. Draw trails as each card's recent positions, taken 30 times a second by elapsed time (keep
+  the last 20 per card), with alpha falling by 9 % per 1/60 s of age, which looks like the
+  mockup's fading canvas and is cheap. Draw the trail copies from a shadowless atlas, and free
+  the atlas when the cascade ends or is cleared. Seed its random numbers.
 - Reduced motion: check `MediaQuery.disableAnimations` and skip straight to the end state.
 
 ### 15.4 What to test

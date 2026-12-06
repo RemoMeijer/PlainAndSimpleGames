@@ -61,6 +61,7 @@ class CardFacePainter extends CustomPainter {
     required this.rankLabel,
     required this.colors,
     this.lift = 0,
+    this.shadow = true,
   }) : super(repaint: RetroGrain.tile);
 
   /// 0 ace, 1 two, …, 10 jack, 11 queen, 12 king.
@@ -76,6 +77,9 @@ class CardFacePainter extends CustomPainter {
   /// How far the card is lifted off the table, 0–1: its shadow (look.md §4.2, §10.1).
   final double lift;
 
+  /// Whether the card casts a shadow; the cascade's trails have none.
+  final bool shadow;
+
   @override
   void paint(Canvas canvas, Size size) {
     final w = size.width;
@@ -83,7 +87,7 @@ class CardFacePainter extends CustomPainter {
       colors,
       size,
       back: false,
-    ).paint(canvas, cardOutline(size), lift: lift);
+    ).paint(canvas, cardOutline(size), lift: lift, shadow: shadow);
 
     final red = suit == 1 || suit == 2;
     final ink = red ? colors.red : colors.ink;
@@ -117,6 +121,7 @@ class CardFacePainter extends CustomPainter {
       old.suit != suit ||
       old.rankLabel != rankLabel ||
       old.lift != lift ||
+      old.shadow != shadow ||
       !identical(old.colors, colors);
 }
 

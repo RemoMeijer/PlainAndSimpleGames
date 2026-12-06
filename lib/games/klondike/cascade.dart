@@ -21,8 +21,11 @@ import 'layout.dart';
 const cascadeGap = Duration(milliseconds: 125);
 const winRiseAfter = Duration(milliseconds: 1600);
 
-/// How many recent positions each card's trail keeps (look.md §15.3).
-const trailLength = 40;
+/// The trail keeps [trailSamples] positions of each card, taken [trailInterval] apart whatever
+/// the frame rate, so it covers the same time on every screen (look.md §15.3).
+const trailSamples = 20;
+const trailInterval = Duration(microseconds: 33333);
+const _trailSpan = Duration(microseconds: 33333 * trailSamples);
 
 /// The physics of look.md §9, in sheet points per frame of 1/60 s.
 const _gravity = .42;
@@ -31,6 +34,9 @@ const _floorGap = 6.0;
 const _maxStep = 2.5;
 const _frameMicros = 1e6 / 60;
 const _trailKeeps = .91;
+
+/// What a trail sample keeps of the alpha of the one after it: one interval is two frames.
+const _sampleKeeps = _trailKeeps * _trailKeeps;
 
 /// A bounce this fast (pt per frame) is a hard one, which taps: our choice, the sheet names
 /// none. A card dropped from the foundations hits the floor at about 20.
@@ -76,23 +82,40 @@ final class CascadeFlight {
   final order = <int>[];
   final _from = <Offset>[];
 
-  /// By launch index: position, speed, and the trail, a ring of recent positions.
+  /// By launch index: position, speed, and the trail, a ring of recent positions with the
+  /// time (in microseconds) each was taken at.
   final _x = Float64List(52), _y = Float64List(52);
   final _vx = Float64List(52), _vy = Float64List(52);
-  final _trail = Float32List(52 * trailLength * 2);
-  final _count = Int32List(52), _head = Int32List(52), _last = Int32List(52);
+  final _trail = Float32List(52 * trailSamples * 2);
+  final _trailTime = Float64List(52 * trailSamples);
+  final _count = Int32List(52), _head = Int32List(52);
   final _flying = List.filled(52, false);
 
-  /// How many cards have set off, and how many frames have passed.
+  /// How many cards have set off.
   int launched = 0;
-  int frame = 0;
   Duration _time = Duration.zero;
 
-  /// The last frame any card moved in: a card in the air moves in every frame.
-  int _moved = 0;
+  /// When the next trail sample is due, and when the last was taken.
+  Duration _nextSample = Duration.zero;
+  Duration _moved = Duration.zero;
 
   /// Whether every card has left and its trail has faded.
-  bool get done => launched == order.length && frame - _moved >= trailLength;
+  bool get done => launched == order.length && _time - _moved >= _trailSpan;
+
+  /// How many positions of the trail of the card that set off [index]th are still showing.
+  @visibleForTesting
+  int trailShowing(int index) {
+    var n = 0;
+    for (var j = 0; j < _count[index]; j++) {
+      if (_age(index, j) < _trailSpan.inMicroseconds) n++;
+    }
+    return n;
+  }
+
+  /// The age in microseconds of the [j]th newest trail position of card [i].
+  double _age(int i, int j) =>
+      _time.inMicroseconds -
+      _trailTime[i * trailSamples + (_head[i] - 1 - j) % trailSamples];
 
   /// Where the card that set off [index]th is.
   @visibleForTesting
@@ -103,7 +126,6 @@ final class CascadeFlight {
     // The step follows the real time, capped, so it runs the same at any frame rate.
     final dt = math.min((time - _time).inMicroseconds / _frameMicros, _maxStep);
     _time = time;
-    frame++;
     var hard = 0;
     for (var i = 0; i < launched; i++) {
       if (!_flying[i]) continue;
@@ -115,10 +137,15 @@ final class CascadeFlight {
         if (_vy[i] > _hardBounce) hard++;
         _vy[i] *= -_bounceKeeps;
       }
-      if (_x[i] + _card.width < 0 || _x[i] > _width) {
-        _flying[i] = false;
-      } else {
-        _push(i);
+      if (_x[i] + _card.width < 0 || _x[i] > _width) _flying[i] = false;
+    }
+    if (time >= _nextSample) {
+      for (var i = 0; i < launched; i++) {
+        if (_flying[i]) _sample(i);
+      }
+      // Skip the samples a long frame missed rather than take them all at once.
+      while (_nextSample <= time) {
+        _nextSample += trailInterval;
       }
     }
     while (launched < order.length && cascadeGap * launched <= time) {
@@ -129,20 +156,20 @@ final class CascadeFlight {
       _x[i] = _from[i].dx;
       _y[i] = _from[i].dy;
       _flying[i] = true;
-      _push(i);
     }
     return hard;
   }
 
   double _unit() => _rng.nextUint32() / 0x100000000;
 
-  void _push(int i) {
-    final at = (i * trailLength + _head[i]) * 2;
-    _trail[at] = _x[i];
-    _trail[at + 1] = _y[i];
-    _head[i] = (_head[i] + 1) % trailLength;
-    _count[i] = math.min(_count[i] + 1, trailLength);
-    _last[i] = _moved = frame;
+  void _sample(int i) {
+    final slot = i * trailSamples + _head[i];
+    _trail[slot * 2] = _x[i];
+    _trail[slot * 2 + 1] = _y[i];
+    _trailTime[slot] = _time.inMicroseconds.toDouble();
+    _head[i] = (_head[i] + 1) % trailSamples;
+    _count[i] = math.min(_count[i] + 1, trailSamples);
+    _moved = _time;
   }
 }
 
@@ -183,14 +210,9 @@ final class Cascade extends ChangeNotifier {
   Duration _bounced = Duration.zero;
   bool _risen = false;
 
-  /// Every card face, drawn once into one image, and its cells' size and scale.
-  ui.Image? _atlas;
-  Size _cell = Size.zero;
-  double _scale = 1;
-
-  /// Room around a card in its cell for its shadow.
-  static const _margin = 12.0;
-  static const _columns = 8;
+  /// Every card face, drawn once: the trails from cells without a shadow, the flying cards
+  /// themselves from cells with room around them for theirs.
+  _Atlas? _trails, _heads;
 
   /// Throws the cards of [won], the board on screen with the [deck] on its side, from their
   /// foundations; [seed] picks the throws, so a game's cascade is the same every time.
@@ -214,64 +236,29 @@ final class Cascade extends ChangeNotifier {
       bottom: f.boardBottom,
     );
     _flight = CascadeFlight(won, placed, board, seed);
-    _drawAtlas(
-      placed.cardSize,
-      RetroColors.of(context),
-      rankLetters(AppLocalizations.of(context)),
-      MediaQuery.devicePixelRatioOf(context),
-    );
+    final colors = RetroColors.of(context);
+    final letters = rankLetters(AppLocalizations.of(context));
+    final ratio = MediaQuery.devicePixelRatioOf(context);
+    _release();
+    _trails = _Atlas(placed.cardSize, 0, colors, letters, ratio);
+    _heads = _Atlas(placed.cardSize, _shadowMargin, colors, letters, ratio);
     _bounced = -_bounceSoundGap;
     _risen = false;
     unawaited(_ticker.start());
   }
 
-  void _drawAtlas(
-    Size card,
-    RetroColors colors,
-    List<String> letters,
-    double devicePixelRatio,
-  ) {
-    _cell = Size(card.width + 2 * _margin, card.height + 2 * _margin);
-    final scale = atlasScale(
-      Size(_cell.width * _columns, _cell.height * (52 / _columns).ceil()),
-      devicePixelRatio,
-    );
-    _scale = scale;
-    final recorder = ui.PictureRecorder();
-    final canvas = Canvas(recorder)..scale(scale);
-    for (var c = 0; c < 52; c++) {
-      canvas
-        ..save()
-        ..translate(_cellOf(c).left + _margin, _cellOf(c).top + _margin);
-      CardFacePainter(
-        rank: rankOf(c),
-        suit: suitOf(c),
-        rankLabel: letters[rankOf(c)],
-        colors: colors,
-      ).paint(canvas, card);
-      canvas.restore();
-    }
-    final picture = recorder.endRecording();
-    _atlas?.dispose();
-    _atlas = picture.toImageSync(
-      (_cell.width * _columns * scale).ceil(),
-      (_cell.height * (52 / _columns).ceil() * scale).ceil(),
-    );
-    picture.dispose();
-    for (var c = 0; c < 52; c++) {
-      final r = _cellOf(c);
-      _rects.setAll(c * 4, [
-        r.left * scale,
-        r.top * scale,
-        r.right * scale,
-        r.bottom * scale,
-      ]);
-    }
+  /// Room around a flying card in its cell for its shadow.
+  static const _shadowMargin = 12.0;
+
+  /// Frees the atlases: they are several MB of GPU memory each.
+  void _release() {
+    _trails?.dispose();
+    _heads?.dispose();
+    _trails = _heads = null;
   }
 
-  Rect _cellOf(int card) =>
-      Offset(card % _columns * _cell.width, card ~/ _columns * _cell.height) &
-      _cell;
+  @visibleForTesting
+  bool get hasAtlas => _trails != null || _heads != null;
 
   void _tick(Duration elapsed) {
     final flight = _flight!;
@@ -286,7 +273,10 @@ final class Cascade extends ChangeNotifier {
       _risen = true;
       onRise();
     }
-    if (flight.done) _ticker.stop();
+    if (flight.done) {
+      _ticker.stop();
+      _release();
+    }
     notifyListeners();
   }
 
@@ -301,69 +291,169 @@ final class Cascade extends ChangeNotifier {
   void clear() {
     _ticker.stop();
     _flight = null;
+    _release();
     hidden.value = const {};
     notifyListeners();
   }
 
   // The sprites of one frame, allocated once: transforms, source rects, colours.
-  final _transforms = Float32List(52 * trailLength * 4);
-  final _sources = Float32List(52 * trailLength * 4);
-  final _colors = Int32List(52 * trailLength);
-  final _rects = Float32List(52 * 4);
+  final _transforms = Float32List(52 * trailSamples * 4);
+  final _sources = Float32List(52 * trailSamples * 4);
+  final _colors = Int32List(52 * trailSamples);
+  final _headTransforms = Float32List(52 * 4);
+  final _headSources = Float32List(52 * 4);
 
-  /// A trail position [age] frames old shows at 91 % of the alpha of the one after it.
-  static final _alphas = Int32List.fromList([
-    for (var age = 0; age < trailLength; age++)
-      (255 * math.pow(_trailKeeps, age)).round() << 24 | 0xFFFFFF,
-  ]);
   static final _paint = Paint()..filterQuality = FilterQuality.low;
 
-  /// Paints every card's trail, oldest positions first, in one call.
+  /// Paints every card's trail, oldest positions first, in one call, and the flying cards on
+  /// top in another.
   void paint(Canvas canvas) {
-    final (flight, atlas) = (_flight, _atlas);
-    if (flight == null || atlas == null) return;
-    var n = 0;
+    final (flight, trails, heads) = (_flight, _trails, _heads);
+    if (flight == null || trails == null || heads == null) return;
+    var n = 0, h = 0;
     for (var i = 0; i < flight.launched; i++) {
       final card = flight.order[i];
-      final since = flight.frame - flight._last[i];
-      for (
-        var j = math.min(flight._count[i], trailLength - since) - 1;
-        j >= 0;
-        j--
-      ) {
+      for (var j = flight._count[i] - 1; j >= 0; j--) {
+        final age = flight._age(i, j);
+        if (age >= _trailSpan.inMicroseconds) continue;
         final k =
-            (i * trailLength + (flight._head[i] - 1 - j) % trailLength) * 2;
-        _transforms
-          ..[n * 4] = 1 / _scale
-          ..[n * 4 + 1] = 0
-          ..[n * 4 + 2] = flight._trail[k] - _margin
-          ..[n * 4 + 3] = flight._trail[k + 1] - _margin;
-        for (var e = 0; e < 4; e++) {
-          _sources[n * 4 + e] = _rects[card * 4 + e];
-        }
-        _colors[n] = _alphas[since + j];
+            (i * trailSamples + (flight._head[i] - 1 - j) % trailSamples) * 2;
+        trails.place(
+          _transforms,
+          _sources,
+          n,
+          card,
+          flight._trail[k],
+          flight._trail[k + 1],
+        );
+        // A sample is worth one `_sampleKeeps` of the one after it.
+        final alpha = math.pow(
+          _sampleKeeps,
+          age / trailInterval.inMicroseconds,
+        );
+        _colors[n] = (255 * alpha).round() << 24 | 0xFFFFFF;
         n++;
       }
+      if (flight._flying[i]) {
+        heads.place(
+          _headTransforms,
+          _headSources,
+          h++,
+          card,
+          flight._x[i],
+          flight._y[i],
+        );
+      }
     }
-    if (n == 0) return;
-    canvas.drawRawAtlas(
-      atlas,
-      Float32List.sublistView(_transforms, 0, n * 4),
-      Float32List.sublistView(_sources, 0, n * 4),
-      Int32List.sublistView(_colors, 0, n),
-      BlendMode.modulate,
-      null,
-      _paint,
-    );
+    if (n > 0) {
+      canvas.drawRawAtlas(
+        trails.image!,
+        Float32List.sublistView(_transforms, 0, n * 4),
+        Float32List.sublistView(_sources, 0, n * 4),
+        Int32List.sublistView(_colors, 0, n),
+        BlendMode.modulate,
+        null,
+        _paint,
+      );
+    }
+    if (h > 0) {
+      canvas.drawRawAtlas(
+        heads.image!,
+        Float32List.sublistView(_headTransforms, 0, h * 4),
+        Float32List.sublistView(_headSources, 0, h * 4),
+        null,
+        null,
+        null,
+        _paint,
+      );
+    }
   }
 
   @override
   void dispose() {
     _ticker.dispose();
-    _atlas?.dispose();
+    _release();
     hidden.dispose();
     super.dispose();
   }
+}
+
+/// The 52 card faces drawn once into one image, in cells with [margin] around each card.
+final class _Atlas {
+  _Atlas(
+    Size card,
+    this.margin,
+    RetroColors colors,
+    List<String> letters,
+    double devicePixelRatio,
+  ) : _cell = Size(card.width + 2 * margin, card.height + 2 * margin) {
+    const rows = 7;
+    final scale = _scale = atlasScale(
+      Size(_cell.width * _columns, _cell.height * rows),
+      devicePixelRatio,
+    );
+    final recorder = ui.PictureRecorder();
+    final canvas = Canvas(recorder)..scale(scale);
+    for (var c = 0; c < 52; c++) {
+      final r = _cellOf(c);
+      canvas
+        ..save()
+        ..translate(r.left + margin, r.top + margin);
+      CardFacePainter(
+        rank: rankOf(c),
+        suit: suitOf(c),
+        rankLabel: letters[rankOf(c)],
+        colors: colors,
+        shadow: margin > 0,
+      ).paint(canvas, card);
+      canvas.restore();
+      _rects.setAll(c * 4, [
+        r.left * scale,
+        r.top * scale,
+        r.right * scale,
+        r.bottom * scale,
+      ]);
+    }
+    final picture = recorder.endRecording();
+    image = picture.toImageSync(
+      (_cell.width * _columns * scale).ceil(),
+      (_cell.height * rows * scale).ceil(),
+    );
+    picture.dispose();
+  }
+
+  static const _columns = 8;
+
+  final double margin;
+  final Size _cell;
+  late final double _scale;
+  final _rects = Float32List(52 * 4);
+  ui.Image? image;
+
+  Rect _cellOf(int card) =>
+      Offset(card % _columns * _cell.width, card ~/ _columns * _cell.height) &
+      _cell;
+
+  /// Sets sprite [n] of a draw call to [card] with its top left at ([x], [y]).
+  void place(
+    Float32List transforms,
+    Float32List sources,
+    int n,
+    int card,
+    double x,
+    double y,
+  ) {
+    transforms
+      ..[n * 4] = 1 / _scale
+      ..[n * 4 + 1] = 0
+      ..[n * 4 + 2] = x - margin
+      ..[n * 4 + 3] = y - margin;
+    for (var e = 0; e < 4; e++) {
+      sources[n * 4 + e] = _rects[card * 4 + e];
+    }
+  }
+
+  void dispose() => image?.dispose();
 }
 
 /// Paints [cascade] on every frame it plays.

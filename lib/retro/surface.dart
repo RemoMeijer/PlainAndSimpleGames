@@ -41,11 +41,18 @@ class SurfacePaints {
   /// down onto its edge): the face moves down by up to [edgeHeight] while the edge strip, whose
   /// bottom stays put, shrinks to nothing and the shadow tightens (§10.6). [lift] runs from 0
   /// (resting) to 1 (lifted): the shadow turns into the lifted one; the face stays put.
-  void paint(Canvas canvas, RRect face, {double press = 0, double lift = 0}) {
+  /// Without a [shadow] none is drawn.
+  void paint(
+    Canvas canvas,
+    RRect face, {
+    double press = 0,
+    double lift = 0,
+    bool shadow = true,
+  }) {
     final top = face.shift(Offset(0, edgeHeight * press));
-    if (lift > 0) {
+    if (shadow && lift > 0) {
       _paintShadows(canvas, top, lift, lifted, _liftedPaints);
-    } else {
+    } else if (shadow) {
       _paintShadows(canvas, top, press, pressed, _pressedPaints);
     }
     if (press < 1) canvas.drawRRect(face.shift(Offset(0, edgeHeight)), _edge);

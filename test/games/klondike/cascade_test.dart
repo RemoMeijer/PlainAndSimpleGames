@@ -49,6 +49,13 @@ CascadeFlight _flown(int seed, int frames) {
   return flight;
 }
 
+Cascade _cascade(WidgetTester tester) => tester
+    .widgetList<CustomPaint>(find.byType(CustomPaint))
+    .map((p) => p.foregroundPainter)
+    .whereType<CascadePainter>()
+    .single
+    .cascade;
+
 /// Opacity of the win card.
 double _winOpacity(WidgetTester tester) => tester
     .widget<Opacity>(
@@ -123,6 +130,33 @@ void main() {
     expect(tablet.longestSide * atlasScale(tablet, 3), maxTextureSide);
   });
 
+  test('the trail covers the same time at 60 and 120 Hz', () {
+    final l = layout(_won, _board, deck: DeckSide.right);
+    // Runs the cascade at [hz] until [until]; returns the flight and when it was done.
+    (CascadeFlight, Duration?) run(int hz, Duration until) {
+      final flight = CascadeFlight(_won, l, _board, 3);
+      final step = Duration(microseconds: 1000000 ~/ hz);
+      Duration? doneAt;
+      for (var t = Duration.zero; t <= until; t += step) {
+        flight.advance(t);
+        if (doneAt == null && flight.done) doneAt = t;
+      }
+      return (flight, doneAt);
+    }
+
+    final (a, doneA) = run(60, const Duration(seconds: 30));
+    final (b, doneB) = run(120, const Duration(seconds: 30));
+    expect(doneA, isNotNull);
+    expect(doneB, isNotNull);
+    expect((doneA! - doneB!).abs(), lessThan(const Duration(milliseconds: 80)));
+    // The first card has flown 0.4 s at 0.4 s: about 12 positions of trail, at either rate.
+    final (c, _) = run(60, const Duration(milliseconds: 400));
+    final (d, _) = run(120, const Duration(milliseconds: 400));
+    expect(c.trailShowing(0), inInclusiveRange(11, 13));
+    expect(d.trailShowing(0), inInclusiveRange(11, 13));
+    expect(a.launched, b.launched);
+  });
+
   group('on the screen', () {
     testWidgets(
       'starts once the last card is home and stops when it ends, every card gone',
@@ -137,8 +171,11 @@ void main() {
         expect(find.byKey(ValueKey(card('Ks'))), findsNothing);
         expect(find.byKey(ValueKey(card('Kh'))), findsOneWidget);
 
+        await tester.pump(const Duration(milliseconds: 50));
+        expect(_cascade(tester).hasAtlas, isTrue, reason: 'painting it');
         await tester.pumpAndSettle();
         expect(_ticking, 0);
+        expect(_cascade(tester).hasAtlas, isFalse, reason: 'over: freed');
         expect(_winOpacity(tester), 1);
         for (var c = 0; c < 52; c++) {
           expect(find.byKey(ValueKey(c)), findsNothing);
@@ -175,6 +212,26 @@ void main() {
         expect(left, hasLength(5));
         await tester.pump(const Duration(seconds: 1));
         expect(_ticking, 0);
+      },
+    );
+
+    testWidgets(
+      'a skipped cascade keeps its atlas until a new game clears it',
+      (tester) async {
+        await pumpScreen(tester, rules: TestRules(startState: nearWon));
+        await tapCard(tester, card('Qd'));
+        await pumpFinish(tester);
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 500));
+        final cascade = _cascade(tester);
+        await tester.tapAt(const Offset(180, 600));
+        await tester.pump();
+        expect(cascade.hasAtlas, isTrue);
+
+        await tester.tap(find.text('DEAL AGAIN'));
+        await tester.pump(const Duration(seconds: 1));
+        expect(cascade.flight, isNull);
+        expect(cascade.hasAtlas, isFalse);
       },
     );
 
