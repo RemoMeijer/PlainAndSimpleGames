@@ -109,27 +109,38 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
+  /// True while a page opened from here is up. A cover and Play each act 110 ms after their tap
+  /// (§10.6), so both pressed at once would otherwise open the game twice, two sessions on
+  /// one save.
+  bool _covered = false;
+
+  void _push(Route<void> route) {
+    if (_covered) return;
+    _covered = true;
+    unawaited(
+      Navigator.of(context).push(route).whenComplete(() => _covered = false),
+    );
+  }
+
   void _open(GameEntry<Object?, Object?, Object?, Object?> entry) {
     final duration = _reducedMotion
         ? Duration.zero
         : HomeScreen.transitionDuration;
-    unawaited(
-      Navigator.of(context).push(
-        PageRouteBuilder<void>(
-          transitionDuration: duration,
-          reverseTransitionDuration: duration,
-          pageBuilder: (context, _, _) => entry.open(
-            widget.storage,
-            widget.settings,
-            widget.stats,
-            widget.sound,
-          ),
-          transitionsBuilder: (context, animation, _, child) => FadeTransition(
-            opacity: animation,
-            child: ScaleTransition(
-              scale: Tween(begin: 0.985, end: 1.0).animate(animation),
-              child: child,
-            ),
+    _push(
+      PageRouteBuilder<void>(
+        transitionDuration: duration,
+        reverseTransitionDuration: duration,
+        pageBuilder: (context, _, _) => entry.open(
+          widget.storage,
+          widget.settings,
+          widget.stats,
+          widget.sound,
+        ),
+        transitionsBuilder: (context, animation, _, child) => FadeTransition(
+          opacity: animation,
+          child: ScaleTransition(
+            scale: Tween(begin: 0.985, end: 1.0).animate(animation),
+            child: child,
           ),
         ),
       ),
@@ -140,15 +151,13 @@ class _HomeScreenState extends State<HomeScreen> {
     final duration = _reducedMotion
         ? Duration.zero
         : HomeScreen.transitionDuration;
-    unawaited(
-      Navigator.of(context).push(
-        PageRouteBuilder<void>(
-          transitionDuration: duration,
-          reverseTransitionDuration: duration,
-          pageBuilder: (context, _, _) => const AboutScreen(),
-          transitionsBuilder: (context, animation, _, child) =>
-              FadeTransition(opacity: animation, child: child),
-        ),
+    _push(
+      PageRouteBuilder<void>(
+        transitionDuration: duration,
+        reverseTransitionDuration: duration,
+        pageBuilder: (context, _, _) => const AboutScreen(),
+        transitionsBuilder: (context, animation, _, child) =>
+            FadeTransition(opacity: animation, child: child),
       ),
     );
   }

@@ -337,6 +337,31 @@ void main() {
     );
   });
 
+  testWidgets('the cover and Play pressed together open the game once; '
+      'after going back it opens again', (tester) async {
+    await _pump(tester, games: [_entry('One')]);
+    Future<void> openBoth() async {
+      await tester.tap(find.byType(RetroCover));
+      await tester.pump(const Duration(milliseconds: 50));
+      await tester.tap(find.text('PLAY'));
+      await tester.pump(const Duration(milliseconds: 110));
+      await tester.pumpAndSettle();
+      await pumpUntil(
+        tester,
+        () =>
+            find.text('One screen').evaluate().isNotEmpty &&
+            File('${_storage.directory.path}/saves/klondike.json').existsSync(),
+      );
+      expect(find.text('One screen', skipOffstage: false), findsOneWidget);
+    }
+
+    await openBoth();
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.byType(HomeScreen), findsOneWidget);
+    await openBoth();
+  });
+
   testWidgets('the game fades in over 180 ms', (tester) async {
     semantics = tester.ensureSemantics();
     await _pump(tester, games: [_entry('One')]);

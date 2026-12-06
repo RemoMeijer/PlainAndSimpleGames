@@ -1,6 +1,7 @@
 package org.plainsimplegames.collection
 
 import android.media.AudioAttributes
+import android.media.AudioManager
 import android.media.SoundPool
 import android.util.Log
 import io.flutter.FlutterInjector
@@ -41,6 +42,9 @@ class MainActivity : FlutterActivity() {
             )
             .build()
         soundPool = pool
+        // The clips last a second at most, so the volume keys mostly find no stream playing, and
+        // some Android builds then change the ringer. A game's keys should change its own sound.
+        volumeControlStream = AudioManager.STREAM_MUSIC
         val folder = FlutterInjector.instance().flutterLoader().getLookupKeyForAsset("assets/sounds")
         val names = try {
             assets.list(folder).orEmpty()

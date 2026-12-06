@@ -912,7 +912,8 @@ Decided by the maintainer (December 2026):
 
 - **Game screen buttons:** Home, settings, Undo, Deal again. No Redo, no Restart (game sheet
   C12). Settings is a menu of toggles (§8.6).
-- **Home shows only released games** (§7.2).
+- **Only released games are playable from home**; an announced game shows a "Coming soon"
+  cover after them, in every build (§7.2, §7.4).
 - **The deal and the win may run longer than ~200 ms** (§10.4, docs/ARCHITECTURE.md §9).
 - **Nunito is bundled**: one Latin-subset variable file (§5).
 - **Sounds are generated** by a script for now (§11).

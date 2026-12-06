@@ -49,6 +49,12 @@ android {
         }
     }
 
+    // MainActivity opens each sound with AssetManager.openFd, which fails on a compressed entry.
+    // AGP leaves .wav uncompressed today; this keeps it so if a default ever changes.
+    androidResources {
+        noCompress += "wav"
+    }
+
     buildTypes {
         release {
             signingConfig = signingConfigs.findByName("upload") ?: signingConfigs.getByName("debug")
