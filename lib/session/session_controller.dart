@@ -171,7 +171,16 @@ final class SessionController<O, D, S, M> extends ChangeNotifier {
   Clock _clock;
 
   /// False while the app is hidden and once the controller is disposed: its screen is gone.
-  bool _onScreen = true;
+  ///
+  /// The lifecycle listener only reports changes, so a controller built while the app is hidden
+  /// (sent away while its save loads) starts from the state the binding already knows. No state
+  /// yet, resumed and inactive (a call, the app switcher) count as on screen.
+  bool _onScreen = switch (WidgetsBinding.instance.lifecycleState) {
+    null || AppLifecycleState.resumed || AppLifecycleState.inactive => true,
+    AppLifecycleState.hidden ||
+    AppLifecycleState.paused ||
+    AppLifecycleState.detached => false,
+  };
 
   /// The play time in the newest save requested, so that hiding the app can tell whether the
   /// file's time is behind. A loaded game's file holds its time, like [_savedRevision].

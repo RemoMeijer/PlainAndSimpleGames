@@ -436,6 +436,12 @@ abstract class AppLocalizations {
   /// **'This game could not be opened. Its save is kept.'**
   String get sessionLoadFailed;
 
+  /// Shown on its own, instead of the home screen, when the app's storage folder cannot be opened at startup (for example a platform error). Nothing can be saved then.
+  ///
+  /// In en, this message translates to:
+  /// **'The app could not open its storage. Please restart it.'**
+  String get shellStartupFailed;
+
   /// The chip below sessionLoadFailed and the win card's chip (shown in capitals), and its screen-reader label: goes back to the home screen.
   ///
   /// In en, this message translates to:

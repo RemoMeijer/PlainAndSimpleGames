@@ -113,17 +113,18 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
-  /// True while a page opened from here is up. A cover and Play each act 110 ms after their tap
-  /// (§10.6), so both pressed at once would otherwise open the game twice, two sessions on
-  /// one save.
+  /// True while a page opened from here is up, until its exit transition has ended. A cover and
+  /// Play each act 110 ms after their tap (§10.6), so both pressed at once would otherwise open
+  /// the game twice, two sessions on one save. The future of `push` completes when the pop
+  /// starts, too early: the first game's controller is still alive and saving until the route
+  /// is disposed, which is when `completed` fires.
   bool _covered = false;
 
-  void _push(Route<void> route) {
+  void _push(TransitionRoute<void> route) {
     if (_covered) return;
     _covered = true;
-    unawaited(
-      Navigator.of(context).push(route).whenComplete(() => _covered = false),
-    );
+    unawaited(Navigator.of(context).push(route));
+    unawaited(route.completed.whenComplete(() => _covered = false));
   }
 
   void _open(GameEntry<Object?, Object?, Object?, Object?> entry) {

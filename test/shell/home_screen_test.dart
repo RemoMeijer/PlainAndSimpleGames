@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:plainsimplegames/app.dart';
 import 'package:plainsimplegames/platform/sound.dart';
 import 'package:plainsimplegames/platform/storage.dart';
+import 'package:plainsimplegames/session/session_host.dart';
 import 'package:plainsimplegames/session/settings.dart';
 import 'package:plainsimplegames/session/sound_effects.dart';
 import 'package:plainsimplegames/session/stats.dart';
@@ -45,6 +46,12 @@ Future<void> _pump(
 
 /// The page the pager shows, by the Play button's screen-reader label.
 Finder _play(String name) => find.bySemanticsLabel('Play $name');
+
+/// Every game page alive, on top or not.
+final _hosts = find.byWidgetPredicate(
+  (widget) => widget is SessionHost,
+  skipOffstage: false,
+);
 
 int get _runningAnimations => SchedulerBinding.instance.transientCallbackCount;
 
@@ -361,6 +368,28 @@ void main() {
     expect(find.byType(HomeScreen), findsOneWidget);
     await openBoth();
   });
+
+  testWidgets(
+    'a cover pressed while the game is leaving opens nothing; once it '
+    'is gone it opens again',
+    (tester) async {
+      await _pump(tester, games: [_entry('One')]);
+      await _openWithPlay(tester, 'One');
+      await tester.binding.handlePopRoute();
+      // Mid exit (180 ms): the first game is still alive and saving.
+      await tester.pump(const Duration(milliseconds: 20));
+      await tester.tap(find.byType(RetroCover), warnIfMissed: false);
+      await tester.pump(const Duration(milliseconds: 110));
+      expect(_hosts, findsOneWidget);
+      await tester.pumpAndSettle();
+      expect(find.byType(HomeScreen), findsOneWidget);
+      expect(find.text('One screen', skipOffstage: false), findsNothing);
+      await tester.tap(find.byType(RetroCover));
+      await tester.pump(const Duration(milliseconds: 110));
+      await tester.pumpAndSettle();
+      expect(_hosts, findsOneWidget);
+    },
+  );
 
   testWidgets('the game fades in over 180 ms', (tester) async {
     semantics = tester.ensureSemantics();

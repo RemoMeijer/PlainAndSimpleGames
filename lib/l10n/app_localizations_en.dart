@@ -252,6 +252,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'This game could not be opened. Its save is kept.';
 
   @override
+  String get shellStartupFailed =>
+      'The app could not open its storage. Please restart it.';
+
+  @override
   String get sessionHome => 'Home';
 
   @override

@@ -115,6 +115,22 @@ void main() {
       expect(c.elapsedMs, 3000);
     });
 
+    test(
+      'a game loaded while the app is hidden does not count until it shows',
+      () async {
+        addTearDown(() => _lifecycle(AppLifecycleState.resumed));
+        await _lifecycle(AppLifecycleState.hidden);
+        final c = await _load(_klondike);
+        c.play([_draw]);
+        _now = 60000;
+        expect(c.elapsedMs, 0, reason: 'background time is not play time');
+
+        await _lifecycle(AppLifecycleState.resumed);
+        _now = 62000;
+        expect(c.elapsedMs, 2000);
+      },
+    );
+
     test('stops when the screen goes; a resumed game counts on', () async {
       final first = await SessionController.load(
         _klondike,
