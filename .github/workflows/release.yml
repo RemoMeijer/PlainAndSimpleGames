@@ -1,10 +1,12 @@
 # Release builds: Android APKs (inspected by tool/check.sh --apk) and an unsigned iOS build.
-# Runs for version tags (v1.2.3) and when started by hand (Actions tab → Release builds → Run).
+# Runs for release tags (play-1.2.3 for a Google Play test build, v1.2.3 for production) and
+# when started by hand (Actions tab → Release builds → Run). tool/release.sh says to wait for it
+# before uploading: this is where the F-Droid scanner looks at the release commit.
 name: Release builds
 
 on:
   push:
-    tags: ['v*']
+    tags: ['v*', 'play-*']
   workflow_dispatch:
 
 permissions:

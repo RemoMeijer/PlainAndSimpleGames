@@ -40,6 +40,14 @@ case $kind in first | patch | minor | major | promote) ;; *) sed -n '2,8p' "$0";
 [[ $(git branch --show-current) == main ]] || die 'releases are made from main'
 [[ -z $(git status --porcelain) ]] || die 'uncommitted changes; commit or remove them first'
 
+# Work happens on more than one computer: a release from a main that lacks GitHub's newest
+# commits or tags would ship old code or reuse a version. Being ahead (unpushed work) is fine.
+git fetch -q --tags origin main || die 'cannot reach GitHub (git fetch); a release needs it'
+git merge-base --is-ancestor origin/main HEAD || die 'main is behind GitHub: git pull first'
+
+# Release tags are signed like every commit (GitHub shows them as Verified).
+[[ -n $(git config --get user.signingkey) ]] || die 'no signing key (git config user.signingkey)'
+
 current=$(sed -n 's/^version: *//p' pubspec.yaml)
 [[ $current =~ ^([0-9]+)\.([0-9]+)\.([0-9]+)\+([0-9]+)$ ]] || die "pubspec version '$current' is not X.Y.Z+N"
 x=${BASH_REMATCH[1]} y=${BASH_REMATCH[2]} z=${BASH_REMATCH[3]} n=${BASH_REMATCH[4]}
@@ -54,7 +62,7 @@ if [[ $kind == promote ]]; then
   printf 'Production release v%s: the bundle tested as %s, commit %s.\n' \
     "$name" "$latest" "$(git rev-list -n 1 "$latest" | cut -c1-12)"
   confirm "v$name"
-  git tag -a "v$name" -m "v$name" "$latest^{commit}"
+  git tag -s "v$name" -m "v$name" "$latest^{commit}"
   folder=$(ls -d "$releases/$name+"* 2>/dev/null | head -1 || true)
   [[ -n $folder ]] && date -I >"$folder/promoted.txt"
   printf '\nTagged v%s. Next, by hand:\n' "$name"
@@ -90,25 +98,33 @@ confirm "$version"
 tool/check.sh || die 'checks failed; nothing changed'
 
 # From here on files change: put them back if anything fails before the commit.
-undo() { git checkout -q -- pubspec.yaml "$changelogs" 2>/dev/null; git clean -fq -- "$changelogs"; }
+folder=$releases/$version
+undo() {
+  git checkout -q -- pubspec.yaml "$changelogs" 2>/dev/null
+  git clean -fq -- "$changelogs"
+  rm -rf "$folder"
+}
 trap 'undo; die "failed; changes undone"' ERR
 sed -i "s/^version: .*/version: $version/" pubspec.yaml
 for code in $((n * 10)) $((n * 10 + 1)) $((n * 10 + 2)); do printf '%s\n' "$notes" >"$changelogs/$code.txt"; done
 tool/build_play.sh
+mkdir -p "$folder"
+cp build/app/outputs/bundle/release/app-release.aab "$folder/"
+printf '%s\n' "$notes" >"$folder/whats-new.txt"
+(cd "$folder" && sha256sum app-release.aab >SHA256SUMS)
 git add pubspec.yaml "$changelogs"
 # The first release may change nothing (its version and notes are in already): tag HEAD then.
 git diff --cached --quiet || git commit -q -m "release: $version"
 trap - ERR
 
-git tag -a "play-$name" -m "$version"
-mkdir -p "$releases/$version"
-cp build/app/outputs/bundle/release/app-release.aab "$releases/$version/"
-printf '%s\n' "$notes" >"$releases/$version/whats-new.txt"
-git rev-parse HEAD >"$releases/$version/commit.txt"
-(cd "$releases/$version" && sha256sum app-release.aab >SHA256SUMS)
+git rev-parse HEAD >"$folder/commit.txt"
+git tag -s "play-$name" -m "$version" ||
+  die "committed, but the tag failed: run  git tag -s play-$name -m $version  yourself"
 
 printf '\nRelease %s is committed, tagged play-%s and saved in %s\nNext, by hand:\n' \
-  "$version" "$name" "$releases/$version"
-printf '  1. Play Console: upload %s/app-release.aab to the testing track, notes from whats-new.txt.\n' \
-  "$releases/$version"
-printf '  2. git push origin main play-%s\n' "$name"
+  "$version" "$name" "$folder"
+printf '  1. git push origin main play-%s\n' "$name"
+printf '  2. GitHub, Actions tab: wait until "Release builds" for play-%s is green\n' "$name"
+printf '     (it checks the same commit for internet access and Google code, F-Droid'"'"'s scanner).\n'
+printf '  3. Play Console: upload %s/app-release.aab to the testing track, notes from whats-new.txt.\n' \
+  "$folder"

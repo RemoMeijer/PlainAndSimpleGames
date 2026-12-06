@@ -37,8 +37,10 @@ the maintainer, at a terminal; it refuses CI and AI agents and asks for the vers
 - **A release** (`tool/release.sh first|patch|minor|major "What's new"`): all checks, the new
   version, "What's new" in `fastlane/metadata/android/en-US/changelogs/<versionCode>.txt` (for
   `N*10`, `N*10+1` and `N*10+2`, at most 500 characters), the Play bundle, a commit
-  `release: X.Y.Z+N` tagged `play-X.Y.Z`, and a copy of the bundle outside the repo. It goes to a
-  Google Play testing track first.
+  `release: X.Y.Z+N` tagged `play-X.Y.Z` (signed), and a copy of the bundle outside the repo. It
+  runs only on a `main` that has everything GitHub has. The commit and tag are pushed first; once
+  the "Release builds" run for the tag is green (F-Droid scanner, no INTERNET permission), the
+  bundle goes to a Google Play testing track.
 - **Production** (`tool/release.sh promote`): the tested bundle is promoted on Google Play, never
   rebuilt, and its commit gets `vX.Y.Z`. F-Droid builds those tags, and only those.
 - **Building and signing:** `tool/build_play.sh` builds the bundle with

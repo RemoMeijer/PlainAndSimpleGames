@@ -39,4 +39,11 @@ owner=$("$keytool" -printcert -jarfile "$aab" | sed -n 's/^Owner: //p' | head -1
 [[ -n $owner ]] || die 'the bundle is not signed'
 [[ $owner != *'Android Debug'* ]] || die 'the bundle is signed with the debug key'
 
+# The bundle's merged manifest (binary protobuf; its strings are stored as plain text) must not
+# ask for the internet (docs/ARCHITECTURE.md R3): a package could add it without anyone noticing.
+# The app ID must be found, or the manifest moved and this check would pass without looking.
+manifest=$(unzip -p "$aab" base/manifest/AndroidManifest.xml | tr -c '[:print:]' '\n')
+grep -q 'org\.plainsimplegames\.collection' <<<"$manifest" || die 'could not read the bundle manifest'
+! grep -q 'android\.permission\.INTERNET' <<<"$manifest" || die 'the bundle asks for the INTERNET permission'
+
 printf '\nPlay bundle %s (versionCode %d), signed by: %s\n%s\n' "$name" "$code" "$owner" "$aab"
