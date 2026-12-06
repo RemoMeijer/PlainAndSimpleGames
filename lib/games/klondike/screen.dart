@@ -16,6 +16,7 @@ import '../../retro/shape.dart';
 import '../../retro/system_bars.dart';
 import '../../session/session_controller.dart';
 import '../../session/settings.dart';
+import '../../session/settings_menu.dart';
 import '../../session/sound_effects.dart';
 import 'confirm_card.dart';
 import 'board.dart';
@@ -25,7 +26,7 @@ import 'frame.dart';
 import 'hud.dart';
 import 'input.dart';
 import 'motion.dart';
-import 'settings_menu.dart';
+import 'prefs.dart';
 import 'stats_panel.dart';
 import 'sounds.dart';
 import 'win_card.dart';
@@ -82,6 +83,10 @@ class _KlondikeScreenState extends State<KlondikeScreen>
 
   KlondikeController get _game => widget.controller;
 
+  /// The side of the stock and the waste: a screen preference, so a change applies at once,
+  /// to the game on screen too (docs/look.md §8.6).
+  late DeckSide _deck = widget.settings.prefsFor(klondikePrefs).deck;
+
   /// Once the last card has arrived, not while the finish still sends cards home.
   bool get _won => _game.outcome == Outcome.won && !_motion.isMoving;
 
@@ -92,6 +97,7 @@ class _KlondikeScreenState extends State<KlondikeScreen>
   void initState() {
     super.initState();
     _game.addListener(_onGameChanged);
+    widget.settings.addListener(_onSettingsChanged);
     _motion.addListener(_onMotion);
     _sounds = BoardSounds(_motion, widget.sound);
   }
@@ -111,6 +117,7 @@ class _KlondikeScreenState extends State<KlondikeScreen>
   @override
   void dispose() {
     _game.removeListener(_onGameChanged);
+    widget.settings.removeListener(_onSettingsChanged);
     _sounds.dispose();
     _motion.dispose();
     _win.dispose();
@@ -125,7 +132,7 @@ class _KlondikeScreenState extends State<KlondikeScreen>
       if (!_win.isDismissed) _win.value = 0;
     } else if (_win.isDismissed && _cascade.flight == null) {
       _animate
-          ? _cascade.start(context, _game.state, _game.seed)
+          ? _cascade.start(context, _game.state, _game.seed, deck: _deck)
           : _showWin(rise: false);
     }
   }
@@ -138,6 +145,12 @@ class _KlondikeScreenState extends State<KlondikeScreen>
   void _showWin({required bool rise}) {
     if (_win.isDismissed) widget.sound.play(SoundEffect.place);
     rise ? unawaited(_win.forward()) : _win.value = 1;
+  }
+
+  /// The board takes a new deck side at once; the cards jump to their new places.
+  void _onSettingsChanged() {
+    final deck = widget.settings.prefsFor(klondikePrefs).deck;
+    if (deck != _deck) setState(() => _deck = deck);
   }
 
   /// Every change of the game is shown at once and the chips updated. When the change came
@@ -241,7 +254,7 @@ class _KlondikeScreenState extends State<KlondikeScreen>
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final colors = RetroColors.of(context);
-    final f = TableFrame.of(context);
+    final f = TableFrame.of(context, deck: _deck);
     final home = RetroChipButton(
       semanticLabel: l10n.klondikeHome,
       icon: const Icon(Icons.home_outlined),
@@ -249,7 +262,7 @@ class _KlondikeScreenState extends State<KlondikeScreen>
     );
     final settings = SettingsButton(
       settings: widget.settings,
-      rules: _game.rules,
+      gameRows: _settingsRows,
       alignRight: !f.sideways,
     );
     final stats = RetroChipButton(
@@ -300,6 +313,7 @@ class _KlondikeScreenState extends State<KlondikeScreen>
                   onCardTap: _onCardTap,
                   onStockTap: _onStockTap,
                   onCardDrop: _onDrop,
+                  deck: _deck,
                   top: f.boardTop,
                   bottom: f.boardBottom,
                 ),
@@ -361,6 +375,52 @@ class _KlondikeScreenState extends State<KlondikeScreen>
         ),
       ),
     );
+  }
+
+  /// Solitaire's own rows of the settings menu (look.md §8.6), above the app-wide ones: Draw, a
+  /// rule that counts from the next deal (game sheet §2), and Deck, which applies at once.
+  List<SettingsRow<Object?>> _settingsRows(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final settings = widget.settings;
+    final rules = _game.rules;
+    return [
+      SettingsRow<DrawCount>(
+        label: l10n.klondikeSettingDraw,
+        value: settings.optionsFor(rules).draw,
+        choices: [
+          (
+            value: DrawCount.one,
+            label: l10n.klondikeDrawOne,
+            semanticLabel: l10n.klondikeDrawOneCard,
+          ),
+          (
+            value: DrawCount.three,
+            label: l10n.klondikeDrawThree,
+            semanticLabel: l10n.klondikeDrawThreeCards,
+          ),
+        ],
+        onChanged: (draw) =>
+            settings.setOptions(rules, KlondikeOptions(draw: draw)),
+      ),
+      SettingsRow<DeckSide>(
+        label: l10n.klondikeSettingDeck,
+        value: settings.prefsFor(klondikePrefs).deck,
+        choices: [
+          (
+            value: DeckSide.left,
+            label: l10n.klondikeDeckLeft,
+            semanticLabel: l10n.klondikeDeckLeftLabel,
+          ),
+          (
+            value: DeckSide.right,
+            label: l10n.klondikeDeckRight,
+            semanticLabel: l10n.klondikeDeckRightLabel,
+          ),
+        ],
+        onChanged: (deck) =>
+            settings.setPrefs(klondikePrefs, KlondikePrefs(deck: deck)),
+      ),
+    ];
   }
 
   /// Going home finishes a deal or a group at once (look.md §10.4), with no cascade.

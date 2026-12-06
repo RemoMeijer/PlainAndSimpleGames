@@ -192,16 +192,27 @@ final class Cascade extends ChangeNotifier {
   static const _margin = 12.0;
   static const _columns = 8;
 
-  /// Throws the cards of [won], the board on screen, from their foundations; [seed] picks the
-  /// throws, so a game's cascade is the same every time.
-  void start(BuildContext context, KlondikeState won, int seed) {
-    final f = TableFrame.of(context);
+  /// Throws the cards of [won], the board on screen with the [deck] on its side, from their
+  /// foundations; [seed] picks the throws, so a game's cascade is the same every time.
+  void start(
+    BuildContext context,
+    KlondikeState won,
+    int seed, {
+    required DeckSide deck,
+  }) {
+    final f = TableFrame.of(context, deck: deck);
     final screen = MediaQuery.sizeOf(context);
     final board = Size(
       screen.width - f.left - f.right,
       screen.height - f.top - f.bottom,
     );
-    final placed = layout(won, board, top: f.boardTop, bottom: f.boardBottom);
+    final placed = layout(
+      won,
+      board,
+      deck: deck,
+      top: f.boardTop,
+      bottom: f.boardBottom,
+    );
     _flight = CascadeFlight(won, placed, board, seed);
     _drawAtlas(
       placed.cardSize,

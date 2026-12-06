@@ -1,0 +1,389 @@
+import 'dart:async';
+import 'dart:math' as math;
+
+import 'package:material_ui/material_ui.dart';
+
+import '../l10n/app_localizations.dart';
+import '../retro/chip_button.dart';
+import '../retro/chip_switch.dart';
+import '../retro/colors.dart';
+import '../retro/printed_card.dart';
+import '../retro/shape.dart';
+import '../retro/type.dart';
+import 'settings.dart';
+
+/// One row of the settings menu (docs/look.md §8.6): a label, an optional screen-reader [hint]
+/// and a switch of [choices], the one whose value is [value] lit. A game gives its own rows;
+/// the menu adds the app-wide ones.
+final class SettingsRow<T> {
+  const SettingsRow({
+    required this.label,
+    required this.value,
+    required this.choices,
+    required this.onChanged,
+    this.hint,
+  });
+
+  final String label;
+  final String? hint;
+  final T value;
+  final List<RetroSwitchChoice<T>> choices;
+
+  /// Gets the value of the chip tapped, also when it is the lit one.
+  final ValueChanged<T> onChanged;
+
+  /// The row's switch, its chips [tileWidth] wide. Built here, where [T] is known: the menu
+  /// holds rows of several types as `SettingsRow<Object?>`, and reading [onChanged] through
+  /// that type would fail its runtime type check.
+  Widget _switch(double tileWidth) => RetroChipSwitch<T>(
+    value: value,
+    choices: choices,
+    tileWidth: tileWidth,
+    onChanged: onChanged,
+  );
+}
+
+/// The game's own rows of the settings menu, read from [SettingsController] each time the menu
+/// builds, so they show the values of the moment. Give each row its type argument
+/// (`SettingsRow<DrawCount>(…)`): in a list of `SettingsRow<Object?>` it is inferred as
+/// `Object?` otherwise.
+typedef SettingsRows = List<SettingsRow<Object?>> Function(
+  BuildContext context,
+);
+
+/// The settings chip of a game screen (docs/look.md §8.1) and the menu it opens (§8.6): a
+/// printed card that drops onto the table under the chip, with the game's own rows, then under
+/// a thin line the app-wide Sound and Look, every switch equally wide and, while they fit, in
+/// a second column beside the labels. A change applies and is saved at once. Tapping the chip again, anywhere outside the menu or
+/// system back closes it; there is no dimmed backdrop.
+class SettingsButton extends StatefulWidget {
+  const SettingsButton({
+    required this.settings,
+    required this.gameRows,
+    required this.alignRight,
+    super.key,
+  });
+
+  final SettingsController settings;
+
+  /// The game's own rows, above the line.
+  final SettingsRows gameRows;
+
+  /// Whether the menu lies right-aligned under the chip, as at the top right of an upright
+  /// screen; otherwise left-aligned, as at the top of a sideways screen's left gutter.
+  final bool alignRight;
+
+  /// Opening, and closing the same way backwards (§8.6).
+  static const openDuration = Duration(milliseconds: 160);
+
+  static const menuWidth = 270.0;
+
+  /// How far below the chip's box the menu's top lies: past the chip's edge strip. Not given
+  /// by the sheet.
+  static const drop = 10.0;
+
+  @override
+  State<SettingsButton> createState() => _SettingsButtonState();
+}
+
+class _SettingsButtonState extends State<SettingsButton>
+    with SingleTickerProviderStateMixin {
+  final _portal = OverlayPortalController();
+  final _link = LayerLink();
+  final _chip = GlobalKey();
+  late final _open =
+      AnimationController(vsync: this, duration: SettingsButton.openDuration)
+        ..addStatusListener((status) {
+          if (status.isDismissed) _portal.hide();
+        });
+  late final _curve = CurvedAnimation(parent: _open, curve: Curves.ease);
+
+  /// Open, or opening; false while it closes.
+  bool _isOpen = false;
+
+  /// The most height the menu may take, worked out as it opens.
+  double _room = double.infinity;
+
+  @override
+  void dispose() {
+    _curve.dispose();
+    _open.dispose();
+    super.dispose();
+  }
+
+  void _toggle() => setState(() {
+    _isOpen = !_isOpen;
+    if (_isOpen) {
+      _room = _roomBelowChip();
+      _portal.show();
+    }
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _open.value = _isOpen ? 1 : 0;
+    } else {
+      unawaited(_isOpen ? _open.forward() : _open.reverse());
+    }
+  });
+
+  /// From the menu's top down to the screen's bottom inset, keeping as far from it as the menu
+  /// lies below the chip. Stacked rows (large text) can need more on a sideways phone: the
+  /// menu then scrolls rather than run off the screen.
+  double _roomBelowChip() {
+    final chip = _chip.currentContext!.findRenderObject()! as RenderBox;
+    final top =
+        chip.localToGlobal(Offset(0, chip.size.height)).dy +
+        SettingsButton.drop;
+    final bottom =
+        MediaQuery.sizeOf(context).height -
+        MediaQuery.paddingOf(context).bottom -
+        SettingsButton.drop;
+    return math.max(0, bottom - top);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final right = widget.alignRight;
+    // System back closes an open menu first, like a tap outside it, rather than leaving the
+    // screen with the menu still drawn over the fading route.
+    return PopScope(
+      canPop: !_isOpen,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && _isOpen) _toggle();
+      },
+      child: OverlayPortal(
+        controller: _portal,
+        overlayChildBuilder: (context) => Positioned.fill(
+          child: Stack(
+            children: [
+              if (_isOpen)
+                Positioned.fill(
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: _toggle,
+                  ),
+                ),
+              CompositedTransformFollower(
+                link: _link,
+                targetAnchor: right
+                    ? Alignment.bottomRight
+                    : Alignment.bottomLeft,
+                followerAnchor: right ? Alignment.topRight : Alignment.topLeft,
+                offset: const Offset(0, SettingsButton.drop),
+                child: AnimatedBuilder(
+                  animation: _curve,
+                  // It lifts in from 8 pt higher, scale 0.97 → 1, opacity 0 → 1 (§8.6).
+                  builder: (context, menu) => Opacity(
+                    opacity: _curve.value,
+                    child: Transform.translate(
+                      offset: Offset(0, -8 * (1 - _curve.value)),
+                      child: Transform.scale(
+                        scale: .97 + .03 * _curve.value,
+                        child: menu,
+                      ),
+                    ),
+                  ),
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(maxHeight: _room),
+                    child: SettingsMenu(
+                      settings: widget.settings,
+                      gameRows: widget.gameRows,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+        child: CompositedTransformTarget(
+          key: _chip,
+          link: _link,
+          child: RetroChipButton(
+            semanticLabel: l10n.sessionSettings,
+            icon: const Icon(Icons.tune),
+            onPressed: _toggle,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The printed card of the menu: `paper` + grain, radius `radiusLid`, the win card's edge and
+/// shadow, 16 pt padding, one switch per row (§8.6).
+class SettingsMenu extends StatelessWidget {
+  const SettingsMenu({
+    required this.settings,
+    required this.gameRows,
+    super.key,
+  });
+
+  final SettingsController settings;
+
+  final SettingsRows gameRows;
+
+  /// The gap between the label column and the switches.
+  static const _gap = 12.0;
+
+  @override
+  Widget build(BuildContext context) => CustomPaint(
+    painter: PrintedCardPainter(
+      RetroColors.of(context),
+      radius: RetroShape.radiusLid,
+    ),
+    child: SizedBox(
+      width: SettingsButton.menuWidth,
+      // Scrolls only when it is given less height than it needs (see SettingsButton).
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(16),
+        child: ListenableBuilder(
+          listenable: settings,
+          builder: (context, _) =>
+              _rows(context, gameRows(context), _appRows(context)),
+        ),
+      ),
+    ),
+  );
+
+  /// Sound and Look, in every game's menu: there is no settings chip on the home screen.
+  List<SettingsRow<Object?>> _appRows(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final now = settings.settings;
+    return [
+      SettingsRow<bool>(
+        label: l10n.sessionSettingSound,
+        value: now.sound,
+        choices: [
+          (
+            value: true,
+            label: l10n.sessionOn,
+            semanticLabel: l10n.sessionSoundOn,
+          ),
+          (
+            value: false,
+            label: l10n.sessionOff,
+            semanticLabel: l10n.sessionSoundOff,
+          ),
+        ],
+        onChanged: (sound) =>
+            settings.settings = settings.settings.copyWith(sound: sound),
+      ),
+      SettingsRow<LookSetting>(
+        label: l10n.sessionSettingLook,
+        hint: l10n.sessionLookHint,
+        value: now.look,
+        choices: [
+          (
+            value: LookSetting.day,
+            label: l10n.sessionLookDay,
+            semanticLabel: l10n.sessionLookDayLabel,
+          ),
+          (
+            value: LookSetting.night,
+            label: l10n.sessionLookNight,
+            semanticLabel: l10n.sessionLookNightLabel,
+          ),
+        ],
+        // Auto lights neither tile; tapping the lit one again turns it off.
+        onChanged: (look) => settings.settings = settings.settings.copyWith(
+          look: look == settings.settings.look ? LookSetting.auto : look,
+        ),
+      ),
+    ];
+  }
+
+  Widget _rows(
+    BuildContext context,
+    List<SettingsRow<Object?>> game,
+    List<SettingsRow<Object?>> app,
+  ) {
+    final colors = RetroColors.of(context);
+    final style = RetroType.chipLabel.copyWith(color: colors.ink);
+    final scaler = MediaQuery.textScalerOf(context);
+    double textWidth(String text) {
+      final painter = TextPainter(
+        text: TextSpan(text: text.toUpperCase(), style: style),
+        textDirection: TextDirection.ltr,
+        textScaler: scaler,
+      )..layout();
+      final width = painter.width;
+      painter.dispose();
+      return width;
+    }
+
+    final all = [...game, ...app];
+    // Every tile of every row is as wide as the widest label (plus the chip's padding and the
+    // tracking it adds on the left), so the switches match.
+    final tile = [
+      RetroShape.minTouchTarget,
+      for (final row in all)
+        for (final choice in row.choices)
+          textWidth(choice.label) +
+              2 * RetroChipButton.padding +
+              style.letterSpacing!,
+    ].reduce(math.max);
+    final switchWidth = [
+      for (final row in all)
+        row.choices.length * tile + 2 * RetroChipSwitch.inset,
+    ].reduce(math.max);
+    final labelWidth = [for (final row in all) textWidth(row.label)]
+        .reduce(math.max);
+    const inside = SettingsButton.menuWidth - 32;
+    // At large text the switches no longer fit beside their labels: all of them drop under
+    // theirs together, so they stay aligned.
+    final stacked = labelWidth + _gap + switchWidth > inside;
+    Widget row(SettingsRow<Object?> row) {
+      // Shrinks if even alone on its line it is too wide (at the largest text).
+      final control = ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: inside),
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
+          child: row._switch(tile),
+        ),
+      );
+      final text = Semantics(
+        hint: row.hint,
+        child: Text(row.label.toUpperCase(), style: style, maxLines: 1),
+      );
+      return ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: RetroShape.minTouchTarget),
+        child: stacked
+            ? Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [text, const SizedBox(height: 4), control],
+              )
+            : Row(
+                children: [
+                  SizedBox(width: labelWidth + _gap, child: text),
+                  control,
+                ],
+              ),
+      );
+    }
+
+    List<Widget> spaced(List<SettingsRow<Object?>> rows) => [
+      for (final (i, r) in rows.indexed) ...[
+        if (i > 0) const SizedBox(height: 8),
+        row(r),
+      ],
+    ];
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        ...spaced(game),
+        // The game's own settings above, the app-wide ones below; no headings.
+        if (game.isNotEmpty) ...[
+          const SizedBox(height: 10),
+          SizedBox(
+            height: 1,
+            width: double.infinity,
+            child: ColoredBox(color: colors.paperEdge),
+          ),
+          const SizedBox(height: 10),
+        ],
+        ...spaced(app),
+      ],
+    );
+  }
+}

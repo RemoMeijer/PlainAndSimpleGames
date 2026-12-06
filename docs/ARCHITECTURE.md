@@ -182,7 +182,7 @@ Files live in the app's private folder (`AppStorage`, `lib/platform/storage.dart
 
 | File | Contents |
 |------|----------|
-| `settings.json` | theme, animations, sound, default options per game (model: `lib/session/settings.dart`) |
+| `settings.json` | sound, look, default options per game, screen preferences per game (model: `lib/session/settings.dart`) |
 | `stats.json` | counters per game and stats key |
 | `saves/<gameId>.json` | the one current game of that type: in progress, or finished until the next deal |
 
@@ -224,9 +224,17 @@ Total well under 50 KB; nothing grows over time.
   `Session`, saves after every move group and follows the app lifecycle. A game screen listens
   only to it. The page shown when a game cannot be loaded (`load_failed_page.dart`) lives there
   too. No state-management package.
+- **Settings** come in three kinds, all in `settings.json`. A game's **options** change its
+  rules: they live in core `Rules`, count from the next deal and split the stats (Draw). A
+  game's **screen preferences** change only how its screen lies: its own UI code reads them
+  through a `PrefsCodec`, they apply at once and split nothing (Deck). **App-wide
+  preferences** hold for every screen (Sound, Look). A new setting is an option only if it
+  changes what a move means or what a game counts. The settings menu
+  (`lib/session/settings_menu.dart`) shows the game's rows above the app-wide ones.
 - **Layout.** Card games use a pure function `layout(state, size, theme)` that returns every
-  card's position; it is unit-tested at several sizes and depends only on the size (Android
-  ignores orientation locks on large screens). One widget per card, keyed by the card; after a
+  card's position; it is unit-tested at several sizes and depends only on the size and the
+  game's screen preferences, never on the orientation (Android ignores orientation locks on
+  large screens). One widget per card, keyed by the card; after a
   move each card animates from its old to its new position.
 - **Input.** Tap = the best legal move, drag = an explicit move. No double-tap handlers (they
   delay every single tap). Drags stay out of the system back-gesture zones.

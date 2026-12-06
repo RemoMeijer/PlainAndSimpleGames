@@ -1,11 +1,13 @@
+import 'dart:ui';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:plainsimplegames/games/klondike/card_motion.dart';
 import 'package:plainsimplegames/games/klondike/confirm_card.dart';
 import 'package:plainsimplegames/games/klondike/motion.dart';
-import 'package:plainsimplegames/games/klondike/settings_menu.dart';
 import 'package:plainsimplegames/games/klondike/stats_panel.dart';
 import 'package:plainsimplegames/games/klondike/win_card.dart';
 import 'package:plainsimplegames/retro/chip_button.dart';
+import 'package:plainsimplegames/session/settings_menu.dart';
 import 'package:plainsimplegames_core/engine/rules.dart';
 import 'package:plainsimplegames_core/games/klondike/move.dart';
 import 'package:plainsimplegames_core/games/klondike/options.dart';
@@ -406,4 +408,24 @@ void main() {
       }
     },
   );
+
+  for (final view in const [Size(360, 780), Size(844, 390)]) {
+    testWidgets('$view: by default the stock lies at the right (docs/look.md '
+        '§8.1)', (tester) async {
+      final c = await pumpScreen(tester, screen: view);
+      final stock = shownRect(tester, c.state.piles[stockPile].last);
+      final slots = boardLayout(tester, c.state).slots;
+      expect(stock.left, greaterThan(view.width / 2));
+      expect(stock.left, greaterThanOrEqualTo(slots.last.left));
+      final sideways = view.width > view.height;
+      for (var f = 0; f < 4; f++) {
+        final foundation = slots[firstFoundationPile + f];
+        // Upright the foundations come first in the top row, then the waste; sideways they
+        // stand in the stock's column.
+        sideways
+            ? expect(foundation.left, moreOrLessEquals(stock.left))
+            : expect(foundation.right, lessThan(slots[wastePile].left));
+      }
+    });
+  }
 }

@@ -96,9 +96,9 @@ void main() {
     await tester.pumpAndSettle();
     expect(_table(tester), same(RetroColors.light));
     final lit = find.byWidgetPredicate((w) => w is RetroChipButton && w.accent);
-    expect(lit, findsNWidgets(3), reason: 'Draw, Sound and Day');
+    expect(lit, findsNWidgets(4), reason: 'Draw, Deck, Sound and Day');
     await tester.tap(chip('Look: day'));
     await tester.pumpAndSettle();
-    expect(lit, findsNWidgets(2), reason: 'Auto lights neither Look tile');
+    expect(lit, findsNWidgets(3), reason: 'Auto lights neither Look tile');
   });
 }

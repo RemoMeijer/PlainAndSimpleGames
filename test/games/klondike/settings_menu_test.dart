@@ -1,14 +1,14 @@
 import 'dart:io';
 
-import 'package:flutter/scheduler.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:plainsimplegames/games/klondike/settings_menu.dart';
+import 'package:plainsimplegames/games/klondike/board.dart';
+import 'package:plainsimplegames/games/klondike/prefs.dart';
 import 'package:plainsimplegames/platform/sound.dart';
-import 'package:plainsimplegames/retro/chip_button.dart';
+import 'package:plainsimplegames/platform/storage.dart';
 import 'package:plainsimplegames/retro/chip_switch.dart';
 import 'package:plainsimplegames/session/settings.dart';
-import 'package:plainsimplegames/platform/storage.dart';
+import 'package:plainsimplegames/session/settings_menu.dart';
 import 'package:plainsimplegames_core/games/klondike/options.dart';
 import 'package:plainsimplegames_core/games/klondike/state.dart';
 
@@ -16,18 +16,11 @@ import '../../platform/fake_sound.dart';
 import '../../session/real_io.dart';
 import 'harness.dart';
 
-// Deal 6 (draw 1): 3♦ (pile 9) fits on 4♠ (pile 6).
+// Solitaire's own part of the settings menu (docs/look.md §8.6) and where the chip lies; the
+// menu itself is tested in test/session/settings_menu_test.dart.
+// Deal 6 (draw 1): 3♦ (pile 9) fits on 4♠ (pile 6); the stock gives T♠ first.
 
-const _ms = Duration(milliseconds: 1);
-
-Finder get _menu => find.byType(RetroChipSwitch<DrawCount>);
-
-/// The menu's opacity right now.
-double _opacity(WidgetTester tester) => tester
-    .widget<Opacity>(
-      find.ancestor(of: _menu, matching: find.byType(Opacity)).first,
-    )
-    .opacity;
+Finder get _menu => find.byType(SettingsMenu);
 
 /// Waits until `settings.json` in [storage] holds [text].
 Future<void> _saved(WidgetTester tester, AppStorage storage, String text) {
@@ -43,71 +36,102 @@ Future<void> _tapChoice(WidgetTester tester, String label) async {
   await tester.pumpAndSettle();
 }
 
+Future<void> _openMenu(WidgetTester tester) async {
+  await tester.tap(chip('Settings'));
+  await tester.pumpAndSettle();
+}
+
+/// Closes the menu with a tap on the table outside it.
+Future<void> _closeMenu(WidgetTester tester) async {
+  await tester.tapAt(const Offset(180, 700));
+  await tester.pumpAndSettle();
+}
+
 void main() {
-  _largeText();
-  _aligned();
   testWidgets(
-    'the settings chip lies at the top right, level with Home, and opens the menu '
-    'under it in 160 ms; tapping it again closes it the same way',
+    'the settings chip lies at the top right, level with Home, the menu '
+    'right-aligned under it',
     (tester) async {
       await pumpScreen(tester);
       final settings = tester.getRect(chip('Settings'));
       final home = tester.getRect(chip('Home'));
       expect(settings.top, home.top);
       expect(settings.right, 360 - 14);
-      expect(_menu, findsNothing);
-
-      await tester.tap(chip('Settings'));
-      await tester.pump();
-      await tester.pump(_ms * 80);
-      expect(_opacity(tester), inExclusiveRange(0, 1));
-      await tester.pump(_ms * 81);
-      expect(_opacity(tester), 1);
-      expect(SchedulerBinding.instance.transientCallbackCount, 0);
-      final card = tester.getRect(find.byType(SettingsMenu));
-      expect(card.width, 260);
-      expect(
-        card.right,
-        settings.right,
-        reason: 'right-aligned under the chip',
-      );
+      await _openMenu(tester);
+      final card = tester.getRect(_menu);
+      expect(card.width, 270);
+      expect(card.right, settings.right);
       expect(card.top, greaterThan(settings.bottom));
-
-      // The chip lies under the menu's outside, which closes the menu the same way.
-      await tester.tap(chip('Settings'), warnIfMissed: false);
-      await tester.pump();
-      await tester.pump(_ms * 80);
-      expect(_opacity(tester), inExclusiveRange(0, 1));
-      await tester.pump(_ms * 81);
-      expect(_menu, findsNothing);
-      expect(SchedulerBinding.instance.transientCallbackCount, 0);
     },
   );
 
-  testWidgets('system back closes an open menu first, then leaves the screen', (
-    tester,
-  ) async {
-    await pumpScreen(tester, overHome: true);
-    await tester.tap(chip('Settings'));
-    await tester.pumpAndSettle();
-    await tester.binding.handlePopRoute();
-    await tester.pumpAndSettle();
-    expect(_menu, findsNothing);
-    expect(find.text(homeText), findsNothing, reason: 'still on the game');
+  testWidgets('sideways the chip lies next to Home, the menu under it on the '
+      'screen', (tester) async {
+    await pumpScreen(tester, screen: const Size(844, 390));
+    final home = tester.getRect(chip('Home'));
+    final settings = tester.getRect(chip('Settings'));
+    expect(settings.top, home.top);
+    expect(settings.left, greaterThan(home.right));
+    await _openMenu(tester);
+    final menu = tester.getRect(_menu);
+    expect(menu.left, settings.left);
+    expect(menu.top, greaterThan(settings.bottom));
+    expect(menu.bottom, lessThan(390));
+  });
 
-    await tester.binding.handlePopRoute();
-    await tester.pumpAndSettle();
-    expect(find.text(homeText), findsOneWidget);
+  testWidgets('its rows: Draw and Deck, a line, then Sound and Look, every '
+      'switch as wide', (tester) async {
+    final semantics = tester.ensureSemantics();
+    await pumpScreen(tester);
+    await _openMenu(tester);
+    final tops = [
+      for (final label in ['DRAW', 'DECK', 'SOUND', 'LOOK'])
+        tester.getRect(find.text(label)).top,
+    ];
+    for (var i = 1; i < tops.length; i++) {
+      expect(tops[i], greaterThan(tops[i - 1]));
+    }
+    final switches = [
+      tester.getRect(find.byType(RetroChipSwitch<DrawCount>)),
+      tester.getRect(find.byType(RetroChipSwitch<DeckSide>)),
+      tester.getRect(find.byType(RetroChipSwitch<bool>)),
+      tester.getRect(find.byType(RetroChipSwitch<LookSetting>)),
+    ];
+    for (final r in switches) {
+      expect(r.width, switches.first.width);
+      expect(r.left, switches.first.left);
+    }
+    for (final (label, selected) in [
+      ('Draw 1 card, from the next game', true),
+      ('Draw 3 cards, from the next game', false),
+      ('Deck on the left', false),
+      ('Deck on the right', true),
+    ]) {
+      expect(
+        tester.getSemantics(chip(label)),
+        isSemantics(
+          label: label,
+          isButton: true,
+          hasSelectedState: true,
+          isSelected: selected,
+          isInMutuallyExclusiveGroup: true,
+          hasTapAction: true,
+        ),
+        reason: label,
+      );
+    }
+    semantics.dispose();
   });
 
   testWidgets('a tap outside the menu closes it and does nothing else', (
     tester,
   ) async {
-    final c = await pumpScreen(tester);
+    final settings = await loadSettings(tester, tempStorage());
+    // The stock lies left of the menu with the deck on the left: a tap on it would draw.
+    settings.setPrefs(klondikePrefs, const KlondikePrefs(deck: DeckSide.left));
+    final c = await pumpScreen(tester, settings: settings);
     final start = c.state;
-    await tester.tap(chip('Settings'));
-    await tester.pumpAndSettle();
-    // The stock lies left of the menu: a tap on it would draw.
+    await _openMenu(tester);
     await tapSlot(tester, start, stockPile);
     await tester.pumpAndSettle();
     expect(_menu, findsNothing);
@@ -124,13 +148,16 @@ void main() {
       final storage = tempStorage();
       final settings = await loadSettings(tester, storage);
       final c = await pumpScreen(tester, settings: settings);
-      await tester.tap(chip('Settings'));
-      await tester.pumpAndSettle();
+      await _openMenu(tester);
       await _tapChoice(tester, 'Draw 3 cards, from the next game');
 
       expect(settings.optionsFor(rules).draw, DrawCount.three);
       expect(c.state.draw, DrawCount.one, reason: 'the running game keeps it');
-      final selected = tester.widget<RetroChipSwitch<DrawCount>>(_menu).value;
+      final selected = tester
+          .widget<RetroChipSwitch<DrawCount>>(
+            find.byType(RetroChipSwitch<DrawCount>),
+          )
+          .value;
       expect(selected, DrawCount.three);
       await _saved(tester, storage, '"draw":3');
       // A new start of the app: a storage of its own on the same folder.
@@ -141,11 +168,60 @@ void main() {
       expect(reloaded.optionsFor(rules).draw, DrawCount.three);
 
       // Outside the menu, then Deal again: the game has not started, so it deals at once.
-      await tester.tapAt(const Offset(180, 400));
-      await tester.pumpAndSettle();
+      await _closeMenu(tester);
       await tester.tap(chip('Deal again'));
       await tester.pumpAndSettle();
       expect(c.state.draw, DrawCount.three);
+    },
+  );
+
+  testWidgets(
+    'Deck moves the stock and the waste at once, mid-game; it is saved as a '
+    'screen preference, not an option, and survives a reload',
+    (tester) async {
+      final storage = tempStorage();
+      final settings = await loadSettings(tester, storage);
+      final c = await pumpScreen(tester, settings: settings);
+      await tapSlot(tester, c.state, stockPile);
+      await tester.pumpAndSettle();
+      final drawn = c.state;
+      final stockTop = drawn.piles[stockPile].last;
+      final wasteTop = drawn.piles[wastePile].last;
+      expect(shownRect(tester, stockTop).left, greaterThan(180));
+
+      await _openMenu(tester);
+      await tester.tap(chip('Deck on the left'));
+      // One frame: no animation, the cards are simply there.
+      await tester.pump();
+      expect(settings.prefsFor(klondikePrefs).deck, DeckSide.left);
+      expect(
+        tester.widget<KlondikeBoard>(find.byType(KlondikeBoard)).deck,
+        DeckSide.left,
+      );
+      expect(c.state, same(drawn), reason: 'no move, the same game');
+      expectAllInPlace(tester, drawn);
+      expect(shownRect(tester, stockTop).right, lessThan(180));
+      expect(
+        shownRect(tester, wasteTop).left,
+        greaterThan(shownRect(tester, stockTop).right),
+      );
+      expect(settings.optionsFor(rules).draw, DrawCount.one);
+      expect(settings.settings.options, isEmpty, reason: 'not an option');
+
+      await _saved(tester, storage, '"prefs":{"klondike":{"deck":"left"}}');
+      final reloaded = await loadSettings(
+        tester,
+        AppStorage(storage.directory),
+      );
+      expect(reloaded.prefsFor(klondikePrefs).deck, DeckSide.left);
+
+      // Taps follow the stock to its new place.
+      await tester.pumpAndSettle();
+      await _closeMenu(tester);
+      await tapSlot(tester, drawn, stockPile);
+      await tester.pumpAndSettle();
+      expect(c.state.piles[wastePile], hasLength(2));
+      expectAllInPlace(tester, c.state);
     },
   );
 
@@ -154,22 +230,14 @@ void main() {
     final settings = await loadSettings(tester, storage);
     final sound = FakeSound();
     await pumpScreen(tester, settings: settings, sound: sound);
-    await tester.tap(chip('Settings'));
-    await tester.pumpAndSettle();
+    await _openMenu(tester);
     await _tapChoice(tester, 'Sound off');
     expect(settings.settings.sound, isFalse);
-    expect(
-      tester
-          .widget<RetroChipSwitch<bool>>(find.byType(RetroChipSwitch<bool>))
-          .value,
-      isFalse,
-    );
     // The press of Off itself still sounded.
     expect(sound.played.last, SoundEffect.press);
 
     sound.played.clear();
-    await tester.tapAt(const Offset(180, 400));
-    await tester.pumpAndSettle();
+    await _closeMenu(tester);
     await tapCard(tester, card('3d'));
     await tapCard(tester, card('7h'));
     await tester.tap(chip('Undo'));
@@ -180,145 +248,5 @@ void main() {
     // A new start of the app: a storage of its own on the same folder.
     final reloaded = await loadSettings(tester, AppStorage(storage.directory));
     expect(reloaded.settings.sound, isFalse);
-  });
-
-  testWidgets('choosing a switch chip presses it with the press sound', (
-    tester,
-  ) async {
-    final sound = FakeSound();
-    await pumpScreen(tester, sound: sound);
-    sound.played.clear();
-    await tester.tap(chip('Settings'));
-    await tester.pumpAndSettle();
-    await _tapChoice(tester, 'Draw 3 cards, from the next game');
-    expect(sound.played, [SoundEffect.press, SoundEffect.press]);
-  });
-
-  testWidgets('with reduced motion the menu opens and closes at once', (
-    tester,
-  ) async {
-    await pumpScreen(tester, reduceMotion: true);
-    await tester.tap(chip('Settings'));
-    await tester.pump();
-    expect(_opacity(tester), 1);
-    expect(SchedulerBinding.instance.transientCallbackCount, 0);
-    await tester.tap(chip('Settings'), warnIfMissed: false);
-    await tester.pump();
-    expect(_menu, findsNothing);
-  });
-
-  testWidgets('sideways the chip lies next to Home, the menu under it on the '
-      'screen', (tester) async {
-    await pumpScreen(tester, screen: const Size(844, 390));
-    final home = tester.getRect(chip('Home'));
-    final settings = tester.getRect(chip('Settings'));
-    expect(settings.top, home.top);
-    expect(settings.left, greaterThan(home.right));
-    await tester.tap(chip('Settings'));
-    await tester.pumpAndSettle();
-    final menu = tester.getRect(find.byType(SettingsMenu));
-    expect(menu.left, settings.left);
-    expect(menu.top, greaterThan(settings.bottom));
-    expect(menu.bottom, lessThan(390));
-  });
-
-  testWidgets('the menu controls have screen-reader labels and states', (
-    tester,
-  ) async {
-    final semantics = tester.ensureSemantics();
-    await pumpScreen(tester);
-    expect(
-      tester.getSemantics(chip('Settings')),
-      isSemantics(label: 'Settings', isButton: true, hasTapAction: true),
-    );
-    await tester.tap(chip('Settings'));
-    await tester.pumpAndSettle();
-    for (final (label, selected) in [
-      ('Draw 1 card, from the next game', true),
-      ('Draw 3 cards, from the next game', false),
-      ('Sound on', true),
-      ('Sound off', false),
-    ]) {
-      expect(
-        tester.getSemantics(chip(label)),
-        isSemantics(
-          label: label,
-          isButton: true,
-          hasSelectedState: true,
-          isSelected: selected,
-          isInMutuallyExclusiveGroup: true,
-          hasTapAction: true,
-        ),
-        reason: label,
-      );
-    }
-    expect(find.text('DRAW'), findsOneWidget);
-    expect(find.text('SOUND'), findsOneWidget);
-    semantics.dispose();
-  });
-}
-
-void _aligned() {
-  testWidgets('the three switches are equally wide and the columns line up', (
-    tester,
-  ) async {
-    await pumpScreen(tester);
-    await tester.tap(chip('Settings'));
-    await tester.pumpAndSettle();
-    final switches = [
-      tester.getRect(find.byType(RetroChipSwitch<DrawCount>)),
-      tester.getRect(find.byType(RetroChipSwitch<bool>)),
-      tester.getRect(find.byType(RetroChipSwitch<LookSetting>)),
-    ];
-    final labels = [
-      for (final t in ['DRAW', 'SOUND', 'LOOK']) tester.getRect(find.text(t)),
-    ];
-    for (final r in switches) {
-      expect(r.width, switches.first.width);
-      expect(r.left, switches.first.left);
-    }
-    for (final r in labels) {
-      expect(r.left, labels.first.left);
-    }
-    final tiles = tester.widgetList<RetroChipButton>(
-      find.byType(RetroChipButton),
-    );
-    for (final t in ['Day', 'Night', 'On', 'Off', '1', '3']) {
-      expect(
-        tester
-            .getSize(find.widgetWithText(RetroChipButton, t.toUpperCase()))
-            .width,
-        tester.getSize(find.widgetWithText(RetroChipButton, 'NIGHT')).width,
-      );
-    }
-    expect(tiles.length, greaterThan(6));
-    for (final r in switches) {
-      expect(r.height, greaterThanOrEqualTo(44));
-    }
-  });
-}
-
-void _largeText() {
-  testWidgets('at 2× text every row still fits inside the menu card', (
-    tester,
-  ) async {
-    await pumpScreen(tester, textScale: 2);
-    await tester.tap(chip('Settings'));
-    await tester.pumpAndSettle();
-    expect(tester.takeException(), isNull);
-    final card = tester.getRect(find.byType(SettingsMenu));
-    final left = tester.getRect(find.byType(RetroChipSwitch<DrawCount>)).left;
-    for (final type in [
-      find.byType(RetroChipSwitch<bool>),
-      find.byType(RetroChipSwitch<LookSetting>),
-    ]) {
-      expect(tester.getRect(type).left, left, reason: 'rows stay aligned');
-    }
-    for (final label in ['Look: night', 'Look: day', 'Sound on']) {
-      final rect = tester.getRect(chip(label));
-      expect(rect.left, greaterThanOrEqualTo(card.left));
-      expect(rect.right, lessThanOrEqualTo(card.right));
-      expect(rect.height, greaterThanOrEqualTo(44 * 0.5));
-    }
   });
 }

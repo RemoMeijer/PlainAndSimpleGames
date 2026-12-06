@@ -252,11 +252,6 @@
     }
   },
 
-  "klondikeSettings": "Settings",
-  "@klondikeSettings": {
-    "description": "Screen-reader label of the chip at the top right of the game screen: opens or closes the settings menu."
-  },
-
   "klondikeSettingDraw": "Draw",
   "@klondikeSettingDraw": {
     "description": "Row label in the settings menu, shown in capitals: how many cards a tap on the stock turns over. Takes effect from the next game."
@@ -337,59 +332,29 @@
     "description": "Screen-reader label of the Draw switch's choice klondikeDrawThree."
   },
 
-  "klondikeSettingSound": "Sound",
-  "@klondikeSettingSound": {
-    "description": "Row label in the settings menu, shown in capitals: whether the app plays its sounds. App-wide."
+  "klondikeSettingDeck": "Deck",
+  "@klondikeSettingDeck": {
+    "description": "Row label in the settings menu, shown in capitals: on which side of the top row the stock and the turned-up cards lie; the four foundations take the other side. Applies at once."
   },
 
-  "klondikeOn": "On",
-  "@klondikeOn": {
-    "description": "Choice on the settings menu's Sound switch, shown in capitals."
+  "klondikeDeckLeft": "Left",
+  "@klondikeDeckLeft": {
+    "description": "Choice on the settings menu's Deck switch, shown in capitals: the stock at the left of the top row."
   },
 
-  "klondikeOff": "Off",
-  "@klondikeOff": {
-    "description": "Choice on the settings menu's Sound switch, shown in capitals."
+  "klondikeDeckRight": "Right",
+  "@klondikeDeckRight": {
+    "description": "Choice on the settings menu's Deck switch, shown in capitals: the stock at the right of the top row."
   },
 
-  "klondikeSoundOn": "Sound on",
-  "@klondikeSoundOn": {
-    "description": "Screen-reader label of the Sound switch's choice klondikeOn."
+  "klondikeDeckLeftLabel": "Deck on the left",
+  "@klondikeDeckLeftLabel": {
+    "description": "Screen-reader label of the Deck switch's choice klondikeDeckLeft."
   },
 
-  "klondikeSoundOff": "Sound off",
-  "@klondikeSoundOff": {
-    "description": "Screen-reader label of the Sound switch's choice klondikeOff."
-  },
-
-  "klondikeSettingLook": "Look",
-  "@klondikeSettingLook": {
-    "description": "Row label in the settings menu, shown in capitals: whether the app is in its day or night colours, or follows the system. App-wide."
-  },
-
-  "klondikeLookDay": "Day",
-  "@klondikeLookDay": {
-    "description": "Choice on the settings menu's Look switch, shown in capitals: always the light colours."
-  },
-
-  "klondikeLookNight": "Night",
-  "@klondikeLookNight": {
-    "description": "Choice on the settings menu's Look switch, shown in capitals: always the night colours."
-  },
-
-  "klondikeLookHint": "Tap the chosen one again to follow the system",
-  "@klondikeLookHint": {
-    "description": "Screen-reader hint of the settings menu's Look row: with neither Day nor Night chosen, the app follows the system's light or dark mode."
-  },
-
-  "klondikeLookDayLabel": "Look: day",
-  "@klondikeLookDayLabel": {
-    "description": "Screen-reader label of the Look switch's choice klondikeLookDay."
-  },
-
-  "klondikeLookNightLabel": "Look: night",
-  "@klondikeLookNightLabel": {
-    "description": "Screen-reader label of the Look switch's choice klondikeLookNight."
+  "klondikeDeckRightLabel": "Deck on the right",
+  "@klondikeDeckRightLabel": {
+    "description": "Screen-reader label of the Deck switch's choice klondikeDeckRight."
   },
 
   "klondikeStock": "stock",
@@ -473,5 +438,65 @@
   "sessionHome": "Home",
   "@sessionHome": {
     "description": "The chip below sessionLoadFailed (shown in capitals), and its screen-reader label: goes back to the home screen."
+  },
+
+  "sessionSettings": "Settings",
+  "@sessionSettings": {
+    "description": "Screen-reader label of the chip at the top right of a game screen: opens or closes the settings menu."
+  },
+
+  "sessionSettingSound": "Sound",
+  "@sessionSettingSound": {
+    "description": "Row label in the settings menu, shown in capitals: whether the app plays its sounds. App-wide."
+  },
+
+  "sessionOn": "On",
+  "@sessionOn": {
+    "description": "Choice on the settings menu's Sound switch, shown in capitals."
+  },
+
+  "sessionOff": "Off",
+  "@sessionOff": {
+    "description": "Choice on the settings menu's Sound switch, shown in capitals."
+  },
+
+  "sessionSoundOn": "Sound on",
+  "@sessionSoundOn": {
+    "description": "Screen-reader label of the Sound switch's choice sessionOn."
+  },
+
+  "sessionSoundOff": "Sound off",
+  "@sessionSoundOff": {
+    "description": "Screen-reader label of the Sound switch's choice sessionOff."
+  },
+
+  "sessionSettingLook": "Look",
+  "@sessionSettingLook": {
+    "description": "Row label in the settings menu, shown in capitals: whether the app is in its day or night colours, or follows the system. App-wide."
+  },
+
+  "sessionLookDay": "Day",
+  "@sessionLookDay": {
+    "description": "Choice on the settings menu's Look switch, shown in capitals: always the light colours."
+  },
+
+  "sessionLookNight": "Night",
+  "@sessionLookNight": {
+    "description": "Choice on the settings menu's Look switch, shown in capitals: always the night colours."
+  },
+
+  "sessionLookHint": "Tap the chosen one again to follow the system",
+  "@sessionLookHint": {
+    "description": "Screen-reader hint of the settings menu's Look row: with neither Day nor Night chosen, the app follows the system's light or dark mode."
+  },
+
+  "sessionLookDayLabel": "Look: day",
+  "@sessionLookDayLabel": {
+    "description": "Screen-reader label of the Look switch's choice sessionLookDay."
+  },
+
+  "sessionLookNightLabel": "Look: night",
+  "@sessionLookNightLabel": {
+    "description": "Screen-reader label of the Look switch's choice sessionLookNight."
   }
 }

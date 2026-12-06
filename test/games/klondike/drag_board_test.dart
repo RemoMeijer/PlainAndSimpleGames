@@ -38,6 +38,7 @@ Future<void> _pumpBoard(
         onCardTap: onCardTap ?? (_) {},
         onStockTap: () {},
         onCardDrop: onCardDrop ?? (_) {},
+        deck: DeckSide.right,
       ),
     ),
   );
@@ -125,7 +126,7 @@ void main() {
 
   group('dropTarget', () {
     final state = dealt(6);
-    final l = layout(state, const Size(360, 700));
+    final l = layout(state, const Size(360, 700), deck: DeckSide.right);
 
     Rect at(Rect place, double dx, double dy) => Rect.fromLTWH(
       place.left + dx,

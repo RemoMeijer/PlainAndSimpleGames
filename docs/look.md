@@ -450,7 +450,7 @@ section only says how it looks.
 | Title | "SOLITAIRE" centred in the top bar, move count under it (5 pt gap) |
 | Settings chip | 44 × 44 icon chip (a small gear or three sliders), right 14, level with the home chip; opens the settings menu (§8.6) |
 | Board | starts at y 78 |
-| Top row | y 14 on the board: stock (column 1), waste (column 2), column 3 empty, the four foundations in columns 4–7 |
+| Top row | y 14 on the board, by the Deck setting (§8.6). **Right** (the default): the four foundations in columns 1–4, column 5 empty, waste (column 6), stock (column 7); the draw-3 fan steps left, toward column 5. **Left**: stock (column 1), waste (column 2), column 3 empty, the foundations in columns 4–7; the fan steps right. Either way the foundations read ♣ ♦ ♥ ♠ from left to right |
 | Columns | y = 14 + card height + 22 |
 | Bottom buttons | chips sitting **on the table**, 30 from the bottom: Undo on the left (18 in), Deal again on the right (18 in); Undo is faded while there is nothing to undo (§10.6) |
 
@@ -463,18 +463,22 @@ Columns reserve 86 pt at the bottom for the buttons before they squeeze (§8.4).
 bigger cards lying sideways than upright, it lies sideways (a near-square window stays
 upright):
 
-- Stock, waste and the four foundations stand in **one column at the right**, top to bottom:
-  stock, waste, then a bigger gap (22 pt, so the two groups read as separate), then the
-  foundations ♣ ♦ ♥ ♠. Cards in it are a card gap (0.118 w) apart; it starts 10 pt from the
-  top and keeps 10 pt from the right edge.
+- Stock, waste and the four foundations stand in **one column at the Deck side** (§8.6; the
+  right by default), top to bottom: stock, waste, then a bigger gap (22 pt, so the two groups
+  read as separate), then the foundations ♣ ♦ ♥ ♠. Cards in it are a card gap (0.118 w) apart;
+  it starts 10 pt from the top and keeps 10 pt from its edge.
 - The seven columns start at the same height and use the full height down to 10 pt above the
   bottom; there is no top bar and no reserved bottom strip.
-- The draw-3 waste fans sideways, **toward the columns**, into room kept free left of the
-  side column (a downward fan would run into the foundations).
+- The draw-3 waste fans sideways, **toward the columns**, into room kept free between the
+  side column and the columns (a downward fan would run into the foundations).
 - The columns are centred in what is left, so a gutter (at least 160 pt) lies on each side of
   them. The chips and the title lie in the gutters: Home and the settings chip side by side at
   the top (the menu opens under the settings chip) and Undo at the bottom of the left one; the title and move count at the top and Deal again at the bottom of the right
   one, next to the side column. They shrink rather than run onto the cards.
+- **Deck: Left** mirrors the side column, its fan room and the gutters across the screen; the
+  seven columns keep their order. The chips and the title keep their gutters (Home, settings
+  and Undo left, title and Deal again right), so the left gutter is then the one next to the
+  side column.
 - The card size is the largest that fits the width (seven columns, side column, fan room and
   both gutters), the side column (six cards, its gaps and the margins) and the worst-case
   column (six face-down and thirteen face-up cards at the 0.29 h minimum) in the height:
@@ -515,27 +519,30 @@ the card **shakes** (§10.5) with the "can't" sound. No red flash, no outline, n
 
 The settings chip (top right) opens a small **printed card** that drops onto the table under
 the chip: `paper` + grain, radius `radiusLid`, 5 pt `paper-edge` edge strip, the win card's
-shadow, 16 pt padding, right-aligned under the chip, about 260 pt wide. It holds the toggles
+shadow, 16 pt padding, right-aligned under the chip, about 270 pt wide. It holds the toggles
 only, one per row, each row at least 44 pt tall:
 
 | Row | Control | Notes |
 |---|---|---|
 | Draw | two-way switch: "1" / "3" | takes effect from the next deal (game sheet §2) |
+| Deck | two-way switch: "Left" / "Right" | the game's own; applies at once (the stock, waste and foundations jump to their places, §8.1); not a rule, no stats split. Right by default |
 | Sound | on / off | app-wide |
 | Look | two-way switch: "Day" / "Night" | app-wide, every screen at once; neither lit means Auto, which follows the system (§12) |
 
-The game's own rows come first; a 1 pt `paper-edge` line separates them from the app-wide rows
-below. No headings: the line says it. There is no settings chip on the home screen; the
-app-wide rows appear in every game's menu.
+The game's own rows come first (Solitaire: Draw, then Deck); a 1 pt `paper-edge` line separates
+them from the app-wide rows below. No headings: the line says it. There is no settings chip on
+the home screen; the app-wide rows appear in every game's menu.
 
 - **Switches look like printed chips:** a row of small chips side by side in a hollow (a slot,
   §4.2); the chosen one is raised with its 3 pt edge in `accent` with `on-accent` text, the
   others lie flat in the hollow, `chip-ink` at 70 %. Choosing one presses it in (§10.6) with the
   `press` sound.
-- **The three rows are equal.** Row labels are small caps (11 pt / 750 / 0.2 em, `ink`),
+- **The rows are equal.** Row labels are small caps (11 pt / 750 / 0.2 em, `ink`),
   left-aligned in one column; the switches start at the same x in a second column. Every chip
-  is as wide as the widest label of all six, so the switches are equally wide. At large text,
-  where a switch no longer fits beside its label, all three drop under their labels together.
+  is as wide as the widest label of all the chips, so the switches are equally wide. At large
+  text, where a switch no longer fits beside its label, all of them drop under their labels
+  together. A menu taller than the room below the chip (stacked rows on a sideways phone)
+  stops 10 pt above the bottom of the screen and scrolls.
 - **Tap the lit one again for Auto.** Look has no Auto chip: with neither Day nor Night lit the
   app follows the system. Tapping the lit chip again turns it off, back to Auto. The Look row
   tells screen readers so; each chip says whether it is selected.

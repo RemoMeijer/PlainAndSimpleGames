@@ -8,7 +8,8 @@ import 'hud.dart';
 import 'layout.dart';
 
 /// Where the board, the chips and the title lie on the Solitaire screen (docs/look.md §8.1),
-/// for the screen's size, insets and text scale.
+/// for the screen's size, insets and text scale and the deck's side. Whichever side the deck is
+/// on, the chips and the title keep their places: sideways, in the left and right gutters.
 final class TableFrame {
   TableFrame._({
     required this.left,
@@ -25,7 +26,7 @@ final class TableFrame {
     required this.screenHeight,
   });
 
-  factory TableFrame.of(BuildContext context) {
+  factory TableFrame.of(BuildContext context, {required DeckSide deck}) {
     final screen = MediaQuery.sizeOf(context);
     final padding = MediaQuery.paddingOf(context);
     final gestures = MediaQuery.systemGestureInsetsOf(context);
@@ -66,7 +67,7 @@ final class TableFrame {
       boardTop: boardTop,
       boardBottom: boardBottom,
       // The layout picks the way that gives the bigger cards; sideways it has gutters.
-      gutter: gutters(area, top: boardTop, bottom: boardBottom),
+      gutter: gutters(area, deck: deck, top: boardTop, bottom: boardBottom),
       halfWidth: area.width / 2 - bottomInset - chipGap / 2,
       screenHeight: screen.height,
     );

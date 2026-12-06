@@ -12,6 +12,30 @@ import 'unreadable.dart';
 const _rules = KlondikeRules();
 const _three = KlondikeOptions(draw: DrawCount.three);
 
+/// A made-up game's screen preferences: a side, stored by name.
+enum _Side { left, right }
+
+final class _SideCodec implements PrefsCodec<_Side> {
+  const _SideCodec();
+
+  @override
+  String get gameId => 'klondike';
+
+  @override
+  _Side get defaults => _Side.right;
+
+  @override
+  _Side decode(Object? json) => switch (json) {
+    {'side': final String side} => _Side.values.asNameMap()[side] ?? defaults,
+    _ => defaults,
+  };
+
+  @override
+  Object? encode(_Side prefs) => {'side': prefs.name};
+}
+
+const _side = _SideCodec();
+
 void main() {
   group('Settings', () {
     test('defaults: sound on, no stored options', () {
@@ -53,13 +77,45 @@ void main() {
       );
     });
 
-    test('copyWith and withOptions keep the other fields', () {
+    test('copyWith, withOptions and withPrefs keep the other fields', () {
       final settings = const Settings(sound: false)
           .withOptions('a', 1)
+          .withPrefs('a', 'x')
           .withOptions('b', 2)
-          .copyWith();
+          .withPrefs('c', 'y')
+          .copyWith(look: LookSetting.night);
       expect(settings.sound, isFalse);
+      expect(settings.look, LookSetting.night);
       expect(settings.options, {'a': 1, 'b': 2});
+      expect(settings.prefs, {'a': 'x', 'c': 'y'});
+      expect(() => settings.prefs['d'] = 1, throwsUnsupportedError);
+    });
+
+    test('prefs survive a JSON round trip and are left out while empty', () {
+      expect(const Settings().prefs, isEmpty);
+      expect(const Settings().toJson(), isNot(contains('prefs')));
+      final settings = const Settings().withPrefs('klondike', {'deck': 'left'});
+      final json = jsonDecode(jsonEncode(settings.toJson()));
+      expect(json, {
+        'sound': true,
+        'options': <String, Object?>{},
+        'prefs': {
+          'klondike': {'deck': 'left'},
+        },
+      });
+      expect(Settings.fromJson(json).prefs, {
+        'klondike': {'deck': 'left'},
+      });
+    });
+
+    test('prefs that are not a map read as none', () {
+      for (final prefs in [7, 'deck', <Object?>[], null]) {
+        expect(
+          Settings.fromJson({'sound': false, 'prefs': prefs}).prefs,
+          isEmpty,
+          reason: '$prefs',
+        );
+      }
     });
 
     for (final (what, json) in [
@@ -157,6 +213,49 @@ void main() {
           'klondike': {'draw': 3},
         },
       });
+    });
+
+    test('prefs: the defaults until set, then saved and read back', () async {
+      final controller = await SettingsController.load(storage);
+      expect(controller.prefsFor(_side), _Side.right);
+      var calls = 0;
+      controller
+        ..addListener(() => calls++)
+        ..setPrefs(_side, _Side.left);
+      expect(calls, 1);
+      expect(controller.prefsFor(_side), _Side.left);
+      expect(
+        controller.optionsFor(_rules).draw,
+        DrawCount.one,
+        reason: 'prefs are not options',
+      );
+
+      final reloaded = await SettingsController.load(storage);
+      expect(reloaded.prefsFor(_side), _Side.left);
+      expect(jsonDecode(file().readAsStringSync()), {
+        'sound': true,
+        'options': <String, Object?>{},
+        'prefs': {
+          'klondike': {'side': 'left'},
+        },
+      });
+    });
+
+    test('prefs the game no longer reads give its defaults', () async {
+      for (final stored in [
+        {'side': 'middle'},
+        {'side': 3},
+        'left',
+        7,
+      ]) {
+        file().writeAsStringSync(
+          jsonEncode({
+            'prefs': {'klondike': stored},
+          }),
+        );
+        final controller = await SettingsController.load(storage);
+        expect(controller.prefsFor(_side), _Side.right, reason: '$stored');
+      }
     });
 
     test('options the rules no longer accept read as the defaults', () async {

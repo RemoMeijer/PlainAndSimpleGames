@@ -31,6 +31,9 @@ Klondike are not repeated here, but everything a replay or a save depends on is.
 | Passes through the stock | unlimited in v1 | **[C3]** |
 
 - Options belong to a game: changing Draw takes effect from the next game.
+- **Deck** (left / right, docs/look.md §8.6) is a screen preference, not an option: it only
+  moves the stock, waste and foundations on screen, applies at once, and is in neither the
+  options JSON, the save nor the stats keys.
 - **Options JSON:** exactly `{"draw": 1}` or `{"draw": 3}`; anything else is a
   `FormatException`. An option added later treats its missing key as today's behaviour, so old
   saves keep loading.
@@ -42,8 +45,8 @@ Klondike are not repeated here, but everything a replay or a save depends on is.
   forever, because it is part of the save format. ♣ and ♠ are black, ♦ and ♥ red.
 - **13 piles** in a fixed order: 0 = stock, 1 = waste, 2–5 = foundations, 6–12 = columns from
   left to right (pile 6 gets 1 card in the deal, pile 12 gets 7). Each pile is an unmodifiable
-  `List<int>`, bottom → top; the stock's top (its last element) is drawn first. A left-handed
-  layout (later) mirrors screen positions only, never pile numbers.
+  `List<int>`, bottom → top; the stock's top (its last element) is drawn first. The Deck
+  setting (§2) moves screen positions only, never pile numbers.
 - **Foundations are fixed by suit [C8]:** pile 2 + suit, so 2 = ♣, 3 = ♦, 4 = ♥, 5 = ♠. Every
   card has exactly one foundation it can go to.
 - **Face-down cards** only exist in the stock and at the bottom of columns. So the state stores one
@@ -197,12 +200,13 @@ auto-moves; they are ordinary legal moves and still replay.
   **[C10]**; draw-1 shows the top card.
 - Buttons, sitting on the table (`docs/look.md` §8): Home (top left), a settings button (top
   right), Undo (bottom left), Deal again = new game (bottom right). No Redo, no Restart
-  **[C12]**. Settings opens a menu of toggles: Draw 1 / 3, Sound on / off.
+  **[C12]**. Settings opens a menu of toggles: Draw 1 / 3, Deck left / right, Sound on / off.
   Status: the move count under the title.
 - Win: our own short celebration (docs/ARCHITECTURE.md §9).
 - Screen readers: every card widget has a label ("seven of hearts", "face-down card") and a tap
   action.
-- Later: a left-handed (mirrored) layout.
+- Deck: Left | Right (§2) puts the stock on the player's side; a fully mirrored table is not
+  planned.
 
 ## 11. Tests
 

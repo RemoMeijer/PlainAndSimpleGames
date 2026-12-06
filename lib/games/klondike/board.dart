@@ -35,6 +35,7 @@ class KlondikeBoard extends StatefulWidget {
     required this.onCardTap,
     required this.onStockTap,
     required this.onCardDrop,
+    required this.deck,
     this.top = 0,
     this.bottom = bottomReserve,
     this.cascade,
@@ -44,6 +45,9 @@ class KlondikeBoard extends StatefulWidget {
   final ValueChanged<int> onCardTap;
   final VoidCallback onStockTap;
   final ValueChanged<CardDrop> onCardDrop;
+
+  /// The side the stock and the waste lie on (see [layout]). A change moves them at once.
+  final DeckSide deck;
 
   /// The heights at the board's top and bottom kept free, upright, for the screen's title bar
   /// and its chips (see [layout]).
@@ -61,7 +65,10 @@ class _KlondikeBoardState extends State<KlondikeBoard> {
   /// The layouts of the states on screen (a step's two ends), so a frame only interpolates.
   final _layouts = HashMap<KlondikeState, KlondikeLayout>.identity();
   Size _layoutSize = Size.zero;
-  (double, double) _layoutRoom = (0, 0);
+
+  /// What the layouts in [_layouts] were made for besides the size: the deck's side and the
+  /// room kept at the top and bottom. A change of any of them clears them.
+  (DeckSide, double, double)? _layoutFor;
 
   /// Every card's legs through the group on screen, and what they were worked out for.
   Map<int, List<Leg>> _legs = const {};
@@ -201,15 +208,16 @@ class _KlondikeBoardState extends State<KlondikeBoard> {
   }
 
   KlondikeLayout _layoutOf(KlondikeState state, Size size) {
-    final room = (widget.top, widget.bottom);
-    if (size != _layoutSize || room != _layoutRoom) {
+    final made = (widget.deck, widget.top, widget.bottom);
+    if (size != _layoutSize || made != _layoutFor) {
       _layouts.clear();
       _layoutSize = size;
-      _layoutRoom = room;
+      _layoutFor = made;
     }
     return _layouts[state] ??= layout(
       state,
       size,
+      deck: widget.deck,
       top: widget.top,
       bottom: widget.bottom,
     );
@@ -220,7 +228,14 @@ class _KlondikeBoardState extends State<KlondikeBoard> {
   Map<int, List<Leg>> _legsOf(Size size) {
     final motion = widget.motion;
     final states = motion.states;
-    final key = (states, motion.dropped, size, widget.top, widget.bottom);
+    final key = (
+      states,
+      motion.dropped,
+      size,
+      widget.deck,
+      widget.top,
+      widget.bottom,
+    );
     if (key == _legsFor) return _legs;
     _layouts.removeWhere((s, _) => !states.any((k) => identical(k, s)));
     final legs = <int, List<Leg>>{};

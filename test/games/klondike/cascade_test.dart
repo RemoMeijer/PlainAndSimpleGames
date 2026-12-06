@@ -38,7 +38,12 @@ const _board = Size(360, 700);
 
 /// A cascade of [seed] after [frames] frames of 1/60 s.
 CascadeFlight _flown(int seed, int frames) {
-  final flight = CascadeFlight(_won, layout(_won, _board), _board, seed);
+  final flight = CascadeFlight(
+    _won,
+    layout(_won, _board, deck: DeckSide.right),
+    _board,
+    seed,
+  );
   for (var f = 0; f < frames; f++) {
     flight.advance(_frame * f);
   }
@@ -67,7 +72,11 @@ void main() {
       expect(flight.launched, 1);
       expect(
         flight.at(0),
-        layout(_won, _board).cards[card('Ks')]!.rect.topLeft,
+        layout(
+          _won,
+          _board,
+          deck: DeckSide.right,
+        ).cards[card('Ks')]!.rect.topLeft,
         reason: 'it leaves from the top of its foundation',
       );
     });
@@ -89,7 +98,7 @@ void main() {
     });
 
     test('bounces on the floor and ends when every card has left', () {
-      final l = layout(_won, _board);
+      final l = layout(_won, _board, deck: DeckSide.right);
       final floor =
           _board.height - l.cardSize.height - 6 * l.cardSize.width / 48;
       final flight = CascadeFlight(_won, l, _board, 3);

@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:ui';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -8,7 +9,8 @@ import 'package:plainsimplegames_core/games/klondike/state.dart';
 
 // Upright boards: the screen below the 78 pt top bar (look.md §8.1) of a small phone
 // (320 × 568), the sheet's phone (390 × 844), a large phone (430 × 932) and an upright tablet.
-// Sideways boards are tested in layout_sideways_test.dart.
+// Sideways boards are tested in layout_sideways_test.dart. A test that assumes a deck side
+// says so; the left is where look.md §8.1 first drew the stock.
 const _sizes = [Size(320, 490), Size(390, 766), Size(430, 854), Size(768, 946)];
 
 const _eps = 1e-6;
@@ -63,6 +65,13 @@ bool _inside(Rect r, Size s) =>
     r.right <= s.width + _eps &&
     r.bottom <= s.height + _eps;
 
+/// [r] mirrored across the middle of a board [width] wide.
+Rect _mirror(Rect r, double width) =>
+    Rect.fromLTRB(width - r.right, r.top, width - r.left, r.bottom);
+
+const _left = DeckSide.left;
+const _right = DeckSide.right;
+
 /// The x positions of the cards of [pile], bottom → top.
 List<double> _xs(KlondikeLayout l, KlondikeState s, int pile) => [
   for (final c in s.piles[pile]) l.cards[c]!.rect.left,
@@ -71,11 +80,15 @@ List<double> _xs(KlondikeLayout l, KlondikeState s, int pile) => [
 void main() {
   group('every size', () {
     for (final size in _sizes) {
-      for (final draw in DrawCount.values) {
+      for (final (draw, deck) in [
+        for (final draw in DrawCount.values)
+          for (final deck in DeckSide.values) (draw, deck),
+      ]) {
         final state = _start(draw);
+        final name = '$size ${draw.name} ${deck.name}';
 
-        test('$size ${draw.name}: all 52 cards placed once, inside', () {
-          final l = layout(state, size);
+        test('$name: all 52 cards placed once, inside', () {
+          final l = layout(state, size, deck: deck);
           expect(l.cards.keys.toSet(), {for (var i = 0; i < 52; i++) i});
           for (final p in l.cards.values) {
             expect(_inside(p.rect, size), isTrue, reason: '${p.rect}');
@@ -88,8 +101,8 @@ void main() {
           expect(l.slots, hasLength(13));
         });
 
-        test('$size ${draw.name}: board is centred, card ratio holds', () {
-          final l = layout(state, size);
+        test('$name: board is centred, card ratio holds', () {
+          final l = layout(state, size, deck: deck);
           final left = l.slots
               .map((r) => r.left)
               .reduce((a, b) => a < b ? a : b);
@@ -103,29 +116,8 @@ void main() {
           );
         });
 
-        test('$size ${draw.name}: top row in order, no overlaps', () {
-          final l = layout(state, size);
-          final top = [for (var p = 0; p < 6; p++) l.slots[p]];
-          for (var i = 0; i < 5; i++) {
-            expect(top[i].top, top[0].top);
-            expect(top[i].right, lessThan(top[i + 1].left));
-          }
-          // Stock above column 1, waste above column 2, foundations above columns 4-7.
-          expect(l.slots[0].left, l.slots[6].left);
-          expect(l.slots[1].left, l.slots[7].left);
-          for (var f = 0; f < 4; f++) {
-            expect(l.slots[2 + f].left, l.slots[9 + f].left);
-          }
-          for (var c = 0; c < 7; c++) {
-            expect(l.slots[6 + c].top, greaterThan(l.slots[0].bottom));
-            if (c > 0) {
-              expect(l.slots[6 + c - 1].right, lessThan(l.slots[6 + c].left));
-            }
-          }
-        });
-
-        test('$size ${draw.name}: face-up flags and stacking order', () {
-          final l = layout(state, size);
+        test('$name: face-up flags and stacking order', () {
+          final l = layout(state, size, deck: deck);
           for (var pile = 0; pile < pileCount; pile++) {
             final cards = state.piles[pile];
             final down = isColumn(pile)
@@ -144,8 +136,8 @@ void main() {
           }
         });
 
-        test('$size ${draw.name}: dealt columns run down the screen', () {
-          final l = layout(state, size);
+        test('$name: dealt columns run down the screen', () {
+          final l = layout(state, size, deck: deck);
           for (var c = 0; c < 7; c++) {
             final cards = state.piles[6 + c];
             for (var i = 1; i < cards.length; i++) {
@@ -157,6 +149,63 @@ void main() {
           }
         });
       }
+
+      final state = _start(DrawCount.one);
+
+      test('$size deck on the left: stock, waste, a gap, then the foundations '
+          '♣ ♦ ♥ ♠, no overlaps', () {
+        final l = layout(state, size, deck: _left);
+        final top = [for (var p = 0; p < 6; p++) l.slots[p]];
+        for (var i = 0; i < 5; i++) {
+          expect(top[i].top, top[0].top);
+          expect(top[i].right, lessThan(top[i + 1].left));
+        }
+        // Stock above column 1, waste above column 2, foundations above columns 4-7.
+        expect(l.slots[0].left, l.slots[6].left);
+        expect(l.slots[1].left, l.slots[7].left);
+        for (var f = 0; f < 4; f++) {
+          expect(l.slots[2 + f].left, l.slots[9 + f].left);
+        }
+        for (var c = 0; c < 7; c++) {
+          expect(l.slots[6 + c].top, greaterThan(l.slots[0].bottom));
+          if (c > 0) {
+            expect(l.slots[6 + c - 1].right, lessThan(l.slots[6 + c].left));
+          }
+        }
+      });
+
+      test('$size deck on the right: the foundations ♣ ♦ ♥ ♠, a gap, the waste '
+          'and the stock, no overlaps; only those two move', () {
+        final l = layout(state, size, deck: _right);
+        final top = [
+          for (var f = 0; f < 4; f++) l.slots[firstFoundationPile + f],
+          l.slots[wastePile],
+          l.slots[stockPile],
+        ];
+        for (var i = 0; i < 5; i++) {
+          expect(top[i].top, top[0].top);
+          expect(top[i].right, lessThan(top[i + 1].left));
+        }
+        // Foundations above columns 1-4, waste above column 6, stock above column 7.
+        for (var f = 0; f < 4; f++) {
+          expect(l.slots[2 + f].left, l.slots[6 + f].left);
+        }
+        expect(l.slots[wastePile].left, l.slots[11].left);
+        expect(l.slots[stockPile].left, l.slots[12].left);
+        // The stock and the waste are the left deck's mirrored; the columns stay put.
+        final other = layout(state, size, deck: _left);
+        for (final pile in [stockPile, wastePile]) {
+          expect(
+            l.slots[pile],
+            rectMoreOrLessEquals(_mirror(other.slots[pile], size.width)),
+          );
+        }
+        expect(l.slots.sublist(firstColumnPile), [
+          for (final r in other.slots.sublist(firstColumnPile))
+            rectMoreOrLessEquals(r),
+        ]);
+        expect(l.cardSize, other.cardSize);
+      });
     }
   });
 
@@ -166,7 +215,7 @@ void main() {
         '$size: a 19-card column fits, face-up offsets at least the minimum',
         () {
           final s = _tall();
-          final l = layout(s, size);
+          final l = layout(s, size, deck: _right);
           final col = s.piles[12];
           expect(
             l.cards[col.last]!.rect.bottom,
@@ -190,7 +239,7 @@ void main() {
 
     test('face-down offsets are smaller than face-up ones when unsqueezed', () {
       final s = _tall(count: 6, down: 3);
-      final l = layout(s, const Size(412, 915));
+      final l = layout(s, const Size(412, 915), deck: _right);
       final h = l.cardSize.height;
       double step(int i) =>
           l.cards[s.piles[12][i]]!.rect.top -
@@ -202,7 +251,7 @@ void main() {
 
     test('a squeeze shrinks only the face-up steps', () {
       final s = _tall();
-      final l = layout(s, const Size(390, 560));
+      final l = layout(s, const Size(390, 560), deck: _right);
       final h = l.cardSize.height;
       double step(int i) =>
           l.cards[s.piles[12][i]]!.rect.top -
@@ -225,7 +274,7 @@ void main() {
         fan: 0,
         moves: 0,
       );
-      final l = layout(s, const Size(390, 560));
+      final l = layout(s, const Size(390, 560), deck: _right);
       final h = l.cardSize.height;
       double step(int pile, int i) =>
           l.cards[s.piles[pile][i]]!.rect.top -
@@ -239,7 +288,7 @@ void main() {
       // 48 pt cards; the 19-card column needs 570 pt unsqueezed, 555 at the minimum.
       const size = Size(390, 560);
       final s = _tall();
-      final l = layout(s, size);
+      final l = layout(s, size, deck: _right);
       final h = l.cardSize.height;
       final col = s.piles[12];
       expect(
@@ -259,7 +308,7 @@ void main() {
 
     test('degenerate sizes do not throw and give finite rects', () {
       for (final size in const [Size.zero, Size(500, 0), Size(0, 500)]) {
-        final l = layout(_tall(), size);
+        final l = layout(_tall(), size, deck: _right);
         for (final p in l.cards.values) {
           expect(p.rect.isFinite, isTrue, reason: '$size');
         }
@@ -271,45 +320,44 @@ void main() {
   });
 
   group('waste and foundations', () {
-    test(
-      'draw-3 fan shows max(1, fan) cards, the rest sit under the first',
-      () {
-        for (var fan = 0; fan <= 3; fan++) {
-          final s = _waste(8, fan, DrawCount.three);
-          final l = layout(s, const Size(412, 915));
-          final xs = _xs(l, s, wastePile);
-          final shown = fan < 1 ? 1 : fan;
-          final base = l.slots[wastePile].left;
-          expect(
-            xs.where((x) => x > base + _eps),
-            hasLength(shown - 1),
-            reason: 'fan $fan',
-          );
-          expect(xs.toSet(), hasLength(shown), reason: 'fan $fan distinct x');
-          expect(xs.take(8 - shown).toSet(), {base});
-          // Fanned cards step right, top card furthest.
-          expect(xs, orderedEquals([...xs]..sort()));
-          expect(xs.last, greaterThan(base - _eps));
-          for (var i = 0; i < 8; i++) {
-            final p = l.cards[s.piles[wastePile][i]]!;
-            expect(p.faceUp, isTrue);
-            expect(p.pile, wastePile);
-            expect(p.order, i);
-          }
+    test('deck on the left: the draw-3 fan shows max(1, fan) cards, the rest sit under '
+        'the first', () {
+      for (var fan = 0; fan <= 3; fan++) {
+        final s = _waste(8, fan, DrawCount.three);
+        final l = layout(s, const Size(412, 915), deck: _left);
+        final xs = _xs(l, s, wastePile);
+        final shown = fan < 1 ? 1 : fan;
+        final base = l.slots[wastePile].left;
+        expect(
+          xs.where((x) => x > base + _eps),
+          hasLength(shown - 1),
+          reason: 'fan $fan',
+        );
+        expect(xs.toSet(), hasLength(shown), reason: 'fan $fan distinct x');
+        expect(xs.take(8 - shown).toSet(), {base});
+        // Fanned cards step right, top card furthest.
+        expect(xs, orderedEquals([...xs]..sort()));
+        expect(xs.last, greaterThan(base - _eps));
+        for (var i = 0; i < 8; i++) {
+          final p = l.cards[s.piles[wastePile][i]]!;
+          expect(p.faceUp, isTrue);
+          expect(p.pile, wastePile);
+          expect(p.order, i);
         }
-      },
-    );
+      }
+    });
 
     test('draw-3 fan never shows more cards than the waste has', () {
       final s = _waste(1, 3, DrawCount.three);
-      final l = layout(s, const Size(412, 915));
+      final l = layout(s, const Size(412, 915), deck: _right);
       expect(_xs(l, s, wastePile), [l.slots[wastePile].left]);
     });
 
-    test('draw-3 fan stays in the screen, right of the waste slot only', () {
+    test('deck on the left: the draw-3 fan stays in the screen, right of the '
+        'waste slot only', () {
       final s = _waste(8, 3, DrawCount.three);
       for (final size in _sizes) {
-        final l = layout(s, size);
+        final l = layout(s, size, deck: _left);
         for (final c in s.piles[wastePile]) {
           expect(_inside(l.cards[c]!.rect, size), isTrue);
         }
@@ -320,9 +368,55 @@ void main() {
       }
     });
 
+    test('deck on the right: the draw-3 fan is the left one mirrored, '
+        'stepping left, top card furthest', () {
+      const size = Size(412, 915);
+      for (var fan = 0; fan <= 3; fan++) {
+        final s = _waste(8, fan, DrawCount.three);
+        final l = layout(s, size, deck: _right);
+        final other = layout(s, size, deck: _left);
+        for (final c in [...s.piles[wastePile], ...s.piles[stockPile]]) {
+          expect(
+            l.cards[c]!.rect,
+            rectMoreOrLessEquals(_mirror(other.cards[c]!.rect, size.width)),
+            reason: 'fan $fan card $c',
+          );
+        }
+        final xs = _xs(l, s, wastePile);
+        final base = l.slots[wastePile].left;
+        expect(
+          xs.where((x) => x < base - _eps),
+          hasLength(math.max(0, fan - 1)),
+        );
+        expect(
+          xs,
+          orderedEquals(<double>[...xs]..sort((a, b) => b.compareTo(a))),
+        );
+      }
+    });
+
+    test('deck on the right: the draw-3 fan stays in the screen, left of the '
+        'waste slot, clear of the foundations', () {
+      final s = _waste(8, 3, DrawCount.three);
+      for (final size in _sizes) {
+        final l = layout(s, size, deck: _right);
+        for (final c in s.piles[wastePile]) {
+          expect(_inside(l.cards[c]!.rect, size), isTrue);
+          expect(
+            l.cards[c]!.rect.right,
+            lessThanOrEqualTo(l.slots[wastePile].right + _eps),
+          );
+        }
+        expect(
+          l.cards[s.piles[wastePile].last]!.rect.left,
+          greaterThanOrEqualTo(l.slots[firstFoundationPile + 3].right - _eps),
+        );
+      }
+    });
+
     test('draw-1 shows only one position, whatever fan says', () {
       final s = _waste(8, 3, DrawCount.one);
-      final l = layout(s, const Size(412, 915));
+      final l = layout(s, const Size(412, 915), deck: _right);
       expect(_xs(l, s, wastePile).toSet(), {l.slots[wastePile].left});
     });
 
@@ -344,7 +438,7 @@ void main() {
         fan: 0,
         moves: 0,
       );
-      final l = layout(s, const Size(412, 915));
+      final l = layout(s, const Size(412, 915), deck: _right);
       // Piles rise a point per 6 cards (stock) or per 4 (foundations), look.md §8.4.
       final point = l.cardSize.width / 48;
       for (final (i, c) in s.piles[stockPile].indexed) {
@@ -379,21 +473,41 @@ void main() {
 
   group('purity', () {
     test("slots and card size don't depend on the cards", () {
-      final a = layout(_start(DrawCount.one, 1), const Size(412, 915));
-      final b = layout(_start(DrawCount.three, 99), const Size(412, 915));
+      final a = layout(
+        _start(DrawCount.one, 1),
+        const Size(412, 915),
+        deck: _right,
+      );
+      final b = layout(
+        _start(DrawCount.three, 99),
+        const Size(412, 915),
+        deck: _right,
+      );
       expect(a.cardSize, b.cardSize);
       expect(a.slots, b.slots);
     });
 
     test('the result is unmodifiable', () {
-      final l = layout(_start(DrawCount.one), const Size(360, 640));
+      final l = layout(
+        _start(DrawCount.one),
+        const Size(360, 640),
+        deck: _right,
+      );
       expect(() => l.slots.add(Rect.zero), throwsUnsupportedError);
       expect(() => l.cards.remove(0), throwsUnsupportedError);
     });
 
     test('a phone is limited by width, a short board by height', () {
-      final phone = layout(_start(DrawCount.one), const Size(360, 640));
-      final short = layout(_start(DrawCount.one), const Size(500, 500));
+      final phone = layout(
+        _start(DrawCount.one),
+        const Size(360, 640),
+        deck: _right,
+      );
+      final short = layout(
+        _start(DrawCount.one),
+        const Size(500, 500),
+        deck: _right,
+      );
       double byWidth(double w) => (w - 2 * sideMargin) / (7 + 6 * gapRatio);
       expect(phone.cardSize.width, closeTo(byWidth(360), _eps));
       expect(short.cardSize.width, lessThan(byWidth(500)));
@@ -401,8 +515,8 @@ void main() {
 
     test('the top kept for the title bar moves the whole board down', () {
       final s = _start(DrawCount.one);
-      final plain = layout(s, const Size(390, 766));
-      final kept = layout(s, const Size(390, 844), top: 78);
+      final plain = layout(s, const Size(390, 766), deck: _right);
+      final kept = layout(s, const Size(390, 844), deck: _right, top: 78);
       expect(kept.cardSize.width, closeTo(plain.cardSize.width, _eps));
       for (var p = 0; p < pileCount; p++) {
         expect(

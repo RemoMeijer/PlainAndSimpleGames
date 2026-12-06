@@ -32,10 +32,19 @@ void main() {
       '390 × 844: 48 × 68 cards, the rows of §8.1 and the overlaps of §8.4',
       () {
         final s = _tall(9);
-        final l = layout(s, const Size(390, 844 - 78));
+        final l = layout(s, const Size(390, 844 - 78), deck: DeckSide.right);
         expect(l.cardSize.width, closeTo(48, 0.01));
         expect(l.cardSize.height, closeTo(68, 0.01));
-        expect(l.slots[stockPile].left, closeTo(10, 0.01));
+        // The stock at the deck's edge of the board, 10 pt in.
+        expect(l.slots[stockPile].right, closeTo(390 - 10, 0.01));
+        expect(
+          layout(
+            s,
+            const Size(390, 844 - 78),
+            deck: DeckSide.left,
+          ).slots[stockPile].left,
+          closeTo(10, 0.01),
+        );
         expect(l.slots[stockPile].top, 14);
         expect(l.slots[firstColumnPile].top, closeTo(14 + 68 + 22, 0.01));
         final col = s.piles[12];
@@ -52,7 +61,7 @@ void main() {
         // Wide enough for 48 pt cards, too short for a 19-card column of them.
         const size = Size(390, 400);
         final s = _tall();
-        final l = layout(s, size);
+        final l = layout(s, size, deck: DeckSide.right);
         expect(l.cardSize.width, lessThan(40));
         expect(
           l.cards[s.piles[12].last]!.rect.bottom,

@@ -346,12 +346,6 @@ abstract class AppLocalizations {
   /// **'{minutes}:{seconds}'**
   String klondikeWinClock(int minutes, String seconds);
 
-  /// Screen-reader label of the chip at the top right of the game screen: opens or closes the settings menu.
-  ///
-  /// In en, this message translates to:
-  /// **'Settings'**
-  String get klondikeSettings;
-
   /// Row label in the settings menu, shown in capitals: how many cards a tap on the stock turns over. Takes effect from the next game.
   ///
   /// In en, this message translates to:
@@ -442,71 +436,35 @@ abstract class AppLocalizations {
   /// **'Draw 3 cards, from the next game'**
   String get klondikeDrawThreeCards;
 
-  /// Row label in the settings menu, shown in capitals: whether the app plays its sounds. App-wide.
+  /// Row label in the settings menu, shown in capitals: on which side of the top row the stock and the turned-up cards lie; the four foundations take the other side. Applies at once.
   ///
   /// In en, this message translates to:
-  /// **'Sound'**
-  String get klondikeSettingSound;
+  /// **'Deck'**
+  String get klondikeSettingDeck;
 
-  /// Choice on the settings menu's Sound switch, shown in capitals.
+  /// Choice on the settings menu's Deck switch, shown in capitals: the stock at the left of the top row.
   ///
   /// In en, this message translates to:
-  /// **'On'**
-  String get klondikeOn;
+  /// **'Left'**
+  String get klondikeDeckLeft;
 
-  /// Choice on the settings menu's Sound switch, shown in capitals.
+  /// Choice on the settings menu's Deck switch, shown in capitals: the stock at the right of the top row.
   ///
   /// In en, this message translates to:
-  /// **'Off'**
-  String get klondikeOff;
+  /// **'Right'**
+  String get klondikeDeckRight;
 
-  /// Screen-reader label of the Sound switch's choice klondikeOn.
+  /// Screen-reader label of the Deck switch's choice klondikeDeckLeft.
   ///
   /// In en, this message translates to:
-  /// **'Sound on'**
-  String get klondikeSoundOn;
+  /// **'Deck on the left'**
+  String get klondikeDeckLeftLabel;
 
-  /// Screen-reader label of the Sound switch's choice klondikeOff.
+  /// Screen-reader label of the Deck switch's choice klondikeDeckRight.
   ///
   /// In en, this message translates to:
-  /// **'Sound off'**
-  String get klondikeSoundOff;
-
-  /// Row label in the settings menu, shown in capitals: whether the app is in its day or night colours, or follows the system. App-wide.
-  ///
-  /// In en, this message translates to:
-  /// **'Look'**
-  String get klondikeSettingLook;
-
-  /// Choice on the settings menu's Look switch, shown in capitals: always the light colours.
-  ///
-  /// In en, this message translates to:
-  /// **'Day'**
-  String get klondikeLookDay;
-
-  /// Choice on the settings menu's Look switch, shown in capitals: always the night colours.
-  ///
-  /// In en, this message translates to:
-  /// **'Night'**
-  String get klondikeLookNight;
-
-  /// Screen-reader hint of the settings menu's Look row: with neither Day nor Night chosen, the app follows the system's light or dark mode.
-  ///
-  /// In en, this message translates to:
-  /// **'Tap the chosen one again to follow the system'**
-  String get klondikeLookHint;
-
-  /// Screen-reader label of the Look switch's choice klondikeLookDay.
-  ///
-  /// In en, this message translates to:
-  /// **'Look: day'**
-  String get klondikeLookDayLabel;
-
-  /// Screen-reader label of the Look switch's choice klondikeLookNight.
-  ///
-  /// In en, this message translates to:
-  /// **'Look: night'**
-  String get klondikeLookNightLabel;
+  /// **'Deck on the right'**
+  String get klondikeDeckRightLabel;
 
   /// Screen-reader label of the stock, the face-down pile that is tapped to turn up cards.
   ///
@@ -573,6 +531,78 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Home'**
   String get sessionHome;
+
+  /// Screen-reader label of the chip at the top right of a game screen: opens or closes the settings menu.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings'**
+  String get sessionSettings;
+
+  /// Row label in the settings menu, shown in capitals: whether the app plays its sounds. App-wide.
+  ///
+  /// In en, this message translates to:
+  /// **'Sound'**
+  String get sessionSettingSound;
+
+  /// Choice on the settings menu's Sound switch, shown in capitals.
+  ///
+  /// In en, this message translates to:
+  /// **'On'**
+  String get sessionOn;
+
+  /// Choice on the settings menu's Sound switch, shown in capitals.
+  ///
+  /// In en, this message translates to:
+  /// **'Off'**
+  String get sessionOff;
+
+  /// Screen-reader label of the Sound switch's choice sessionOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Sound on'**
+  String get sessionSoundOn;
+
+  /// Screen-reader label of the Sound switch's choice sessionOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Sound off'**
+  String get sessionSoundOff;
+
+  /// Row label in the settings menu, shown in capitals: whether the app is in its day or night colours, or follows the system. App-wide.
+  ///
+  /// In en, this message translates to:
+  /// **'Look'**
+  String get sessionSettingLook;
+
+  /// Choice on the settings menu's Look switch, shown in capitals: always the light colours.
+  ///
+  /// In en, this message translates to:
+  /// **'Day'**
+  String get sessionLookDay;
+
+  /// Choice on the settings menu's Look switch, shown in capitals: always the night colours.
+  ///
+  /// In en, this message translates to:
+  /// **'Night'**
+  String get sessionLookNight;
+
+  /// Screen-reader hint of the settings menu's Look row: with neither Day nor Night chosen, the app follows the system's light or dark mode.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap the chosen one again to follow the system'**
+  String get sessionLookHint;
+
+  /// Screen-reader label of the Look switch's choice sessionLookDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Look: day'**
+  String get sessionLookDayLabel;
+
+  /// Screen-reader label of the Look switch's choice sessionLookNight.
+  ///
+  /// In en, this message translates to:
+  /// **'Look: night'**
+  String get sessionLookNightLabel;
 }
 
 class _AppLocalizationsDelegate

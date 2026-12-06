@@ -160,9 +160,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get klondikeSettings => 'Settings';
-
-  @override
   String get klondikeSettingDraw => 'Draw';
 
   @override
@@ -210,38 +207,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String get klondikeDrawThreeCards => 'Draw 3 cards, from the next game';
 
   @override
-  String get klondikeSettingSound => 'Sound';
+  String get klondikeSettingDeck => 'Deck';
 
   @override
-  String get klondikeOn => 'On';
+  String get klondikeDeckLeft => 'Left';
 
   @override
-  String get klondikeOff => 'Off';
+  String get klondikeDeckRight => 'Right';
 
   @override
-  String get klondikeSoundOn => 'Sound on';
+  String get klondikeDeckLeftLabel => 'Deck on the left';
 
   @override
-  String get klondikeSoundOff => 'Sound off';
-
-  @override
-  String get klondikeSettingLook => 'Look';
-
-  @override
-  String get klondikeLookDay => 'Day';
-
-  @override
-  String get klondikeLookNight => 'Night';
-
-  @override
-  String get klondikeLookHint =>
-      'Tap the chosen one again to follow the system';
-
-  @override
-  String get klondikeLookDayLabel => 'Look: day';
-
-  @override
-  String get klondikeLookNightLabel => 'Look: night';
+  String get klondikeDeckRightLabel => 'Deck on the right';
 
   @override
   String get klondikeStock => 'stock';
@@ -325,4 +303,40 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get sessionHome => 'Home';
+
+  @override
+  String get sessionSettings => 'Settings';
+
+  @override
+  String get sessionSettingSound => 'Sound';
+
+  @override
+  String get sessionOn => 'On';
+
+  @override
+  String get sessionOff => 'Off';
+
+  @override
+  String get sessionSoundOn => 'Sound on';
+
+  @override
+  String get sessionSoundOff => 'Sound off';
+
+  @override
+  String get sessionSettingLook => 'Look';
+
+  @override
+  String get sessionLookDay => 'Day';
+
+  @override
+  String get sessionLookNight => 'Night';
+
+  @override
+  String get sessionLookHint => 'Tap the chosen one again to follow the system';
+
+  @override
+  String get sessionLookDayLabel => 'Look: day';
+
+  @override
+  String get sessionLookNightLabel => 'Look: night';
 }
