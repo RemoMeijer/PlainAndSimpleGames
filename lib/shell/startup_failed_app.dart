@@ -36,14 +36,18 @@ class _StartupFailedPage extends StatelessWidget {
     return RetroSystemBars(
       child: CustomPaint(
         painter: BackgroundPainter.table(colors),
-        child: SafeArea(
-          child: Center(
-            child: Padding(
-              padding: const EdgeInsets.all(32),
-              child: Text(
-                AppLocalizations.of(context).shellStartupFailed,
-                textAlign: TextAlign.center,
-                style: RetroType.screenTitle.copyWith(color: colors.hud),
+        // Not under a Material: replace the app's fallback text style (§15.1), as Home does.
+        child: DefaultTextStyle(
+          style: const TextStyle(fontFamily: RetroType.fontFamily),
+          child: SafeArea(
+            child: Center(
+              child: Padding(
+                padding: const EdgeInsets.all(32),
+                child: Text(
+                  AppLocalizations.of(context).shellStartupFailed,
+                  textAlign: TextAlign.center,
+                  style: RetroType.screenTitle.copyWith(color: colors.hud),
+                ),
               ),
             ),
           ),

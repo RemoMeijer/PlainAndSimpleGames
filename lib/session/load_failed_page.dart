@@ -27,26 +27,32 @@ class LoadFailedPage extends StatelessWidget {
       child: RetroSystemBars(
         child: CustomPaint(
           painter: BackgroundPainter.table(colors),
-          child: SafeArea(
-            child: Center(
-              child: Padding(
-                padding: const EdgeInsets.all(32),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      l10n.sessionLoadFailed,
-                      textAlign: TextAlign.center,
-                      style: RetroType.screenTitle.copyWith(color: colors.hud),
-                    ),
-                    const SizedBox(height: 24),
-                    RetroChipButton(
-                      semanticLabel: l10n.sessionHome,
-                      label: l10n.sessionHome,
-                      icon: const Icon(Icons.home_outlined),
-                      onPressed: () => unawaited(Navigator.maybePop(context)),
-                    ),
-                  ],
+          // Not under a Material: replace the app's fallback text style (§15.1), as Home does.
+          child: DefaultTextStyle(
+            style: const TextStyle(fontFamily: RetroType.fontFamily),
+            child: SafeArea(
+              child: Center(
+                child: Padding(
+                  padding: const EdgeInsets.all(32),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        l10n.sessionLoadFailed,
+                        textAlign: TextAlign.center,
+                        style: RetroType.screenTitle.copyWith(
+                          color: colors.hud,
+                        ),
+                      ),
+                      const SizedBox(height: 24),
+                      RetroChipButton(
+                        semanticLabel: l10n.sessionHome,
+                        label: l10n.sessionHome,
+                        icon: const Icon(Icons.home_outlined),
+                        onPressed: () => unawaited(Navigator.maybePop(context)),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),

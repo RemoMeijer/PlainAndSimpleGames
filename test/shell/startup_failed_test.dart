@@ -18,6 +18,14 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.textContaining('could not open its storage'), findsOneWidget);
+    // The page is not under a Material: its text must not take the fallback (underlined) style.
+    final text = tester.widget<RichText>(
+      find.descendant(
+        of: find.textContaining('could not open its storage'),
+        matching: find.byType(RichText),
+      ),
+    );
+    expect(text.text.style?.decoration, isNot(TextDecoration.underline));
     expect(find.byType(HomeScreen), findsNothing);
     expect(reported, hasLength(1));
     expect(reported.single.exception, isA<StateError>());
