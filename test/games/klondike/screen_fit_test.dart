@@ -1,6 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:plainsimplegames/games/klondike/hud.dart';
+import 'package:plainsimplegames/games/klondike/layout.dart';
+import 'package:plainsimplegames/games/klondike/prefs.dart';
 import 'package:plainsimplegames/session/win_card.dart';
 import 'package:plainsimplegames/retro/card_drawings.dart';
 import 'package:plainsimplegames/retro/colors.dart';
@@ -23,7 +25,7 @@ void _expectNothingOnTheCards(WidgetTester tester, KlondikeState state) {
   final places = boardLayout(tester, state);
   final things = [...places.cards.values, ...places.slots];
   final chrome = {
-    for (final name in ['Home', 'Settings', 'Undo', 'Deal again'])
+    for (final name in ['Home', 'Settings', 'Statistics', 'Undo', 'Deal again'])
       name: tester.getRect(chip(name)),
     'title': tester.getRect(find.byType(KlondikeHud)),
   };
@@ -122,7 +124,7 @@ void main() {
     );
   }
 
-  testWidgets('sideways the cards are at least 36 pt wide on a phone', (
+  testWidgets('sideways the cards are at least 51 pt wide on a phone', (
     tester,
   ) async {
     await pumpScreen(
@@ -132,9 +134,49 @@ void main() {
     );
     expect(
       tester.getSize(find.byKey(const ValueKey(0))).width,
-      greaterThanOrEqualTo(36),
+      greaterThanOrEqualTo(51),
     );
   });
+
+  for (final deck in DeckSide.values) {
+    testWidgets('sideways, deck on the ${deck.name}: the rare chips at the '
+        'top, Undo at the bottom away from the stock (§8.1)', (tester) async {
+      const screen = Size(844, 390);
+      final settings = await loadSettings(tester, tempStorage());
+      settings.setPrefs(klondikePrefs, KlondikePrefs(deck: deck));
+      final c = await pumpScreen(tester, settings: settings, screen: screen);
+      final home = tester.getRect(chip('Home'));
+      final settingsChip = tester.getRect(chip('Settings'));
+      final stats = tester.getRect(chip('Statistics'));
+      expect(home.right, lessThanOrEqualTo(railWidth));
+      for (final (upper, lower) in [
+        (home, settingsChip),
+        (settingsChip, stats),
+      ]) {
+        expect(lower.left, upper.left);
+        expect(lower.top, greaterThan(upper.bottom));
+      }
+      final deal = tester.getRect(chip('Deal again'));
+      expect(deal.left, greaterThanOrEqualTo(screen.width - railWidth));
+      expect(deal.bottom, lessThan(screen.height / 2));
+
+      final stock = shownRect(tester, c.state.piles[stockPile].last);
+      final undo = tester.getRect(chip('Undo'));
+      final stockLeft = stock.center.dx < screen.width / 2;
+      expect(stockLeft, deck == DeckSide.left);
+      expect(stock.top, greaterThan(screen.height / 2));
+      expect(undo.top, greaterThan(screen.height / 2));
+      expect(undo.center.dx < screen.width / 2, !stockLeft);
+      // Square icon chips in the narrow rails; screen readers still name them.
+      expect(find.text('UNDO'), findsNothing);
+      expect(find.text('DEAL AGAIN'), findsNothing);
+      expect(undo.width, undo.height);
+
+      final title = tester.getRect(find.byType(KlondikeHud));
+      expect(title.bottom, lessThan(stock.top));
+      expect(title.center.dx < screen.width / 2, stockLeft);
+    });
+  }
 
   testWidgets('each empty place shows its mark of look.md §8.2', (
     tester,
