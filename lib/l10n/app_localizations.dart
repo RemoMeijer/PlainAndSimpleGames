@@ -256,7 +256,7 @@ abstract class AppLocalizations {
   /// **'1 player'**
   String get klondikeCoverPlayers;
 
-  /// Screen-reader label of the chip at the top left of the game screen, and the win card's chip (shown in capitals there): goes back to the home screen. The game is saved, not abandoned.
+  /// Screen-reader label of the chip at the top left of the game screen: goes back to the home screen. The game is saved, not abandoned.
   ///
   /// In en, this message translates to:
   /// **'Home'**
@@ -279,42 +279,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count, plural, =1{1 move} other{{count} moves}}'**
   String klondikeMoves(int count);
-
-  /// Title of the question asked before a started, unfinished game is left for a new one.
-  ///
-  /// In en, this message translates to:
-  /// **'Start a new game?'**
-  String get klondikeAbandonTitle;
-
-  /// Text of the question asked before a started, unfinished game is left for a new one.
-  ///
-  /// In en, this message translates to:
-  /// **'This game isn\'t finished. It will count as lost.'**
-  String get klondikeAbandonMessage;
-
-  /// Chip on a confirmation card that answers no and closes it; also the screen-reader label of the area around the card.
-  ///
-  /// In en, this message translates to:
-  /// **'Cancel'**
-  String get klondikeCancel;
-
-  /// Chip beside Close on the statistics panel, and the action chip of the card that asks to reset the statistics.
-  ///
-  /// In en, this message translates to:
-  /// **'Reset'**
-  String get klondikeReset;
-
-  /// Screen-reader label of the Reset chip on the statistics panel.
-  ///
-  /// In en, this message translates to:
-  /// **'Reset statistics'**
-  String get klondikeResetStats;
-
-  /// Question asked before Solitaire's statistics are reset.
-  ///
-  /// In en, this message translates to:
-  /// **'Reset statistics?'**
-  String get klondikeResetTitle;
 
   /// Text of the question asked before Solitaire's statistics are reset.
   ///
@@ -340,23 +304,11 @@ abstract class AppLocalizations {
   /// **'Time'**
   String get klondikeWinTime;
 
-  /// The play time on the win card: whole minutes, then the seconds always as two digits, like 0:04 or 12:30.
-  ///
-  /// In en, this message translates to:
-  /// **'{minutes}:{seconds}'**
-  String klondikeWinClock(int minutes, String seconds);
-
   /// Row label in the settings menu, shown in capitals: how many cards a tap on the stock turns over. Takes effect from the next game.
   ///
   /// In en, this message translates to:
   /// **'Draw'**
   String get klondikeSettingDraw;
-
-  /// Chip on the settings menu and title of the panel it opens (shown in capitals on the panel): the results of the games played so far.
-  ///
-  /// In en, this message translates to:
-  /// **'Statistics'**
-  String get klondikeStatistics;
 
   /// Heading of the statistics panel's block for games played with one card turned at a time, shown in capitals.
   ///
@@ -369,48 +321,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Draw 3'**
   String get klondikeStatsDraw3;
-
-  /// Row label in the statistics panel, shown in capitals: how many games ended, won, lost or abandoned.
-  ///
-  /// In en, this message translates to:
-  /// **'Played'**
-  String get klondikeStatsPlayed;
-
-  /// Row label in the statistics panel, shown in capitals: how many games were won.
-  ///
-  /// In en, this message translates to:
-  /// **'Won'**
-  String get klondikeStatsWon;
-
-  /// Row label in the statistics panel, shown in capitals: the share of played games that were won.
-  ///
-  /// In en, this message translates to:
-  /// **'Win rate'**
-  String get klondikeStatsWinRate;
-
-  /// Row label in the statistics panel, shown in capitals: the fastest win.
-  ///
-  /// In en, this message translates to:
-  /// **'Best time'**
-  String get klondikeStatsBestTime;
-
-  /// A win rate in the statistics panel, in whole percent, like 33%.
-  ///
-  /// In en, this message translates to:
-  /// **'{percent}%'**
-  String klondikeStatsPercent(int percent);
-
-  /// Shown in the statistics panel in place of a win rate or best time that does not exist yet (nothing played, or no win).
-  ///
-  /// In en, this message translates to:
-  /// **'–'**
-  String get klondikeStatsNone;
-
-  /// Chip on the statistics panel (shown in capitals) and its screen-reader label: closes the panel.
-  ///
-  /// In en, this message translates to:
-  /// **'Close'**
-  String get klondikeStatsClose;
 
   /// Choice on the settings menu's Draw switch: one card at a time.
   ///
@@ -526,7 +436,7 @@ abstract class AppLocalizations {
   /// **'This game could not be opened. Its save is kept.'**
   String get sessionLoadFailed;
 
-  /// The chip below sessionLoadFailed (shown in capitals), and its screen-reader label: goes back to the home screen.
+  /// The chip below sessionLoadFailed and the win card's chip (shown in capitals), and its screen-reader label: goes back to the home screen.
   ///
   /// In en, this message translates to:
   /// **'Home'**
@@ -603,6 +513,96 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Look: night'**
   String get sessionLookNightLabel;
+
+  /// Title of the question asked before a started, unfinished game is left for a new one.
+  ///
+  /// In en, this message translates to:
+  /// **'Start a new game?'**
+  String get sessionAbandonTitle;
+
+  /// Text of the question asked before a started, unfinished game is left for a new one.
+  ///
+  /// In en, this message translates to:
+  /// **'This game isn\'t finished. It will count as lost.'**
+  String get sessionAbandonMessage;
+
+  /// Chip on a confirmation card that answers no and closes it; also the screen-reader label of the area around the card.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get sessionCancel;
+
+  /// Chip beside Close on the statistics panel, and the action chip of the card that asks to reset the statistics.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset'**
+  String get sessionReset;
+
+  /// Screen-reader label of the Reset chip on the statistics panel.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset statistics'**
+  String get sessionResetStats;
+
+  /// Question asked before a game's statistics are reset.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset statistics?'**
+  String get sessionResetTitle;
+
+  /// A play time, on the win card and as a best time in the statistics panel: whole minutes, then the seconds always as two digits, like 0:04 or 12:30.
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes}:{seconds}'**
+  String sessionClock(int minutes, String seconds);
+
+  /// Chip on the settings menu and title of the panel it opens (shown in capitals on the panel): the results of the games played so far.
+  ///
+  /// In en, this message translates to:
+  /// **'Statistics'**
+  String get sessionStatistics;
+
+  /// Row label in the statistics panel, shown in capitals: how many games ended, won, lost or abandoned.
+  ///
+  /// In en, this message translates to:
+  /// **'Played'**
+  String get sessionStatsPlayed;
+
+  /// Row label in the statistics panel, shown in capitals: how many games were won.
+  ///
+  /// In en, this message translates to:
+  /// **'Won'**
+  String get sessionStatsWon;
+
+  /// Row label in the statistics panel, shown in capitals: the share of played games that were won.
+  ///
+  /// In en, this message translates to:
+  /// **'Win rate'**
+  String get sessionStatsWinRate;
+
+  /// Row label in the statistics panel, shown in capitals: the fastest win.
+  ///
+  /// In en, this message translates to:
+  /// **'Best time'**
+  String get sessionStatsBestTime;
+
+  /// A win rate in the statistics panel, in whole percent, like 33%.
+  ///
+  /// In en, this message translates to:
+  /// **'{percent}%'**
+  String sessionStatsPercent(int percent);
+
+  /// Shown in the statistics panel in place of a win rate or best time that does not exist yet (nothing played, or no win).
+  ///
+  /// In en, this message translates to:
+  /// **'–'**
+  String get sessionStatsNone;
+
+  /// Chip on the statistics panel (shown in capitals) and its screen-reader label: closes the panel.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get sessionStatsClose;
 }
 
 class _AppLocalizationsDelegate

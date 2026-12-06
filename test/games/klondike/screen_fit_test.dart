@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:plainsimplegames/games/klondike/hud.dart';
-import 'package:plainsimplegames/games/klondike/win_card.dart';
+import 'package:plainsimplegames/session/win_card.dart';
 import 'package:plainsimplegames/retro/card_drawings.dart';
 import 'package:plainsimplegames/retro/colors.dart';
 import 'package:plainsimplegames/retro/slot.dart';

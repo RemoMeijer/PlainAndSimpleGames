@@ -2,31 +2,42 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
-import '../../l10n/app_localizations.dart';
-import '../../retro/chip_button.dart';
-import '../../retro/colors.dart';
-import '../../retro/printed_card.dart';
-import '../../retro/shape.dart';
-import '../../retro/type.dart';
+import '../l10n/app_localizations.dart';
+import '../retro/chip_button.dart';
+import '../retro/colors.dart';
+import '../retro/printed_card.dart';
+import '../retro/shape.dart';
+import '../retro/type.dart';
 
-/// The printed win card of docs/look.md §9, without the cascade behind it: caption, the blush
-/// circle with its sun, "Well played", the time and the move count side by side, and Home and
-/// Deal again (the screen's one accent element).
+/// One figure of the win card: a [number] over its small [label]. Each game says what it
+/// shows (Solitaire: time and moves).
+class WinFigure {
+  const WinFigure({required this.number, required this.label});
+
+  final String number;
+  final String label;
+}
+
+/// The printed win card of docs/look.md §9, without the cascade behind it: the game's [title]
+/// as a caption, the blush circle with its sun, the [headline], the [figures] side by side, and
+/// Home and [againLabel] (the screen's one accent element).
 class WinCard extends StatelessWidget {
   const WinCard({
-    required this.moves,
-    required this.timeMs,
+    required this.title,
+    required this.headline,
+    required this.figures,
+    required this.againLabel,
     required this.onHome,
-    required this.onDealAgain,
+    required this.onAgain,
     super.key,
   });
 
-  final int moves;
-
-  /// The game's play time, shown as m:ss.
-  final int timeMs;
+  final String title;
+  final String headline;
+  final List<WinFigure> figures;
+  final String againLabel;
   final VoidCallback onHome;
-  final VoidCallback onDealAgain;
+  final VoidCallback onAgain;
 
   @override
   Widget build(BuildContext context) {
@@ -55,21 +66,22 @@ class WinCard extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              caps(l10n.klondikeTitle, caption),
+              caps(title, caption),
               const SizedBox(height: 16),
               CustomPaint(size: const Size.square(96), painter: _Sun(colors)),
               const SizedBox(height: 14),
               Text(
-                l10n.klondikeWon,
+                headline,
                 style: RetroType.winHeadline.copyWith(color: colors.ink),
               ),
               const SizedBox(height: 8),
               Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  stat(clockText(l10n, timeMs), l10n.klondikeWinTime),
-                  const SizedBox(width: 28),
-                  stat(moves.toString(), l10n.klondikeWinMoves),
+                  for (final (i, figure) in figures.indexed) ...[
+                    if (i > 0) const SizedBox(width: 28),
+                    stat(figure.number, figure.label),
+                  ],
                 ],
               ),
               const SizedBox(height: 16),
@@ -79,15 +91,15 @@ class WinCard extends StatelessWidget {
                 alignment: WrapAlignment.center,
                 children: [
                   RetroChipButton(
-                    semanticLabel: l10n.klondikeHome,
-                    label: l10n.klondikeHome,
+                    semanticLabel: l10n.sessionHome,
+                    label: l10n.sessionHome,
                     onPressed: onHome,
                   ),
                   RetroChipButton(
-                    semanticLabel: l10n.klondikeDealAgain,
-                    label: l10n.klondikeDealAgain,
+                    semanticLabel: againLabel,
+                    label: againLabel,
                     accent: true,
-                    onPressed: onDealAgain,
+                    onPressed: onAgain,
                   ),
                 ],
               ),
@@ -99,10 +111,10 @@ class WinCard extends StatelessWidget {
   }
 }
 
-/// [ms] as minutes and two-digit seconds, like 0:04 (look.md §9 mockup). Also the stats panel's.
+/// [ms] as minutes and two-digit seconds, like 0:04 (look.md §9 mockup). Also the stats panel's best time.
 String clockText(AppLocalizations l10n, int ms) {
   final seconds = ms ~/ 1000;
-  return l10n.klondikeWinClock(
+  return l10n.sessionClock(
     seconds ~/ 60,
     (seconds % 60).toString().padLeft(2, '0'),
   );

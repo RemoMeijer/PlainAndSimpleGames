@@ -1,23 +1,30 @@
 import 'package:flutter/widgets.dart';
 
-import '../../l10n/app_localizations.dart';
-import '../../retro/chip_button.dart';
-import '../../retro/colors.dart';
-import '../../retro/printed_card.dart';
-import '../../retro/shape.dart';
-import '../../retro/type.dart';
+import '../l10n/app_localizations.dart';
+import '../retro/chip_button.dart';
+import '../retro/colors.dart';
+import '../retro/printed_card.dart';
+import '../retro/shape.dart';
+import '../retro/type.dart';
 
 /// Asks whether to leave the started game for a new deal (docs/ARCHITECTURE.md §6: leaving a
-/// started game that isn't over abandons it). True when the player chose to deal again.
-/// [onPress] is the screen's press sound (see [overScreen]).
-Future<bool> confirmAbandon(BuildContext context, {VoidCallback? onPress}) {
+/// started game that isn't over abandons it). True when the player chose [action] (the game's
+/// word for a new game). [title] is the game's name; [onPress] is the screen's press sound (see
+/// [overScreen]).
+Future<bool> confirmAbandon(
+  BuildContext context, {
+  required String title,
+  required String action,
+  VoidCallback? onPress,
+}) {
   final l10n = AppLocalizations.of(context);
   return _confirm(
     context,
     onPress: onPress,
-    question: l10n.klondikeAbandonTitle,
-    message: l10n.klondikeAbandonMessage,
-    action: l10n.klondikeDealAgain,
+    title: title,
+    question: l10n.sessionAbandonTitle,
+    message: l10n.sessionAbandonMessage,
+    action: action,
   );
 }
 
@@ -25,6 +32,7 @@ Future<bool> confirmAbandon(BuildContext context, {VoidCallback? onPress}) {
 /// outside answer no.
 Future<bool> _confirm(
   BuildContext context, {
+  required String title,
   required String question,
   required String message,
   required String action,
@@ -35,13 +43,14 @@ Future<bool> _confirm(
   final answer = await showGeneralDialog<bool>(
     context: context,
     barrierDismissible: true,
-    barrierLabel: l10n.klondikeCancel,
+    barrierLabel: l10n.sessionCancel,
     barrierColor: const Color(0x00000000),
     transitionDuration: const Duration(milliseconds: 160),
     transitionBuilder: (context, animation, _, child) =>
         FadeTransition(opacity: animation, child: child),
     pageBuilder: (context, _, _) => over(
       ConfirmCard(
+        title: title,
         question: question,
         message: message,
         action: action,
@@ -80,6 +89,7 @@ Widget Function(Widget card) overScreen(
 /// [ConfirmQuestion]), so only one card lies over the table at a time.
 class ConfirmCard extends StatelessWidget {
   const ConfirmCard({
+    required this.title,
     required this.question,
     required this.message,
     required this.action,
@@ -87,6 +97,7 @@ class ConfirmCard extends StatelessWidget {
     super.key,
   });
 
+  final String title;
   final String question;
   final String message;
   final String action;
@@ -110,6 +121,7 @@ class ConfirmCard extends StatelessWidget {
         child: Padding(
           padding: const EdgeInsets.all(22),
           child: ConfirmQuestion(
+            title: title,
             question: question,
             message: message,
             action: action,
@@ -121,10 +133,11 @@ class ConfirmCard extends StatelessWidget {
   );
 }
 
-/// What a question shows, on whichever card asks it (§8.8): the game's name as a caption, the
+/// What a question shows, on whichever card asks it (§8.8): the game's [title] as a caption, the
 /// [question], a line of [message], and two chips: Cancel, and [action] as the accent chip.
 class ConfirmQuestion extends StatelessWidget {
   const ConfirmQuestion({
+    required this.title,
     required this.question,
     required this.message,
     required this.action,
@@ -132,6 +145,7 @@ class ConfirmQuestion extends StatelessWidget {
     super.key,
   });
 
+  final String title;
   final String question;
   final String message;
   final String action;
@@ -145,7 +159,7 @@ class ConfirmQuestion extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         Text(
-          l10n.klondikeTitle.toUpperCase(),
+          title.toUpperCase(),
           style: RetroType.winCaption.copyWith(
             color: colors.ink.withValues(alpha: 0.55),
           ),
@@ -178,8 +192,8 @@ class ConfirmQuestion extends StatelessWidget {
           alignment: WrapAlignment.center,
           children: [
             RetroChipButton(
-              semanticLabel: l10n.klondikeCancel,
-              label: l10n.klondikeCancel,
+              semanticLabel: l10n.sessionCancel,
+              label: l10n.sessionCancel,
               onPressed: () => onAnswer(false),
             ),
             RetroChipButton(

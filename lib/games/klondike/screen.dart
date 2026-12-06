@@ -14,11 +14,13 @@ import '../../retro/chip_button.dart';
 import '../../retro/colors.dart';
 import '../../retro/shape.dart';
 import '../../retro/system_bars.dart';
+import '../../session/confirm_card.dart';
 import '../../session/session_controller.dart';
 import '../../session/settings.dart';
 import '../../session/settings_menu.dart';
 import '../../session/sound_effects.dart';
-import 'confirm_card.dart';
+import '../../session/stats_panel.dart';
+import '../../session/win_card.dart';
 import 'board.dart';
 import 'cascade.dart';
 import 'drag.dart';
@@ -27,9 +29,7 @@ import 'hud.dart';
 import 'input.dart';
 import 'motion.dart';
 import 'prefs.dart';
-import 'stats_panel.dart';
 import 'sounds.dart';
-import 'win_card.dart';
 
 typedef KlondikeController =
     SessionController<
@@ -243,7 +243,13 @@ class _KlondikeScreenState extends State<KlondikeScreen>
     final before = _settle();
     // Leaving a started game that isn't over abandons it (docs/ARCHITECTURE.md §6): ask first.
     if (_game.started && _game.outcome == Outcome.playing) {
-      final confirmed = await confirmAbandon(context, onPress: _pressSound);
+      final l10n = AppLocalizations.of(context);
+      final confirmed = await confirmAbandon(
+        context,
+        title: l10n.klondikeTitle,
+        action: l10n.klondikeDealAgain,
+        onPress: _pressSound,
+      );
       if (!confirmed || !mounted) return;
     }
     _game.newGame();
@@ -266,11 +272,14 @@ class _KlondikeScreenState extends State<KlondikeScreen>
       alignRight: !f.sideways,
     );
     final stats = RetroChipButton(
-      semanticLabel: l10n.klondikeStatistics,
+      semanticLabel: l10n.sessionStatistics,
       icon: const StatsIcon(),
       onPressed: () => unawaited(
         showStatsPanel(
           context,
+          title: l10n.klondikeTitle,
+          resetMessage: l10n.klondikeResetMessage,
+          sections: _statsSections(l10n),
           read: () => _game.stats,
           reset: _game.clearStats,
           onPress: _pressSound,
@@ -364,10 +373,21 @@ class _KlondikeScreenState extends State<KlondikeScreen>
                             progress: _win.value,
                             top: f.winTop,
                             child: WinCard(
-                              moves: _game.state.moves,
-                              timeMs: _game.elapsedMs,
+                              title: l10n.klondikeTitle,
+                              headline: l10n.klondikeWon,
+                              figures: [
+                                WinFigure(
+                                  number: clockText(l10n, _game.elapsedMs),
+                                  label: l10n.klondikeWinTime,
+                                ),
+                                WinFigure(
+                                  number: _game.state.moves.toString(),
+                                  label: l10n.klondikeWinMoves,
+                                ),
+                              ],
+                              againLabel: l10n.klondikeDealAgain,
                               onHome: _home,
-                              onDealAgain: () => unawaited(_newGame()),
+                              onAgain: () => unawaited(_newGame()),
                             ),
                           ),
                         ),
@@ -381,6 +401,19 @@ class _KlondikeScreenState extends State<KlondikeScreen>
       ),
     );
   }
+
+  /// The statistics panel's blocks: one per draw mode (game sheet §2).
+  List<StatsSection> _statsSections(AppLocalizations l10n) => [
+    for (final (draw, heading) in [
+      (DrawCount.one, l10n.klondikeStatsDraw1),
+      (DrawCount.three, l10n.klondikeStatsDraw3),
+    ])
+      StatsSection(
+        heading: heading,
+        game: _game.rules.id,
+        key: _game.rules.statsKey(KlondikeOptions(draw: draw)),
+      ),
+  ];
 
   /// Solitaire's own rows of the settings menu (look.md §8.6), above the app-wide ones: Draw, a
   /// rule that counts from the next deal (game sheet §2), and Deck, which applies at once.

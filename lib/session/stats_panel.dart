@@ -1,23 +1,39 @@
 import 'package:flutter/widgets.dart';
 import 'package:plainsimplegames_core/engine/stats.dart';
-import 'package:plainsimplegames_core/games/klondike/options.dart';
-import 'package:plainsimplegames_core/games/klondike/rules.dart';
 
-import '../../l10n/app_localizations.dart';
-import '../../retro/chip_button.dart';
-import '../../retro/colors.dart';
-import '../../retro/printed_card.dart';
-import '../../retro/shape.dart';
-import '../../retro/type.dart';
+import '../l10n/app_localizations.dart';
+import '../retro/chip_button.dart';
+import '../retro/colors.dart';
+import '../retro/printed_card.dart';
+import '../retro/shape.dart';
+import '../retro/type.dart';
 import 'confirm_card.dart';
 import 'win_card.dart';
 
-/// Shows [StatsPanel] over the table: the stats [read] gives, and [reset] clears them after the
-/// player confirms. System back, a tap outside and the Close chip close it; while it asks the
+/// One block of the statistics panel: the results [game] recorded under [key] (see
+/// `Rules.statsKey`), under a [heading] in the game's words (Solitaire: Draw 1, Draw 3).
+class StatsSection {
+  const StatsSection({
+    required this.heading,
+    required this.game,
+    required this.key,
+  });
+
+  final String heading;
+  final String game;
+  final String key;
+}
+
+/// Shows [StatsPanel] over the table: the [sections] of the stats [read] gives, and [reset]
+/// clears them after the player confirms. System back, a tap outside and the Close chip close it; while it asks the
 /// Reset question, back and a tap outside turn it back to the stats instead. [onPress] is the
-/// screen's press sound (see [overScreen]).
+/// screen's press sound (see [overScreen]). [title] and [resetMessage] are the game's name and
+/// its words on what the Reset question wipes.
 Future<void> showStatsPanel(
   BuildContext context, {
+  required String title,
+  required String resetMessage,
+  required List<StatsSection> sections,
   required Stats Function() read,
   required VoidCallback reset,
   VoidCallback? onPress,
@@ -27,20 +43,40 @@ Future<void> showStatsPanel(
   return showGeneralDialog<void>(
     context: context,
     barrierDismissible: true,
-    barrierLabel: l10n.klondikeStatsClose,
+    barrierLabel: l10n.sessionStatsClose,
     barrierColor: const Color(0x00000000),
     transitionDuration: const Duration(milliseconds: 160),
     transitionBuilder: (context, animation, _, child) =>
         FadeTransition(opacity: animation, child: child),
-    pageBuilder: (context, _, _) => over(StatsPanel(read: read, reset: reset)),
+    pageBuilder: (context, _, _) => over(
+      StatsPanel(
+        title: title,
+        resetMessage: resetMessage,
+        sections: sections,
+        read: read,
+        reset: reset,
+      ),
+    ),
   );
 }
 
-/// The printed card of the statistics: the results of Draw 1 and Draw 3 (game sheet §2), each
+/// The printed card of the statistics: one block per [sections] entry (game sheet §2), each
 /// as games played, games won, win rate and best time. It scrolls when the text is too large
 /// for the screen. No charts, no streaks. Reset sits beside Close and asks first (look.md §8.8).
 class StatsPanel extends StatefulWidget {
-  const StatsPanel({required this.read, required this.reset, super.key});
+  const StatsPanel({
+    required this.title,
+    required this.resetMessage,
+    required this.sections,
+    required this.read,
+    required this.reset,
+    super.key,
+  });
+
+  /// The game's name, the caption of the Reset question.
+  final String title;
+  final String resetMessage;
+  final List<StatsSection> sections;
 
   /// The stats as they are now; read again after a reset.
   final Stats Function() read;
@@ -82,13 +118,8 @@ class _StatsPanelState extends State<StatsPanel> {
     final caption = RetroType.winCaption.copyWith(color: soft);
     final label = RetroType.chipLabel.copyWith(color: colors.ink);
     final number = RetroType.winNumber.copyWith(color: colors.ink);
-    const game = KlondikeRules();
-    final empty = DrawCount.values.every(
-      (draw) =>
-          stats
-              .of(game.id, game.statsKey(KlondikeOptions(draw: draw)))
-              .played ==
-          0,
+    final empty = widget.sections.every(
+      (s) => stats.of(s.game, s.key).played == 0,
     );
 
     Widget row(String name, String value) => Padding(
@@ -102,25 +133,25 @@ class _StatsPanelState extends State<StatsPanel> {
       ),
     );
 
-    Widget block(String heading, DrawCount draw) {
-      final e = stats.of(game.id, game.statsKey(KlondikeOptions(draw: draw)));
+    Widget block(StatsSection section) {
+      final e = stats.of(section.game, section.key);
       final best = e.bestMs;
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(heading.toUpperCase(), style: caption),
+          Text(section.heading.toUpperCase(), style: caption),
           const SizedBox(height: 4),
-          row(l10n.klondikeStatsPlayed, '${e.played}'),
-          row(l10n.klondikeStatsWon, '${e.won}'),
+          row(l10n.sessionStatsPlayed, '${e.played}'),
+          row(l10n.sessionStatsWon, '${e.won}'),
           row(
-            l10n.klondikeStatsWinRate,
+            l10n.sessionStatsWinRate,
             e.played == 0
-                ? l10n.klondikeStatsNone
-                : l10n.klondikeStatsPercent((100 * e.won / e.played).floor()),
+                ? l10n.sessionStatsNone
+                : l10n.sessionStatsPercent((100 * e.won / e.played).floor()),
           ),
           row(
-            l10n.klondikeStatsBestTime,
-            best == null ? l10n.klondikeStatsNone : clockText(l10n, best),
+            l10n.sessionStatsBestTime,
+            best == null ? l10n.sessionStatsNone : clockText(l10n, best),
           ),
         ],
       );
@@ -130,15 +161,16 @@ class _StatsPanelState extends State<StatsPanel> {
       key: const ValueKey('stats'),
       mainAxisSize: MainAxisSize.min,
       children: [
-        Text(l10n.klondikeStatistics.toUpperCase(), style: caption),
+        Text(l10n.sessionStatistics.toUpperCase(), style: caption),
         const SizedBox(height: 12),
         Flexible(
           child: SingleChildScrollView(
             child: Column(
               children: [
-                block(l10n.klondikeStatsDraw1, DrawCount.one),
-                const SizedBox(height: 16),
-                block(l10n.klondikeStatsDraw3, DrawCount.three),
+                for (final (i, section) in widget.sections.indexed) ...[
+                  if (i > 0) const SizedBox(height: 16),
+                  block(section),
+                ],
               ],
             ),
           ),
@@ -150,16 +182,16 @@ class _StatsPanelState extends State<StatsPanel> {
           alignment: WrapAlignment.center,
           children: [
             RetroChipButton(
-              semanticLabel: l10n.klondikeResetStats,
-              label: l10n.klondikeReset,
+              semanticLabel: l10n.sessionResetStats,
+              label: l10n.sessionReset,
               // Quiet, like About on the home screen: rarely wanted, and it asks first.
               flat: true,
               // Nothing to reset: the chip fades (look.md §10.6).
               onPressed: empty ? null : () => setState(() => _asking = true),
             ),
             RetroChipButton(
-              semanticLabel: l10n.klondikeStatsClose,
-              label: l10n.klondikeStatsClose,
+              semanticLabel: l10n.sessionStatsClose,
+              label: l10n.sessionStatsClose,
               accent: true,
               onPressed: () => Navigator.pop(context),
             ),
@@ -181,9 +213,10 @@ class _StatsPanelState extends State<StatsPanel> {
               liveRegion: true,
               container: true,
               child: ConfirmQuestion(
-                question: l10n.klondikeResetTitle,
-                message: l10n.klondikeResetMessage,
-                action: l10n.klondikeReset,
+                title: widget.title,
+                question: l10n.sessionResetTitle,
+                message: widget.resetMessage,
+                action: l10n.sessionReset,
                 onAnswer: _answer,
               ),
             )

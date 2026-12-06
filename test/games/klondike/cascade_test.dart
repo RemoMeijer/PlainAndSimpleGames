@@ -3,8 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:plainsimplegames/games/klondike/cascade.dart';
 import 'package:plainsimplegames/games/klondike/layout.dart';
-import 'package:plainsimplegames/games/klondike/win_card.dart';
-import 'package:plainsimplegames/l10n/app_localizations.dart';
+import 'package:plainsimplegames/session/win_card.dart';
 import 'package:plainsimplegames/platform/sound.dart';
 import 'package:plainsimplegames_core/games/klondike/options.dart';
 import 'package:plainsimplegames_core/games/klondike/state.dart';
@@ -219,31 +218,6 @@ void main() {
       expect(_winOpacity(tester), 1);
       expectAllInPlace(tester, _won);
     });
-  });
-
-  testWidgets('the win card shows the time and the moves 28 pt apart', (
-    tester,
-  ) async {
-    await tester.pumpWidget(
-      MaterialApp(
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        home: Center(
-          child: WinCard(
-            moves: 8,
-            timeMs: 64999,
-            onHome: () {},
-            onDealAgain: () {},
-          ),
-        ),
-      ),
-    );
-    Rect column(String text) => tester.getRect(
-      find.ancestor(of: find.text(text), matching: find.byType(Column)).first,
-    );
-    expect(find.text('TIME'), findsOneWidget);
-    expect(find.text('MOVES'), findsOneWidget);
-    expect(column('8').left - column('1:04').right, 28);
-    expect(column('8').top, column('1:04').top);
   });
 }
 

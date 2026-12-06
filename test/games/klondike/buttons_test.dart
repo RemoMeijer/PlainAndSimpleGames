@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter/widgets.dart';
 import 'package:plainsimplegames/games/klondike/card_motion.dart';
-import 'package:plainsimplegames/games/klondike/confirm_card.dart';
+import 'package:plainsimplegames/session/confirm_card.dart';
 import 'package:plainsimplegames/games/klondike/screen.dart';
 import 'package:plainsimplegames/platform/sound.dart';
 

@@ -2,10 +2,10 @@ import 'dart:ui';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:plainsimplegames/games/klondike/card_motion.dart';
-import 'package:plainsimplegames/games/klondike/confirm_card.dart';
+import 'package:plainsimplegames/session/confirm_card.dart';
 import 'package:plainsimplegames/games/klondike/motion.dart';
-import 'package:plainsimplegames/games/klondike/stats_panel.dart';
-import 'package:plainsimplegames/games/klondike/win_card.dart';
+import 'package:plainsimplegames/session/stats_panel.dart';
+import 'package:plainsimplegames/session/win_card.dart';
 import 'package:plainsimplegames/retro/chip_button.dart';
 import 'package:plainsimplegames/session/settings_menu.dart';
 import 'package:plainsimplegames_core/engine/rules.dart';

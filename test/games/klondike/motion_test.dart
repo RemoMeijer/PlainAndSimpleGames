@@ -4,7 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:plainsimplegames/games/klondike/board.dart';
 import 'package:plainsimplegames/games/klondike/cascade.dart';
 import 'package:plainsimplegames/games/klondike/motion.dart';
-import 'package:plainsimplegames/games/klondike/win_card.dart';
+import 'package:plainsimplegames/session/win_card.dart';
 import 'package:plainsimplegames/retro/card_back.dart';
 import 'package:plainsimplegames/retro/card_face.dart';
 import 'package:plainsimplegames_core/engine/rules.dart';

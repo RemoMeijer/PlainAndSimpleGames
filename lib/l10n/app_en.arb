@@ -166,7 +166,7 @@
 
   "klondikeHome": "Home",
   "@klondikeHome": {
-    "description": "Screen-reader label of the chip at the top left of the game screen, and the win card's chip (shown in capitals there): goes back to the home screen. The game is saved, not abandoned."
+    "description": "Screen-reader label of the chip at the top left of the game screen: goes back to the home screen. The game is saved, not abandoned."
   },
 
   "klondikeDealAgain": "Deal again",
@@ -189,36 +189,6 @@
     }
   },
 
-  "klondikeAbandonTitle": "Start a new game?",
-  "@klondikeAbandonTitle": {
-    "description": "Title of the question asked before a started, unfinished game is left for a new one."
-  },
-
-  "klondikeAbandonMessage": "This game isn't finished. It will count as lost.",
-  "@klondikeAbandonMessage": {
-    "description": "Text of the question asked before a started, unfinished game is left for a new one."
-  },
-
-  "klondikeCancel": "Cancel",
-  "@klondikeCancel": {
-    "description": "Chip on a confirmation card that answers no and closes it; also the screen-reader label of the area around the card."
-  },
-
-  "klondikeReset": "Reset",
-  "@klondikeReset": {
-    "description": "Chip beside Close on the statistics panel, and the action chip of the card that asks to reset the statistics."
-  },
-
-  "klondikeResetStats": "Reset statistics",
-  "@klondikeResetStats": {
-    "description": "Screen-reader label of the Reset chip on the statistics panel."
-  },
-
-  "klondikeResetTitle": "Reset statistics?",
-  "@klondikeResetTitle": {
-    "description": "Question asked before Solitaire's statistics are reset."
-  },
-
   "klondikeResetMessage": "Played, won and best times of both draw modes go back to zero.",
   "@klondikeResetMessage": {
     "description": "Text of the question asked before Solitaire's statistics are reset."
@@ -239,27 +209,9 @@
     "description": "Small label under the play time on the win card. Shown in capitals."
   },
 
-  "klondikeWinClock": "{minutes}:{seconds}",
-  "@klondikeWinClock": {
-    "description": "The play time on the win card: whole minutes, then the seconds always as two digits, like 0:04 or 12:30.",
-    "placeholders": {
-      "minutes": {
-        "type": "int"
-      },
-      "seconds": {
-        "type": "String"
-      }
-    }
-  },
-
   "klondikeSettingDraw": "Draw",
   "@klondikeSettingDraw": {
     "description": "Row label in the settings menu, shown in capitals: how many cards a tap on the stock turns over. Takes effect from the next game."
-  },
-
-  "klondikeStatistics": "Statistics",
-  "@klondikeStatistics": {
-    "description": "Chip on the settings menu and title of the panel it opens (shown in capitals on the panel): the results of the games played so far."
   },
 
   "klondikeStatsDraw1": "Draw 1",
@@ -270,46 +222,6 @@
   "klondikeStatsDraw3": "Draw 3",
   "@klondikeStatsDraw3": {
     "description": "Heading of the statistics panel's block for games played with three cards turned at a time, shown in capitals."
-  },
-
-  "klondikeStatsPlayed": "Played",
-  "@klondikeStatsPlayed": {
-    "description": "Row label in the statistics panel, shown in capitals: how many games ended, won, lost or abandoned."
-  },
-
-  "klondikeStatsWon": "Won",
-  "@klondikeStatsWon": {
-    "description": "Row label in the statistics panel, shown in capitals: how many games were won."
-  },
-
-  "klondikeStatsWinRate": "Win rate",
-  "@klondikeStatsWinRate": {
-    "description": "Row label in the statistics panel, shown in capitals: the share of played games that were won."
-  },
-
-  "klondikeStatsBestTime": "Best time",
-  "@klondikeStatsBestTime": {
-    "description": "Row label in the statistics panel, shown in capitals: the fastest win."
-  },
-
-  "klondikeStatsPercent": "{percent}%",
-  "@klondikeStatsPercent": {
-    "description": "A win rate in the statistics panel, in whole percent, like 33%.",
-    "placeholders": {
-      "percent": {
-        "type": "int"
-      }
-    }
-  },
-
-  "klondikeStatsNone": "–",
-  "@klondikeStatsNone": {
-    "description": "Shown in the statistics panel in place of a win rate or best time that does not exist yet (nothing played, or no win)."
-  },
-
-  "klondikeStatsClose": "Close",
-  "@klondikeStatsClose": {
-    "description": "Chip on the statistics panel (shown in capitals) and its screen-reader label: closes the panel."
   },
 
   "klondikeDrawOne": "1",
@@ -437,7 +349,7 @@
 
   "sessionHome": "Home",
   "@sessionHome": {
-    "description": "The chip below sessionLoadFailed (shown in capitals), and its screen-reader label: goes back to the home screen."
+    "description": "The chip below sessionLoadFailed and the win card's chip (shown in capitals), and its screen-reader label: goes back to the home screen."
   },
 
   "sessionSettings": "Settings",
@@ -498,5 +410,93 @@
   "sessionLookNightLabel": "Look: night",
   "@sessionLookNightLabel": {
     "description": "Screen-reader label of the Look switch's choice sessionLookNight."
+  },
+
+  "sessionAbandonTitle": "Start a new game?",
+  "@sessionAbandonTitle": {
+    "description": "Title of the question asked before a started, unfinished game is left for a new one."
+  },
+
+  "sessionAbandonMessage": "This game isn't finished. It will count as lost.",
+  "@sessionAbandonMessage": {
+    "description": "Text of the question asked before a started, unfinished game is left for a new one."
+  },
+
+  "sessionCancel": "Cancel",
+  "@sessionCancel": {
+    "description": "Chip on a confirmation card that answers no and closes it; also the screen-reader label of the area around the card."
+  },
+
+  "sessionReset": "Reset",
+  "@sessionReset": {
+    "description": "Chip beside Close on the statistics panel, and the action chip of the card that asks to reset the statistics."
+  },
+
+  "sessionResetStats": "Reset statistics",
+  "@sessionResetStats": {
+    "description": "Screen-reader label of the Reset chip on the statistics panel."
+  },
+
+  "sessionResetTitle": "Reset statistics?",
+  "@sessionResetTitle": {
+    "description": "Question asked before a game's statistics are reset."
+  },
+
+  "sessionClock": "{minutes}:{seconds}",
+  "@sessionClock": {
+    "description": "A play time, on the win card and as a best time in the statistics panel: whole minutes, then the seconds always as two digits, like 0:04 or 12:30.",
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      },
+      "seconds": {
+        "type": "String"
+      }
+    }
+  },
+
+  "sessionStatistics": "Statistics",
+  "@sessionStatistics": {
+    "description": "Chip on the settings menu and title of the panel it opens (shown in capitals on the panel): the results of the games played so far."
+  },
+
+  "sessionStatsPlayed": "Played",
+  "@sessionStatsPlayed": {
+    "description": "Row label in the statistics panel, shown in capitals: how many games ended, won, lost or abandoned."
+  },
+
+  "sessionStatsWon": "Won",
+  "@sessionStatsWon": {
+    "description": "Row label in the statistics panel, shown in capitals: how many games were won."
+  },
+
+  "sessionStatsWinRate": "Win rate",
+  "@sessionStatsWinRate": {
+    "description": "Row label in the statistics panel, shown in capitals: the share of played games that were won."
+  },
+
+  "sessionStatsBestTime": "Best time",
+  "@sessionStatsBestTime": {
+    "description": "Row label in the statistics panel, shown in capitals: the fastest win."
+  },
+
+  "sessionStatsPercent": "{percent}%",
+  "@sessionStatsPercent": {
+    "description": "A win rate in the statistics panel, in whole percent, like 33%.",
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+
+  "sessionStatsNone": "–",
+  "@sessionStatsNone": {
+    "description": "Shown in the statistics panel in place of a win rate or best time that does not exist yet (nothing played, or no win)."
+  },
+
+  "sessionStatsClose": "Close",
+  "@sessionStatsClose": {
+    "description": "Chip on the statistics panel (shown in capitals) and its screen-reader label: closes the panel."
   }
 }

@@ -123,25 +123,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get klondikeAbandonTitle => 'Start a new game?';
-
-  @override
-  String get klondikeAbandonMessage =>
-      'This game isn\'t finished. It will count as lost.';
-
-  @override
-  String get klondikeCancel => 'Cancel';
-
-  @override
-  String get klondikeReset => 'Reset';
-
-  @override
-  String get klondikeResetStats => 'Reset statistics';
-
-  @override
-  String get klondikeResetTitle => 'Reset statistics?';
-
-  @override
   String get klondikeResetMessage =>
       'Played, won and best times of both draw modes go back to zero.';
 
@@ -155,44 +136,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get klondikeWinTime => 'Time';
 
   @override
-  String klondikeWinClock(int minutes, String seconds) {
-    return '$minutes:$seconds';
-  }
-
-  @override
   String get klondikeSettingDraw => 'Draw';
-
-  @override
-  String get klondikeStatistics => 'Statistics';
 
   @override
   String get klondikeStatsDraw1 => 'Draw 1';
 
   @override
   String get klondikeStatsDraw3 => 'Draw 3';
-
-  @override
-  String get klondikeStatsPlayed => 'Played';
-
-  @override
-  String get klondikeStatsWon => 'Won';
-
-  @override
-  String get klondikeStatsWinRate => 'Win rate';
-
-  @override
-  String get klondikeStatsBestTime => 'Best time';
-
-  @override
-  String klondikeStatsPercent(int percent) {
-    return '$percent%';
-  }
-
-  @override
-  String get klondikeStatsNone => '–';
-
-  @override
-  String get klondikeStatsClose => 'Close';
 
   @override
   String get klondikeDrawOne => '1';
@@ -339,4 +289,54 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get sessionLookNightLabel => 'Look: night';
+
+  @override
+  String get sessionAbandonTitle => 'Start a new game?';
+
+  @override
+  String get sessionAbandonMessage =>
+      'This game isn\'t finished. It will count as lost.';
+
+  @override
+  String get sessionCancel => 'Cancel';
+
+  @override
+  String get sessionReset => 'Reset';
+
+  @override
+  String get sessionResetStats => 'Reset statistics';
+
+  @override
+  String get sessionResetTitle => 'Reset statistics?';
+
+  @override
+  String sessionClock(int minutes, String seconds) {
+    return '$minutes:$seconds';
+  }
+
+  @override
+  String get sessionStatistics => 'Statistics';
+
+  @override
+  String get sessionStatsPlayed => 'Played';
+
+  @override
+  String get sessionStatsWon => 'Won';
+
+  @override
+  String get sessionStatsWinRate => 'Win rate';
+
+  @override
+  String get sessionStatsBestTime => 'Best time';
+
+  @override
+  String sessionStatsPercent(int percent) {
+    return '$percent%';
+  }
+
+  @override
+  String get sessionStatsNone => '–';
+
+  @override
+  String get sessionStatsClose => 'Close';
 }
