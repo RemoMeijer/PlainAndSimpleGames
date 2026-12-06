@@ -15,5 +15,5 @@ What the app keeps, only on your device, in its own private folder:
 None of this leaves your device. It is not shared with us or anyone else, and it is not
 included in device backups, nor in Android's device-to-device transfer. Uninstalling the app deletes it.
 
-Questions: email hello@plainsimplegames.org, or open an issue in the app's source repository,
+Questions: email privacy@plainsimplegames.org, or open an issue in the app's source repository,
 https://github.com/RemoMeijer/PlainAndSimpleGames/issues.
