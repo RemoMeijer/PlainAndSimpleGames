@@ -3,8 +3,9 @@
 The choices this game makes within [docs/ARCHITECTURE.md](../ARCHITECTURE.md). Agents
 implementing it follow this sheet; changing a choice needs the product owner's approval.
 
-Status: **draft** (2026-12-06), waiting for the product owner's approval. The game after
-Solitaire v1 (decided 2026-12-03); its home cover is already shown as "coming soon".
+Status: **draft** (2026-12-06); the product owner decided C1–C3 and C6–C8 the same day. The
+next game, built before Solitaire's store release (decided 2026-12-06); its home cover is
+already shown as "coming soon".
 Records our implementation choices only; the rules of Sudoku are not repeated here, but
 everything a replay or a save depends on is.
 
@@ -33,9 +34,10 @@ only won or abandoned.
 
 - Options belong to a game: a new level takes effect from the next game, as Solitaire's Draw
   does.
-- **Input** (Cell first / Number first, §7) is a screen preference (`prefs` in settings.json,
-  D54), not an option: it changes what a tap means on screen, never what a move means, and is in
-  neither the options JSON, the save nor the stats keys. It applies at once.
+- **Input** (Cell first / Number first, §7) is a chip on the screen, not an option: it changes
+  what a tap means on screen, never what a move means, and is in neither the options JSON, the
+  save nor the stats keys. Its last state is remembered as a screen preference (`prefs` in
+  settings.json, D54).
 - **Options JSON:** exactly `{"level": "easy"}`, `{"level": "medium"}` or `{"level": "hard"}`;
   anything else is a `FormatException`.
 - Stats keys (fixed): `easy`, `medium`, `hard`. Played, won and best time per key.
@@ -66,14 +68,21 @@ time with the same solving path and the same level.
 
 The levels are defined by the **techniques** a player needs, not by the number of givens (the
 way HoDoKu, Simon Tatham's Solo and Sudoku Explainer grade: a puzzle is as hard as the hardest
-step it needs). Each tier adds techniques to the one below:
+step it needs). The techniques and their names are the well-known ones: Medium is exactly
+HoDoKu's Medium ("Singles, Locked Candidates, Pairs, and Triples"), and Hard adds SudokuWiki's
+"Tough" techniques, minus the ones that rely on the puzzle being unique. Each tier adds
+techniques to the one below:
 
 | Tier | Techniques added |
 |------|------------------|
-| **Easy** | Naked single (a cell with one candidate left); hidden single (a number with one place left in a row, column or box) |
+| **Easy** | Full house (the last empty cell of a row, column or box); naked single (a cell with one candidate left); hidden single (a number with one place left in a row, column or box) |
 | **Medium** | Locked candidates (pointing and claiming); naked pair and triple; hidden pair and triple |
-| **Hard** | Naked and hidden quad; X-Wing; Swordfish; XY-Wing; XYZ-Wing |
-| *Never shipped* | Anything else: chains, colouring, Jellyfish, uniqueness arguments (Unique Rectangle …), trial and error |
+| **Hard** | Naked and hidden quad; X-Wing; Swordfish; Y-Wing (XY-Wing); XYZ-Wing; W-Wing; Simple Colouring (colour trap and colour wrap) |
+| *Never shipped* | Anything else: Jellyfish, finned fish, chains and cycles, 3D Medusa, almost locked sets, uniqueness arguments (Unique Rectangle, BUG), forcing chains, trial and error |
+
+Uniqueness arguments are left out on purpose: they are only valid because the puzzle has one
+solution, many players don't count them as logic, and leaving them out keeps the grader fully
+independent of the uniqueness check (§4.2).
 
 A candidate is a number not yet placed among a cell's peers. The **grader** (`core`, pure)
 solves a puzzle the way a player does: from the givens it keeps candidates, and repeatedly
@@ -94,18 +103,23 @@ or nothing applies. It never looks at a solution. A puzzle is:
   must still solve it, and digging stops at 36 givens. For **Medium/Hard**: the solution must
   stay unique, and digging goes on until no given can be removed (a minimal puzzle); then it is
   graded and kept if its level's list still has room. Puzzles that grade too easy or beyond Hard
-  are thrown away. Rounds go on until each level has **400** puzzles **[C6]**.
+  are thrown away. Rounds go on until each level has **500** puzzles **[C6]**. Growing the bank
+  later is a run of the tool with a bigger number; saves are not affected (§4.3).
 - **Uniqueness** is checked by a separate **exact solver** (`core`, pure): bitmask
   backtracking, most-constrained cell first, stopping at the second solution. It shares no code
   with the grader, so the two check each other (§11).
 - **`core/lib/games/sudoku/bank.dart`** holds the bank, written by the tool between marker lines
-  (like Klondike's `winnable.dart`): per level one base64 string, 81 cells per puzzle at 4 bits
-  per cell (0 = empty), row by row. About **65 KB** in all. The grader and the exact solver are
+  (like Klondike's `winnable.dart`): per level one base64 string of puzzles one after another.
+  A puzzle is an 81-bit mask of its givens (11 bytes, cell `c` at bit `c % 8` of byte
+  `c ~/ 8`), then each given's number in cell order, 4 bits each (high half of a byte first),
+  padded to a whole byte: 29 bytes for an Easy puzzle, about 24 for a Medium or Hard one. About
+  **51 KB** in all; storing all 81 cells would take 81 KB. The grader and the exact solver are
   used by the tool and the tests only; the app never runs them, so they are not in the build.
 
 ### 4.3 From seed to puzzle
 
-- **`deal(options, seed)`:** take puzzle `seed % 400` of the level's list, then disguise it with
+- **`deal(options, seed)`:** take puzzle `seed % 500` of the level's list (found by walking the
+  list: microseconds), then disguise it with
   `Rng(seed)`, drawn in this order: a shuffle of the numbers 1–9 (relabelling); the order of the
   three bands; the order of the rows inside each band, band by band; the order of the three
   stacks; the order of the columns inside each stack, stack by stack; then `nextInt(2)` = 1
@@ -119,8 +133,8 @@ or nothing applies. It never looks at a solution. A puzzle is:
   is a `FormatException`. A new bank or a new disguise order therefore never changes an existing
   game.
 - **No repeats.** The next game's seed is the previous game's seed + 1 (from the save, also a
-  finished one), so all 400 puzzles of a level come once before any comes again, each time in a
-  new disguise. A change of level walks on from the same seed. The first game of an install, or
+  finished one), so all 500 puzzles of a level come once before any comes again, each time in a
+  new disguise (one puzzle a day at one level: 16 months before a puzzle comes back). A change of level walks on from the same seed. The first game of an install, or
   the first after a broken save, starts at a random seed. The seed is never shown, and a puzzle
   can't be chosen or replayed (D50).
 
@@ -130,10 +144,10 @@ or nothing applies. It never looks at a solution. A puzzle is:
 |---|---|---|---|
 | What the player gets | exactly the puzzles the tests checked, disguised | puzzles no test ever saw | puzzles the tool checked, re-made on the phone |
 | CPU per new game | microseconds | 10–100 ms in an isolate; Hard needs many tries | one generation, 10–100 ms |
-| Size | about 65 KB | the generator only | about 8 KB + the generator |
+| Size | about 51 KB | the generator only | about 8 KB + the generator |
 | Freezes | the bank order | nothing | the generator code, forever |
 
-The extra 60 KB buys a deal that costs nothing at runtime and can't produce an unchecked
+The extra ~45 KB buys a deal that costs nothing at runtime and can't produce an unchecked
 puzzle.
 
 ## 5. Moves and encoding
@@ -182,13 +196,17 @@ a note on a filled cell) never reaches `Session.play`: the cell gives the small 
   (it still works: the count is of what is on the board, right or wrong).
 - **Pen | Pencil** chip on the screen: Pen writes numbers, Pencil toggles notes. Starts as Pen
   each time the screen opens.
-- **Input setting** (settings menu, §2) **[C3]**:
-  - **Cell first** (default): tap a cell to select it (tap it again to deselect), then a key:
-    Pen writes the number, Pencil toggles the mark, Erase empties the cell. The cell stays
-    selected, so several notes go in quickly. With no cell selected the keys do nothing.
-  - **Number first**: tap a key to pick it (tap again to drop it); every tap on a cell then
+- **Cell first | Number first** chip on the screen, next to Pen | Pencil **[C3]**, so a player
+  can switch in the middle of a game. Remembered between games (§2); Cell first the first time.
+  Switching clears the selection. The words or drawings on both chips come with the look (#82).
+  - **Cell first:** tap a cell to select it (tap it again to deselect), then a key: Pen writes
+    the number, Pencil toggles the mark, Erase empties the cell. The cell stays selected, so
+    several notes go in quickly. A key with no cell selected gives the small shake and the
+    "can't" sound, which also tells a player who meant Number first which mode they are in.
+  - **Number first:** tap a key to pick it (tap again to drop it); every tap on a cell then
     writes that number (Pen), toggles that mark (Pencil) or, with Erase picked, empties the
-    cell. Tapping a given picks its number instead, since a given can't be written on.
+    cell. Tapping a given picks its number instead, since a given can't be written on; so does
+    tapping a filled cell while no key is picked.
 - **Highlights** (screen state only, never saved): the selected cell; faintly its row, column
   and box; every cell holding the selected number (in Number first: the picked number), and
   that number in the notes. They show the player's own board and never the solution.
@@ -219,8 +237,8 @@ own section before the UI is built; this is only what is where.
 
 - Portrait, top to bottom: Home chip, the title with the level under it, the stats and settings
   chips (as Solitaire); the board, square, full width minus the margins; the number pad in two
-  rows (1–5, then 6–9 and Erase), each key at least 44 pt; then Undo (left), Pen | Pencil
-  (middle), New game (right). Fits 360 × 640.
+  rows (1–5, then 6–9 and Erase), each key at least 44 pt; then one row of chips: Undo (left),
+  Pen | Pencil and Cell first | Number first (middle), New game (right). Fits 360 × 640.
 - Landscape: the board on the left at full height; the pad (3 × 3 and Erase) and the chips on
   the right.
 - The board is **one `CustomPainter`** with one gesture detector; a tap maps to a cell by
@@ -230,8 +248,7 @@ own section before the UI is built; this is only what is where.
   nothing ticks while the player thinks.
 - **Win:** the win card (time and level), with a short ink wash over the board (about 1 s, off
   with reduced motion; look.md sets it).
-- Settings menu, game rows: Level (Easy | Medium | Hard), Input (Cell first | Number first);
-  then the app rows (Sound, Look).
+- Settings menu, game row: Level (Easy | Medium | Hard); then the app rows (Sound, Look).
 - Board numbers and notes scale with the cell, not with the system text size (like card
   indices); every other text follows it.
 - **Screen readers:** one node per cell through `semanticsBuilder` ("row 3, column 5: 7,
@@ -240,14 +257,17 @@ own section before the UI is built; this is only what is where.
 
 ## 11. Tests
 
-- **Bank, every puzzle** (`core/test/games/sudoku/bank_test.dart`): decodes to 81 cells; no
-  givens clash; the exact solver finds exactly one solution; the grader solves it at its level
-  and not at the level below; the grader's grid equals the exact solver's solution; Easy ones
-  have 36 givens; no puzzle is in the bank twice; 400 per level.
+- **Bank, every puzzle** (`core/test/games/sudoku/bank_test.dart`): each level's string decodes
+  to exactly 500 puzzles with nothing left over; no givens clash; the exact solver finds
+  exactly one solution; the grader solves it at its level and not at the level below; the
+  grader's grid equals the exact solver's solution, and **no step of the grader ever removes the
+  solution's number from a cell** (the test hands it the solution to watch every step); Easy
+  ones have 36 givens; no puzzle is in the bank twice.
 - **Disguise:** it maps rows, columns and boxes onto rows, columns and boxes; for every bank
   puzzle under one random disguise, the solution is still unique and the level unchanged.
-- **Techniques:** each one on a known position, with its exact eliminations, and on a position
-  where it doesn't apply.
+- **Techniques:** each one on a published example position (HoDoKu's or SudokuWiki's guides),
+  with exactly the eliminations the guide gives, and on a position where it doesn't apply.
+- **Exact solver:** known puzzles with one, two and no solutions; an empty grid stops at two.
 - **Deal vectors:** fixed seeds → frozen 81-character puzzles per level (freezes the bank order,
   the disguise and the `Rng` use).
 - `decodeMove`: every code in [0, 2^13) is null or encodes back to itself.
@@ -262,7 +282,7 @@ own section before the UI is built; this is only what is where.
 
 ## 12. Size
 
-The bank is about 65 KB; logic and UI aim for ≤ 85 KB, so the game stays within
+The bank is about 51 KB; logic and UI aim for ≤ 100 KB, so the game stays within
 docs/ARCHITECTURE.md's ~150 KB. No images, no new sounds, no packages. The grader, the exact
 solver and the generator are not in the build (§4.2).
 
@@ -270,12 +290,12 @@ solver and the generator are not in the build (§4.2).
 
 | # | Choice | Status |
 |---|--------|--------|
-| C1 | Mark numbers that clash in a row, column or box? | Proposed: yes, always, no setting (§7). The one thing the board shows; it uses only the board |
+| C1 | Mark numbers that clash in a row, column or box? | **Decided (2026-12-06):** yes, always, no setting (§7). It uses only the board |
 | C2 | Check numbers against the solution, with a number of wrong tries? | **Decided (2026-12-06):** no. No checking, no lives, no hints (D50) |
-| C3 | How the player enters numbers | **Decided (2026-12-06):** a Pen \| Pencil chip and a 1–9 pad. Proposed: Cell first / Number first as a setting, default Cell first |
+| C3 | How the player enters numbers | **Decided (2026-12-06):** a 1–9 pad and two chips on the screen: Pen \| Pencil and Cell first \| Number first (remembered; Cell first the first time) |
 | C4 | Default level | Proposed: Easy |
 | C5 | Givens in an Easy puzzle | Proposed: exactly 36 (tune after playing; a new bank never breaks a save) |
-| C6 | Puzzles per level in the bank | Proposed: 400 (about 65 KB for the three levels) |
-| C7 | Levels | **Decided (2026-12-06):** three, defined by techniques (§4.1) |
+| C6 | Puzzles per level in the bank | **Decided (2026-12-06):** 500 (about 51 KB for the three levels); 1000 would add about 51 KB |
+| C7 | Levels | **Decided (2026-12-06):** three, defined by the well-known techniques of popular solvers (§4.1) |
 | C8 | Pencil marks | **Decided (2026-12-06):** yes; `put` tidies the peers' marks; no auto-filled candidates |
 | C9 | A clock on screen | Proposed: no, as Solitaire; time on the win card and in the stats |
