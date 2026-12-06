@@ -17,6 +17,31 @@ pull request. Release builds (`tool/check.sh --apk`, which needs fdroidserver in
 unsigned iOS build) run only for version tags or when started by hand. Format with
 `dart format lib test core`.
 
+## Versions and releases
+
+`version: X.Y.Z+N` in `pubspec.yaml` is the only place a version is written.
+
+- **One version = one build.** Every build that leaves the maintainer's machine (any Google Play
+  track, an F-Droid release, TestFlight) gets a new `X.Y.Z` *and* a new `N`. Neither is ever
+  reused or lowered; local builds change nothing.
+- **`N`, the build number,** goes up by exactly 1 per such build. It sets every store's code:
+  Google Play's versionCode is `N*10`, F-Droid's are `N*10+1` (armeabi-v7a) and `N*10+2`
+  (arm64-v8a), iOS's build number is `N`.
+- **`X.Y.Z`:** `0.y.z` until the first production release, which is `1.0.0`. **Y** goes up for
+  a new game or anything players will notice (a setting, a feature); **Z** for fixes and
+  polish only (Y going up resets Z to 0). **X** goes up only if players lose something, such as
+  saves that can't carry over; the aim is never.
+- **Testing first.** A build reaches production by being promoted on Google Play from a testing
+  track, the same bundle, never rebuilt. A version meant for production is uploaded to testing as
+  that version (`1.0.0`, not `1.0.0-rc`).
+- **Tags.** The commit of a build that goes to production gets `vX.Y.Z`; F-Droid builds those
+  tags (and only those). A testing-only build gets `play-X.Y.Z`, so F-Droid never sees it.
+- **What's new.** `fastlane/metadata/android/en-US/changelogs/<versionCode>.txt`, at most 500
+  characters: `N*10.txt` for Google Play, plus `N*10+1.txt` and `N*10+2.txt` for a production
+  release (F-Droid reads those).
+- **Google Play bundle:** `tool/build_play.sh`. It needs `android/key.properties` (git-ignored,
+  never committed) naming the upload keystore, and refuses a bundle signed with anything else.
+
 ## One change = one issue = one branch = one pull request
 
 1. **Issue first.** Every change starts from an issue (or a numbered task in the maintainer's
