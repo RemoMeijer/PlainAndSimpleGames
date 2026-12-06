@@ -19,7 +19,10 @@ unsigned iOS build) run only for version tags or when started by hand. Format wi
 
 ## Versions and releases
 
-`version: X.Y.Z+N` in `pubspec.yaml` is the only place a version is written.
+`version: X.Y.Z+N` in `pubspec.yaml` is the only place a version is written, and only
+`tool/release.sh` changes it: `tool/check.sh` fails if the version differs from the newest
+release tag's (`0.1.0+1` before the first release). The release script runs only by hand, for
+the maintainer, at a terminal; it refuses CI and AI agents and asks for the version to be typed.
 
 - **One version = one build.** Every build that leaves the maintainer's machine (any Google Play
   track, an F-Droid release, TestFlight) gets a new `X.Y.Z` *and* a new `N`. Neither is ever
@@ -31,16 +34,17 @@ unsigned iOS build) run only for version tags or when started by hand. Format wi
   a new game or anything players will notice (a setting, a feature); **Z** for fixes and
   polish only (Y going up resets Z to 0). **X** goes up only if players lose something, such as
   saves that can't carry over; the aim is never.
-- **Testing first.** A build reaches production by being promoted on Google Play from a testing
-  track, the same bundle, never rebuilt. A version meant for production is uploaded to testing as
-  that version (`1.0.0`, not `1.0.0-rc`).
-- **Tags.** The commit of a build that goes to production gets `vX.Y.Z`; F-Droid builds those
-  tags (and only those). A testing-only build gets `play-X.Y.Z`, so F-Droid never sees it.
-- **What's new.** `fastlane/metadata/android/en-US/changelogs/<versionCode>.txt`, at most 500
-  characters: `N*10.txt` for Google Play, plus `N*10+1.txt` and `N*10+2.txt` for a production
-  release (F-Droid reads those).
-- **Google Play bundle:** `tool/build_play.sh`. It needs `android/key.properties` (git-ignored,
-  never committed) naming the upload keystore, and refuses a bundle signed with anything else.
+- **A release** (`tool/release.sh first|patch|minor|major "What's new"`): all checks, the new
+  version, "What's new" in `fastlane/metadata/android/en-US/changelogs/<versionCode>.txt` (for
+  `N*10`, `N*10+1` and `N*10+2`, at most 500 characters), the Play bundle, a commit
+  `release: X.Y.Z+N` tagged `play-X.Y.Z`, and a copy of the bundle outside the repo. It goes to a
+  Google Play testing track first.
+- **Production** (`tool/release.sh promote`): the tested bundle is promoted on Google Play, never
+  rebuilt, and its commit gets `vX.Y.Z`. F-Droid builds those tags, and only those.
+- **Building and signing:** `tool/build_play.sh` builds the bundle with
+  [`tool/release_flags.sh`](../tool/release_flags.sh) and refuses one not signed with the upload
+  key named in `android/key.properties` (git-ignored, never committed). Anyone may build to try
+  something; only a bundle from `tool/release.sh` is uploaded.
 
 ## One change = one issue = one branch = one pull request
 

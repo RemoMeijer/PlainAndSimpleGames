@@ -24,8 +24,9 @@ tool/check.sh          # every check: rules, formatting, analysis, all tests
 flutter run
 ```
 
-Release APKs are built with `--split-debug-info=build/symbols` (see `tool/check.sh --apk`); a
-store or F-Droid build must use the same flags, or it won't match what the checks measured.
+Release builds use the flags in [`tool/release_flags.sh`](tool/release_flags.sh)
+(`--obfuscate --split-debug-info=build/symbols`), both for the checked APKs and the Play bundle;
+a store or F-Droid build must use the same flags, or it won't match what the checks measured.
 
 The repo root is the Flutter app. The game logic lives in [`core/`](core/), a pure Dart
 package without Flutter. How it fits together: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). How to

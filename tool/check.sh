@@ -71,19 +71,30 @@ else
   pass "main manifest has no INTERNET permission"
 fi
 
-echo "5. Formatting, analysis, tests"
+echo "5. Version (only tool/release.sh changes it)"
+# pubspec.yaml must hold the version of the newest release tag behind HEAD (0.1.0+1 before the
+# first release), so no branch, script or agent can bump, lower or reuse a build number.
+version=$(sed -n 's/^version: *//p' pubspec.yaml)
+tag=$(git describe --tags --abbrev=0 --match 'play-*' 2>/dev/null || true)
+expected=0.1.0+1
+if [ -n "$tag" ]; then expected=$(git show "$tag:pubspec.yaml" | sed -n 's/^version: *//p'); fi
+if [ "$version" = "$expected" ]; then
+  pass "pubspec version $version is the ${tag:-pre-release} version"
+else
+  fail "pubspec version is $version, but ${tag:-no release yet} says $expected: only tool/release.sh changes it"
+fi
+
+echo "6. Formatting, analysis, tests"
 run "dart format (lib, test, core)" dart format --output=none --set-exit-if-changed lib test core
 run "flutter analyze" flutter analyze
 run "flutter test (app, including the repo rules)" flutter test
 run "dart test (core, including purity)" bash -c 'cd core && dart test'
 
 if [ "${1:-}" = "--apk" ]; then
-  echo "6. Release APKs: permissions, 16 KB alignment, F-Droid scanner"
-  # The Dart debug info goes to build/symbols instead of the APK (700 KB less on arm64). Keep
-  # that folder of a build you publish: `flutter symbolize` needs it to read a stack trace.
+  echo "7. Release APKs: permissions, 16 KB alignment, F-Droid scanner"
+  source tool/release_flags.sh
   run "release build (armeabi-v7a, arm64-v8a)" \
-    flutter build apk --release --split-per-abi --target-platform android-arm,android-arm64 \
-      --split-debug-info=build/symbols
+    flutter build apk "${RELEASE_FLAGS[@]}" --split-per-abi --target-platform android-arm,android-arm64
   sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-$HOME/Android/Sdk}}"
   aapt2=$(ls -d "$sdk"/build-tools/*/aapt2 2>/dev/null | sort -V | tail -1)
   zipalign=$(ls -d "$sdk"/build-tools/*/zipalign 2>/dev/null | sort -V | tail -1)

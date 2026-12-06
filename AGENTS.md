@@ -54,6 +54,9 @@ Run `tool/check.sh` and fix what fails. Then report in the pull request (templat
 - Never push to `main`, never force-push a branch you didn't create, never rewrite history, never
   merge pull requests. The maintainer merges.
 - Never commit secrets, keystores, `key.properties`, local paths or anything under `.claude/`.
+- Never change `version:` in `pubspec.yaml`, create or move tags, or run `tool/release.sh`:
+  releases are the maintainer's (docs/CONTRIBUTING.md, "Versions and releases"). `tool/check.sh`
+  fails on a changed version, and the release script refuses to run under an agent.
 
 ## When you review
 
