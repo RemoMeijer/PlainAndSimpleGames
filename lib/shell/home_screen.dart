@@ -79,6 +79,10 @@ class _HomeScreenState extends State<HomeScreen> {
   /// The page shown; the dots and the Play button follow it without rebuilding the pager.
   final _page = ValueNotifier(0);
 
+  /// Turning the phone moves the pager between the upright and the side-by-side layout; this
+  /// key moves its state along, so the cover shown stays the one the dots and Play name.
+  final _pagerKey = GlobalKey();
+
   @override
   void dispose() {
     _pages.dispose();
@@ -177,14 +181,67 @@ class _HomeScreenState extends State<HomeScreen> {
     return KeyEventResult.handled;
   }
 
+  /// Home lies side by side (§7.5) when that gives the bigger cover: on a phone held sideways
+  /// the upright column leaves the cover no room at all.
+  static bool _sideBySide(Size size, EdgeInsets padding) {
+    const share = RetroCover.width / BackgroundPainter.referenceWidth;
+    const aspect = RetroCover.width / RetroCover.height;
+    final upright = math.min(
+      size.width * share,
+      (size.height -
+              padding.top -
+              math.max(padding.bottom, _footerBottom) -
+              _uprightChrome) *
+          aspect,
+    );
+    final side = math.min(
+      (size.width - padding.horizontal) / 2 * share,
+      (size.height - padding.vertical - _sideCoverTop - _sideCoverBottom) *
+          aspect,
+    );
+    return side > upright;
+  }
+
   @override
   Widget build(BuildContext context) {
     final colors = RetroColors.of(context);
     final l10n = AppLocalizations.of(context);
     final padding = MediaQuery.paddingOf(context);
+    final side = _sideBySide(MediaQuery.sizeOf(context), padding);
     final entries = _entries;
     final soon = _soon;
     final count = entries.length + soon.length;
+    final pager = count == 0
+        ? Center(
+            child: Text(
+              l10n.shellNoGames,
+              textAlign: TextAlign.center,
+              style: RetroType.chipLabel.copyWith(color: colors.chromeSoft),
+            ),
+          )
+        : Focus(
+            key: _pagerKey,
+            autofocus: true,
+            onKeyEvent: (node, event) => _onKey(node, event, count),
+            child: _pager(entries, soon, l10n, side: side),
+          );
+    final wordmark = _Wordmark(colors: colors, label: l10n.shellAppTitle);
+    // One page has no dots (§7.4); the row keeps its place so Play doesn't move.
+    final dots = SizedBox(
+      height: RetroShape.minTouchTarget,
+      child: count > 1 ? _dots(count, colors, l10n) : null,
+    );
+    final play = _play(entries, count, l10n, colors);
+    final about = RetroChipButton(
+      semanticLabel: l10n.shellAbout,
+      label: l10n.shellAbout,
+      flat: true,
+      onPressed: _openAbout,
+    );
+    final footer = _SmallCaps(
+      l10n.shellPromise,
+      RetroType.footer.copyWith(color: colors.chromeSoft),
+    );
     return RetroSystemBars(
       child: RetroPressSound(
         onPress: () => widget.sound.play(SoundEffect.press),
@@ -194,101 +251,153 @@ class _HomeScreenState extends State<HomeScreen> {
           // the app's fallback text style, so every Text below sets its own.
           child: DefaultTextStyle(
             style: const TextStyle(fontFamily: RetroType.fontFamily),
-            child: Column(
-              children: [
-                // At 390 × 844 every position below is the sheet's (§7.1): the pager takes the
-                // slack, so it is 470 tall there and shrinks the cover on shorter screens. The
-                // minimum heights keep the layout independent of the font's line height.
-                SizedBox(height: padding.top + 11),
-                ConstrainedBox(
-                  constraints: const BoxConstraints(minHeight: _wordmarkHeight),
-                  child: _Wordmark(colors: colors, label: l10n.shellAppTitle),
-                ),
-                Expanded(
-                  child: count == 0
-                      ? Center(
-                          child: Text(
-                            l10n.shellNoGames,
-                            textAlign: TextAlign.center,
-                            style: RetroType.chipLabel.copyWith(
-                              color: colors.chromeSoft,
-                            ),
+            child: side
+                ? Padding(
+                    padding: padding,
+                    child: Row(
+                      children: [
+                        Expanded(child: pager),
+                        Expanded(
+                          child: _sideColumn(
+                            wordmark: wordmark,
+                            play: count > 0 ? (dots: dots, play: play) : null,
+                            about: about,
+                            footer: footer,
                           ),
-                        )
-                      : Focus(
-                          autofocus: true,
-                          onKeyEvent: (node, event) =>
-                              _onKey(node, event, count),
-                          child: _pager(entries, soon, l10n),
                         ),
-                ),
-                if (count > 0) ...[
-                  // One page has no dots (§7.4); the row keeps its place so Play doesn't move.
-                  SizedBox(
-                    height: RetroShape.minTouchTarget,
-                    child: count > 1 ? _dots(count, colors, l10n) : null,
-                  ),
-                  const SizedBox(height: 18),
-                  ValueListenableBuilder(
-                    valueListenable: _page,
-                    builder: (context, page, _) {
-                      page = math.min(page, count - 1);
-                      return FractionallySizedBox(
-                        widthFactor:
-                            RetroCover.width / BackgroundPainter.referenceWidth,
-                        child: page >= entries.length
-                            ? _ComingSoonLabel(
-                                label: l10n.shellComingSoon,
-                                color: colors.chromeSoft,
-                              )
-                            : PlayButton(
-                                label: l10n.shellPlay,
-                                semanticLabel: l10n.shellPlayGame(
-                                  entries[page].title(l10n),
-                                ),
-                                onPressed: () => _open(entries[page]),
-                              ),
-                      );
-                    },
-                  ),
-                ],
-                // The quiet About chip sits in the gap above the promise, so nothing else moves.
-                SizedBox(
-                  height: 75,
-                  child: Center(
-                    child: RetroChipButton(
-                      semanticLabel: l10n.shellAbout,
-                      label: l10n.shellAbout,
-                      flat: true,
-                      onPressed: _openAbout,
+                      ],
                     ),
+                  )
+                : Column(
+                    children: [
+                      // At 390 × 844 every position below is the sheet's (§7.1): the pager
+                      // takes the slack, so it is 470 tall there and shrinks the cover on
+                      // shorter screens. The minimum heights keep the layout independent of
+                      // the font's line height.
+                      SizedBox(height: padding.top + _wordmarkTop),
+                      ConstrainedBox(
+                        constraints: const BoxConstraints(
+                          minHeight: _wordmarkHeight,
+                        ),
+                        child: wordmark,
+                      ),
+                      Expanded(child: pager),
+                      if (count > 0) ...[
+                        dots,
+                        const SizedBox(height: _playGap),
+                        FractionallySizedBox(
+                          widthFactor:
+                              RetroCover.width /
+                              BackgroundPainter.referenceWidth,
+                          child: play,
+                        ),
+                      ],
+                      // The quiet About chip sits in the gap above the promise, so nothing
+                      // else moves.
+                      SizedBox(
+                        height: _aboutHeight,
+                        child: Center(child: about),
+                      ),
+                      ConstrainedBox(
+                        constraints: const BoxConstraints(
+                          minHeight: _footerHeight,
+                        ),
+                        child: footer,
+                      ),
+                      SizedBox(height: math.max(padding.bottom, _footerBottom)),
+                    ],
                   ),
-                ),
-                ConstrainedBox(
-                  constraints: const BoxConstraints(minHeight: _footerHeight),
-                  child: _SmallCaps(
-                    l10n.shellPromise,
-                    RetroType.footer.copyWith(color: colors.chromeSoft),
-                  ),
-                ),
-                SizedBox(height: math.max(padding.bottom, 34)),
-              ],
-            ),
           ),
         ),
       ),
     );
   }
 
+  /// Side by side, the right half (§7.5): the wordmark, then dots, Play and About together, then
+  /// the promise, spread evenly over the height. Large text on a short phone can make the column
+  /// taller than the screen; it then shrinks as a whole rather than run off it.
+  Widget _sideColumn({
+    required Widget wordmark,
+    required ({Widget dots, Widget play})? play,
+    required Widget about,
+    required Widget footer,
+  }) => LayoutBuilder(
+    builder: (context, box) => FittedBox(
+      fit: BoxFit.scaleDown,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          minWidth: box.maxWidth,
+          maxWidth: box.maxWidth,
+          minHeight: box.maxHeight,
+        ),
+        child: Padding(
+          // Kept even when the column shrinks, so the promise never touches the screen's edge.
+          padding: const EdgeInsets.symmetric(vertical: _sideMargin),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+            children: [
+              wordmark,
+              Column(
+                children: [
+                  if (play != null) ...[
+                    play.dots,
+                    const SizedBox(height: _playGap),
+                    SizedBox(
+                      width: math.min(
+                        RetroCover.width,
+                        box.maxWidth - 2 * _sideMargin,
+                      ),
+                      child: play.play,
+                    ),
+                    const SizedBox(height: _sideMargin),
+                  ],
+                  about,
+                ],
+              ),
+              footer,
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
+
+  /// Play under a released game's cover, or "Coming soon" under one that is not out yet; it
+  /// fills the width its parent gives it.
+  Widget _play(
+    List<GameEntry<Object?, Object?, Object?, Object?>> entries,
+    int count,
+    AppLocalizations l10n,
+    RetroColors colors,
+  ) => ValueListenableBuilder(
+    valueListenable: _page,
+    builder: (context, page, _) {
+      page = math.min(page, count - 1);
+      return page >= entries.length
+          ? _ComingSoonLabel(
+              label: l10n.shellComingSoon,
+              color: colors.chromeSoft,
+            )
+          : PlayButton(
+              label: l10n.shellPlay,
+              semanticLabel: l10n.shellPlayGame(entries[page].title(l10n)),
+              onPressed: () => _open(entries[page]),
+            );
+    },
+  );
+
   Widget _pager(
     List<GameEntry<Object?, Object?, Object?, Object?>> entries,
     List<ComingSoonEntry> soon,
-    AppLocalizations l10n,
-  ) {
+    AppLocalizations l10n, {
+    required bool side,
+  }) {
+    final size = MediaQuery.sizeOf(context);
+    final width = side
+        ? (size.width - MediaQuery.paddingOf(context).horizontal) / 2
+        : size.width;
     final maxWidth =
-        MediaQuery.sizeOf(context).width *
-        RetroCover.width /
-        BackgroundPainter.referenceWidth;
+        width * RetroCover.width / BackgroundPainter.referenceWidth;
     return PageView.builder(
       controller: _pages,
       itemCount: entries.length + soon.length,
@@ -302,7 +411,7 @@ class _HomeScreenState extends State<HomeScreen> {
       itemBuilder: (context, index) => ListenableBuilder(
         listenable: widget.settings,
         builder: (context, _) =>
-            _cover(context, entries, soon, index, maxWidth, l10n),
+            _cover(context, entries, soon, index, maxWidth, l10n, side: side),
       ),
     );
   }
@@ -313,8 +422,9 @@ class _HomeScreenState extends State<HomeScreen> {
     List<ComingSoonEntry> soon,
     int index,
     double maxWidth,
-    AppLocalizations l10n,
-  ) {
+    AppLocalizations l10n, {
+    required bool side,
+  }) {
     final entry = index < entries.length ? entries[index] : null;
     final upcoming = entry == null ? soon[index - entries.length] : null;
     final art = entry != null
@@ -323,11 +433,14 @@ class _HomeScreenState extends State<HomeScreen> {
     final title = entry != null ? entry.title(l10n) : upcoming!.title(l10n);
     final number = l10n.shellCoverNumber(index + 1);
     return Padding(
-      // The cover's top is 22 pt into the page and the page is 470 tall (§7.1); on taller
-      // screens the room goes below the cover, on shorter ones the cover shrinks.
-      padding: const EdgeInsets.only(top: 22, bottom: 48),
+      // Upright, the cover's top is 22 pt into the page and the page is 470 tall (§7.1); on
+      // taller screens the room goes below the cover, on shorter ones the cover shrinks. Side by
+      // side it is as tall as its half allows (§7.5).
+      padding: side
+          ? const EdgeInsets.only(top: _sideCoverTop, bottom: _sideCoverBottom)
+          : const EdgeInsets.only(top: _coverTop, bottom: _coverBottom),
       child: Align(
-        alignment: Alignment.topCenter,
+        alignment: side ? Alignment.center : Alignment.topCenter,
         child: ConstrainedBox(
           constraints: BoxConstraints(maxWidth: maxWidth),
           child: AspectRatio(
@@ -425,11 +538,45 @@ class _ComingSoonLabel extends StatelessWidget {
   );
 }
 
+/// The wordmark dot's top below the status bar, upright (§7.1).
+const _wordmarkTop = 11.0;
+
 /// From the wordmark dot's top (11 below the status bar) to the pager's top at 128 (§7.1).
 const _wordmarkHeight = 70.0;
 
+/// Upright, the cover's top is 22 into the page and its bottom 48 above the page dots (§7.1).
+const _coverTop = 22.0;
+const _coverBottom = 48.0;
+
+/// From the page dots to Play (§7.1).
+const _playGap = 18.0;
+
+/// The About chip's row: the gap between Play and the promise (§7.1).
+const _aboutHeight = 75.0;
+
 /// One line of the 9.5 pt footer in Nunito, whose bottom sits 34 above the screen's.
 const _footerHeight = 13.0;
+const _footerBottom = 34.0;
+
+/// Everything upright that is not the cover or a safe-area inset, top to bottom.
+const _uprightChrome =
+    _wordmarkTop +
+    _wordmarkHeight +
+    _coverTop +
+    _coverBottom +
+    RetroShape.minTouchTarget +
+    _playGap +
+    PlayButton.height +
+    _aboutHeight +
+    _footerHeight;
+
+/// Side by side, the cover's room above and below in its half; below holds its shadow (§7.5).
+const _sideCoverTop = 16.0;
+const _sideCoverBottom = 32.0;
+
+/// Side by side, the room above and below the right half's column, beside Play and between
+/// Play and About (§7.5).
+const _sideMargin = 12.0;
 
 /// The dot and the two lines of "Plain & Simple Games" (§5, §7.1).
 class _Wordmark extends StatelessWidget {

@@ -433,6 +433,23 @@ height) replaces Play, the cover doesn't press, tapping it opens nothing, and a 
 dots. The dots grow with the number of pages. Each game gets its own cover colours
 from the palette (§13) and its own line drawing; everything else on the cover is the same.
 
+### 7.5 Landscape
+
+Decided by the maintainer (December 2026). When lying side by side gives a bigger cover than
+standing upright (a phone held sideways, a tablet in landscape), home lies side by side:
+
+- **Two equal halves inside the safe area**, so a camera cutout on the side covers nothing.
+- **Left half: the cover pager.** The cover is as tall as the half allows, 16 pt below its top
+  and 32 above its bottom (room for the shadow), centred in the half. Swiping pages, as upright.
+- **Right half: one column** in the upright order: the wordmark; then the page dots, Play and
+  the About chip together (Play 62 tall, at most 290 wide and 12 pt in from each side, 18 below
+  the dots; About 12 below Play); then the promise. The three groups are spread evenly over the
+  height, 12 pt from its top and bottom.
+- At the largest text on the shortest phones the column does not fit; it then shrinks as a
+  whole rather than run off the screen (at 2× text on a 360 pt tall phone by under 5 %, so the
+  touch targets come out near 42 pt). Up to 1.5× text nothing shrinks.
+- Everything else is as upright: the cover, colours, background, sounds and motion.
+
 ## 8. Solitaire screen
 
 ![Solitaire board, light](look/board-playing-light.webp)

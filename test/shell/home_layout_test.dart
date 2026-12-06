@@ -7,6 +7,7 @@ import 'package:plainsimplegames/platform/storage.dart';
 import 'package:plainsimplegames/retro/cover.dart';
 import 'package:plainsimplegames/shell/play_button.dart';
 
+import '../session/real_io.dart';
 import 'home_harness.dart';
 
 void main() {
@@ -80,6 +81,115 @@ void main() {
     expect(footer.top, 722 + 75, reason: 'footer, 75 below Play');
     // The text's box ends with one letter's tracking, which the letters don't show.
     expect(footer.center.dx - 9.5 * 0.3 / 2, closeTo(195, 0.5));
+  });
+
+  /// A phone held sideways, 800 × 360 under a 24 pt status bar, with [text] scaling and a
+  /// camera cutout of [left] on its left.
+  Future<void> pumpSideways(
+    WidgetTester tester, {
+    double text = 1,
+    double left = 0,
+  }) async {
+    tester.platformDispatcher.textScaleFactorTestValue = text;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await pumpPhone(tester);
+    tester.view
+      ..physicalSize = const Size(800, 360)
+      ..padding = FakeViewPadding(top: 24, left: left);
+    await tester.pumpAndSettle();
+  }
+
+  group('sideways (§7.5)', () {
+    // 16 below the status bar and 32 above the bottom.
+    const coverHeight = 360 - 24 - 16 - 32.0;
+
+    testWidgets('the cover and Play stand side by side', (tester) async {
+      await pumpSideways(tester);
+      expect(tester.takeException(), isNull);
+      final cover = tester.getRect(find.byType(RetroCover).first);
+      expect(cover.top, 24 + 16, reason: 'cover');
+      expect(cover.height, coverHeight, reason: 'cover');
+      expect(cover.center.dx, 200, reason: 'cover in the left half');
+      final play = tester.getRect(find.byType(PlayButton));
+      expect(play.size, const Size(290, 62), reason: 'Play');
+      expect(play.center.dx, 600, reason: 'Play in the right half');
+      expect(
+        tester.getRect(find.text('PLAIN & SIMPLE')).bottom,
+        lessThan(play.top),
+        reason: 'the wordmark above Play',
+      );
+    });
+
+    testWidgets('at 2x text nothing overflows or leaves the screen', (
+      tester,
+    ) async {
+      await pumpSideways(tester, text: 2);
+      expect(tester.takeException(), isNull);
+      expect(tester.getRect(find.byType(RetroCover).first).height, coverHeight);
+      // The column shrinks rather than run off the screen, but only a little.
+      expect(
+        tester.getRect(find.byType(PlayButton)).height,
+        greaterThanOrEqualTo(62 * 0.95),
+      );
+      for (final text in [
+        'PLAIN & SIMPLE',
+        'PLAY',
+        'ABOUT',
+        'NO ADS · NO TRACKING · NO NETWORK',
+      ]) {
+        final rect = tester.getRect(find.text(text));
+        expect(rect.top, greaterThanOrEqualTo(24), reason: text);
+        expect(rect.bottom, lessThanOrEqualTo(360), reason: text);
+      }
+    });
+
+    testWidgets('Play opens the game', (tester) async {
+      await pumpSideways(tester);
+      await tester.tap(find.byType(PlayButton));
+      await tester.pump(const Duration(milliseconds: 110));
+      await tester.pumpAndSettle();
+      await pumpUntil(
+        tester,
+        () =>
+            find.text('One screen').evaluate().isNotEmpty &&
+            File('${storage.directory.path}/saves/klondike.json').existsSync(),
+      );
+    });
+
+    testWidgets('turning the phone keeps the page', (tester) async {
+      await pumpPhone(tester);
+      await tester.drag(find.byType(PageView), const Offset(-300, 0));
+      await tester.pumpAndSettle();
+      expect(find.text('TWO'), findsOneWidget);
+      for (final size in [const Size(800, 360), const Size(390, 844)]) {
+        tester.view.physicalSize = size;
+        await tester.pumpAndSettle();
+        expect(find.text('TWO'), findsOneWidget, reason: '$size');
+        expect(find.text('ONE'), findsNothing, reason: '$size');
+        expect(
+          find.bySemanticsLabel('Play Two'),
+          findsOneWidget,
+          reason: '$size',
+        );
+      }
+    });
+
+    testWidgets('a camera cutout on the side stays clear', (tester) async {
+      await pumpSideways(tester, left: 48);
+      expect(
+        tester.getRect(find.byType(RetroCover).first).center.dx,
+        48 + (800 - 48) / 4,
+      );
+    });
+
+    testWidgets('a tablet held upright stays upright', (tester) async {
+      await pumpPhone(tester);
+      tester.view.physicalSize = const Size(768, 1024);
+      await tester.pumpAndSettle();
+      final cover = tester.getRect(find.byType(RetroCover).first);
+      final play = tester.getRect(find.byType(PlayButton));
+      expect(play.top, greaterThan(cover.bottom));
+    });
   });
 
   testWidgets('the other page dots are faded', (tester) async {
