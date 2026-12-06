@@ -478,28 +478,28 @@ Columns reserve 86 pt at the bottom for the buttons before they squeeze (§8.4).
 
 **Landscape** (decided by the maintainer, December 2026). When a board wider than tall gets
 bigger cards lying sideways than upright, it lies sideways (a near-square window stays
-upright):
+upright). From left to right, with the deck on the right (the default, §8.6):
 
-- Stock, waste and the four foundations stand in **one column at the Deck side** (§8.6; the
-  right by default), top to bottom: stock, waste, then a bigger gap (22 pt, so the two groups
-  read as separate), then the foundations ♣ ♦ ♥ ♠. Cards in it are a card gap (0.118 w) apart;
-  it starts 10 pt from the top and keeps 10 pt from its edge.
-- The seven columns start at the same height and use the full height down to 10 pt above the
-  bottom; there is no top bar and no reserved bottom strip.
-- The draw-3 waste fans sideways, **toward the columns**, into room kept free between the
-  side column and the columns (a downward fan would run into the foundations).
-- The columns are centred in what is left, so a gutter (at least 160 pt) lies on each side of
-  them. The chips and the title lie in the gutters: Home and the settings chip side by side at
-  the top (the menu opens under the settings chip) and Undo at the bottom of the left one; the title and move count at the top and Deal again at the bottom of the right
-  one, next to the side column. They shrink rather than run onto the cards.
-- **Deck: Left** mirrors the side column, its fan room and the gutters across the screen; the
-  seven columns keep their order. The chips and the title keep their gutters (Home, settings
-  and Undo left, title and Deal again right), so the left gutter is then the one next to the
-  side column.
-- The card size is the largest that fits the width (seven columns, side column, fan room and
-  both gutters), the side column (six cards, its gaps and the margins) and the worst-case
-  column (six face-down and thirteen face-up cards at the 0.29 h minimum) in the height:
-  about 39 × 55 pt at 844 × 390.
+- **Left gutter:** Home, settings and Statistics side by side at the top (the menu opens under
+  the settings chip), Undo at the bottom.
+- **The four foundations** in one column, ♣ ♦ ♥ ♠ from the top, a card gap (0.118 w) apart.
+- **The seven columns.** They use the full height down to 10 pt above the bottom; there is no
+  top bar and no reserved bottom strip.
+- **Stock and waste** in one column, the stock on top, a card gap apart. The draw-3 waste fans
+  sideways, **toward the columns**, into room kept free between this column and the columns.
+- **Right gutter:** the title and move count at the top, Deal again at the bottom.
+
+Every pile starts 10 pt from the top. The foundations stand as far from the columns as stock
+and waste do, so the cards sit evenly between the two gutters; the gutters, at least 160 pt
+wide, share what is left equally. The chips and the title shrink rather than run onto the cards.
+
+- **Deck: Left** swaps the two pile columns: stock and waste beside the left gutter (fanning
+  right, toward the columns), the foundations beside the right one. The seven columns keep their
+  order; the chips and the title keep their gutters.
+- The card size is the largest that fits the width (both gutters, both pile columns with their
+  room, the seven columns) and, in the height, the foundations (four cards and the margins) and
+  the worst-case column (six face-down and thirteen face-up cards at the 0.29 h minimum):
+  about 46 × 65 pt at 844 × 390.
 
 ### 8.2 Empty places
 
