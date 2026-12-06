@@ -3,9 +3,9 @@
 The choices this game makes within [docs/ARCHITECTURE.md](../ARCHITECTURE.md). Agents
 implementing it follow this sheet; changing a choice needs the product owner's approval.
 
-Status: **draft** (2026-12-06); the product owner decided C1–C3 and C6–C8 the same day. The
-next game, built before Solitaire's store release (decided 2026-12-06); its home cover is
-already shown as "coming soon".
+Status: **approved** by the product owner on 2026-12-06. The next game, built before
+Solitaire's store release (decided 2026-12-06); its home cover is already shown as "coming
+soon".
 Records our implementation choices only; the rules of Sudoku are not repeated here, but
 everything a replay or a save depends on is.
 
@@ -293,9 +293,9 @@ solver and the generator are not in the build (§4.2).
 | C1 | Mark numbers that clash in a row, column or box? | **Decided (2026-12-06):** yes, always, no setting (§7). It uses only the board |
 | C2 | Check numbers against the solution, with a number of wrong tries? | **Decided (2026-12-06):** no. No checking, no lives, no hints (D50) |
 | C3 | How the player enters numbers | **Decided (2026-12-06):** a 1–9 pad and two chips on the screen: Pen \| Pencil and Cell first \| Number first (remembered; Cell first the first time) |
-| C4 | Default level | Proposed: Easy |
-| C5 | Givens in an Easy puzzle | Proposed: exactly 36 (tune after playing; a new bank never breaks a save) |
+| C4 | Default level | **Decided (2026-12-06):** Easy |
+| C5 | Givens in an Easy puzzle | **Decided (2026-12-06):** exactly 36 (may be tuned after playing; a new bank never breaks a save) |
 | C6 | Puzzles per level in the bank | **Decided (2026-12-06):** 500 (about 51 KB for the three levels); 1000 would add about 51 KB |
 | C7 | Levels | **Decided (2026-12-06):** three, defined by the well-known techniques of popular solvers (§4.1) |
 | C8 | Pencil marks | **Decided (2026-12-06):** yes; `put` tidies the peers' marks; no auto-filled candidates |
-| C9 | A clock on screen | Proposed: no, as Solitaire; time on the win card and in the stats |
+| C9 | A clock on screen | **Decided (2026-12-06):** no, as Solitaire; time on the win card and in the stats |
