@@ -11,7 +11,7 @@ the app itself ships only the PNGs and one XML file this script writes.
 
 from pathlib import Path
 
-from PIL import Image, ImageDraw, ImageFilter
+from PIL import Image, ImageChops, ImageDraw, ImageFilter
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -86,6 +86,52 @@ def cards_layer(size, content):
     return layer.resize((size, size), Image.LANCZOS)
 
 
+def card_mask(w, h, face):
+    """One card as a themed-icon shape (mode L): the silhouette, with the back's inner line and
+    the face's heart cut out, so they still read when the launcher tints one colour."""
+    radius = w * 0.11
+    edge = h * 0.035
+    mask = Image.new("L", (int(w), int(h + edge)), 0)
+    d = ImageDraw.Draw(mask)
+    d.rounded_rectangle([0, 0, w - 1, h + edge - 1], radius, fill=255)
+    if face == "back":
+        inset = w * 0.09
+        d.rounded_rectangle(
+            [inset, inset, w - inset, h - inset], radius * 0.6, outline=0, width=max(1, int(w * 0.05))
+        )
+    else:
+        heart(d, w / 2, h / 2, w * 0.56, 0)
+    return mask
+
+
+def mono_layer(size, content):
+    """The Android 13 themed-icon layer: the two cards of [cards_layer] in one colour, the front
+    card parted from the back by a cut-out gap."""
+    s = size * SS
+    mask = Image.new("L", (s, s), 0)
+    w = s * content * 0.56
+    h = w * 1.4
+    for face, angle, dx in (("back", 11, -0.13), ("face", -7, 0.09)):
+        c = card_mask(w, h, face).rotate(angle, resample=Image.BICUBIC, expand=True)
+        x = int(s / 2 + dx * s * content - c.width / 2)
+        y = int(s / 2 - c.height / 2)
+        placed = Image.new("L", (s, s), 0)
+        placed.paste(c, (x, y))
+        if face == "face":
+            # Erase a band around the front card first, so the two cards don't merge.
+            outline = Image.new("L", (s, s), 0)
+            outline.paste(card_mask(w, h, "back").point(lambda _: 255).rotate(
+                angle, resample=Image.BICUBIC, expand=True), (x, y))
+            gap = outline.point(lambda a: 255 if a > 128 else 0).filter(
+                ImageFilter.MaxFilter(2 * int(s * 0.012) + 1))
+            mask = ImageChops.subtract(mask, gap)
+        mask = ImageChops.lighter(mask, placed)
+    mask = mask.resize((size, size), Image.LANCZOS)
+    mono = Image.new("RGBA", (size, size), (255, 255, 255, 0))
+    mono.putalpha(mask)
+    return mono
+
+
 def table(size):
     """The table with one faint printed circle (look.md §6), full bleed."""
     s = size * SS
@@ -118,10 +164,7 @@ def main():
         fg = cards_layer(int(108 * scale), 0.55)
         write(fg, res / f"mipmap-{name}/ic_launcher_foreground.png")
         write(table(int(108 * scale)), res / f"mipmap-{name}/ic_launcher_background.png")
-        # Android 13 themed icons tint one shape: the cards' silhouette.
-        mono = Image.new("RGBA", fg.size, (0, 0, 0, 0))
-        mono.paste((255, 255, 255, 255), mask=fg.getchannel("A").point(lambda a: 255 if a > 128 else 0))
-        write(mono, res / f"mipmap-{name}/ic_launcher_monochrome.png")
+        write(mono_layer(int(108 * scale), 0.55), res / f"mipmap-{name}/ic_launcher_monochrome.png")
     adaptive = res / "mipmap-anydpi-v26/ic_launcher.xml"
     adaptive.parent.mkdir(parents=True, exist_ok=True)
     adaptive.write_text(
