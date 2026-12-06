@@ -524,6 +524,10 @@ only, one per row, each row at least 44 pt tall:
 | Sound | on / off | app-wide |
 | Look | two-way switch: "Day" / "Night" | app-wide, every screen at once; neither lit means Auto, which follows the system (§12) |
 
+The game's own rows come first; a 1 pt `paper-edge` line separates them from the app-wide rows
+below. No headings: the line says it. There is no settings chip on the home screen; the
+app-wide rows appear in every game's menu.
+
 - **Switches look like printed chips:** a row of small chips side by side in a hollow (a slot,
   §4.2); the chosen one is raised with its 3 pt edge in `accent` with `on-accent` text, the
   others lie flat in the hollow, `chip-ink` at 70 %. Choosing one presses it in (§10.6) with the
@@ -566,7 +570,7 @@ question while the card eases to the new height (160 ms, ease; at once with redu
 like turning the card over in the hand. Cancel, the action, back or a tap outside turn it
 back.
 
-The stats panel has its **Reset** chip (paper) beside its Close chip (`accent`), faded (§10.6)
+The stats panel has its **Reset** chip, flat like About on the home screen (it is rarely wanted), beside its Close chip (`accent`), faded (§10.6)
 while nothing is recorded. Reset turns the panel into the question; Reset there clears the
 game's statistics for every draw mode and turns it back to the stats, now at zero. The game on
 the table still counts when it ends.
@@ -607,6 +611,8 @@ A warm, small moment, in three parts:
 A tap anywhere during the cascade skips it: the cascade stops and the win card shows at once.
 When the cascade ends, nothing moves any more. The Undo and Deal again buttons on the table
 fade out (180 ms) while the win card is up; the win card's own buttons take over.
+The settings and stats chips stay in sight, unchanged, but take no taps while the win card is
+up, so no menu or panel opens over it.
 
 Other games use the same win card (with their own caption and a few stats) but no cascade.
 

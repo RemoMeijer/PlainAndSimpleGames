@@ -152,6 +152,8 @@ class _StatsPanelState extends State<StatsPanel> {
             RetroChipButton(
               semanticLabel: l10n.klondikeResetStats,
               label: l10n.klondikeReset,
+              // Quiet, like About on the home screen: rarely wanted, and it asks first.
+              flat: true,
               // Nothing to reset: the chip fades (look.md §10.6).
               onPressed: empty ? null : () => setState(() => _asking = true),
             ),

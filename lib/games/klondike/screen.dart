@@ -327,8 +327,10 @@ class _KlondikeScreenState extends State<KlondikeScreen>
                       ),
                       ...f.chipsAndTitle(
                         home: home,
-                        settings: settings,
-                        stats: stats,
+                        // Under the win card they stay in sight but take no taps, so no menu
+                        // or panel opens over it.
+                        settings: IgnorePointer(ignoring: won, child: settings),
+                        stats: IgnorePointer(ignoring: won, child: stats),
                         hud: hud(),
                         // The win card's own chips take over from these (look.md §9).
                         undo: chips > 0 ? undoChip : null,

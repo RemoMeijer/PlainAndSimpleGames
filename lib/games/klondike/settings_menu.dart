@@ -19,7 +19,7 @@ import '../../session/settings.dart';
 
 /// The settings chip (docs/look.md §8.1) and the menu it opens (§8.6): a printed card that
 /// drops onto the table under the chip, with a switch for Draw (from the next deal, game sheet
-/// §2) and one each for Sound and Look (both app-wide), equally wide and in two columns. A change applies and is saved at once. Tapping the chip
+/// §2) and, under a thin line, one each for Sound and Look (both app-wide), equally wide and in two columns. A change applies and is saved at once. Tapping the chip
 /// again or anywhere outside the menu closes it; there is no dimmed backdrop.
 class SettingsButton extends StatefulWidget {
   const SettingsButton({
@@ -289,7 +289,14 @@ class SettingsMenu extends StatelessWidget {
                         settings.setOptions(rules, KlondikeOptions(draw: draw)),
                   ),
                 ),
-                const SizedBox(height: 8),
+                // The game's own settings above, the app-wide ones below; no headings.
+                const SizedBox(height: 10),
+                SizedBox(
+                  height: 1,
+                  width: double.infinity,
+                  child: ColoredBox(color: colors.paperEdge),
+                ),
+                const SizedBox(height: 10),
                 row(
                   l10n.klondikeSettingSound,
                   RetroChipSwitch(

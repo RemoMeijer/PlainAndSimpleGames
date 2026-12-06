@@ -2,6 +2,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:plainsimplegames/games/klondike/card_motion.dart';
 import 'package:plainsimplegames/games/klondike/confirm_card.dart';
 import 'package:plainsimplegames/games/klondike/motion.dart';
+import 'package:plainsimplegames/games/klondike/settings_menu.dart';
+import 'package:plainsimplegames/games/klondike/stats_panel.dart';
 import 'package:plainsimplegames/games/klondike/win_card.dart';
 import 'package:plainsimplegames/retro/chip_button.dart';
 import 'package:plainsimplegames_core/engine/rules.dart';
@@ -308,6 +310,16 @@ void main() {
         isTrue,
         reason: "the win card's Deal again is the screen's one accent element",
       );
+      // Settings and stats stay in sight but open nothing over the win card.
+      for (final (label, opens) in [
+        ('Settings', SettingsMenu),
+        ('Statistics', StatsPanel),
+      ]) {
+        expect(chip(label), findsOneWidget);
+        await tester.tap(chip(label), warnIfMissed: false);
+        await tester.pumpAndSettle();
+        expect(find.byType(opens), findsNothing, reason: label);
+      }
 
       await tester.tap(chip('Deal again'));
       await tester.pumpAndSettle();
