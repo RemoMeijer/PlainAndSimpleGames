@@ -332,6 +332,30 @@ void main() {
     },
   );
 
+  testWidgets(
+    'from the winning move on, while the finish still plays, settings and '
+    'stats open nothing',
+    (tester) async {
+      await pumpScreen(tester, rules: TestRules(startState: nearWon));
+      await tapCard(tester, card('Qd'));
+      await tester.pump();
+      expect(
+        find.text('Well played'),
+        findsNothing,
+        reason: 'the finish plays',
+      );
+      for (final (label, opens) in [
+        ('Settings', SettingsMenu),
+        ('Statistics', StatsPanel),
+      ]) {
+        await tester.tap(chip(label), warnIfMissed: false);
+        await tester.pump();
+        expect(find.byType(opens), findsNothing, reason: label);
+      }
+      await tester.pumpAndSettle();
+    },
+  );
+
   testWidgets('cards and buttons have screen-reader labels', (tester) async {
     final semantics = tester.ensureSemantics();
     final c = await pumpScreen(tester);

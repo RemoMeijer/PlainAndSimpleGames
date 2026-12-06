@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:plainsimplegames/games/klondike/prefs.dart';
 import 'package:plainsimplegames/platform/storage.dart';
 import 'package:plainsimplegames/session/session_controller.dart';
 import 'package:plainsimplegames/session/settings.dart';
@@ -73,6 +74,37 @@ void main() {
       reason: _frozen,
     );
   });
+
+  test(
+    'settings_v3.json adds per-game screen prefs; v2 reads as none',
+    () async {
+      final storage = storageWith(
+        'test/golden/settings_v3.json',
+        'settings.json',
+      );
+      final controller = await SettingsController.load(storage);
+      expect(controller.settings.prefs, {
+        'klondike': {'deck': 'left'},
+      }, reason: _frozen);
+      expect(
+        controller.prefsFor(klondikePrefs).deck,
+        DeckSide.left,
+        reason: _frozen,
+      );
+      expect(
+        controller.settings.toJson(),
+        jsonDecode(File('test/golden/settings_v3.json').readAsStringSync()),
+        reason: _frozen,
+      );
+      expect(
+        Settings.fromJson(
+          jsonDecode(File('test/golden/settings_v2.json').readAsStringSync()),
+        ).prefs,
+        isEmpty,
+        reason: _frozen,
+      );
+    },
+  );
 
   test('stats_v1.json reads as the counters it was written for', () async {
     final storage = storageWith('test/golden/stats_v1.json', 'stats.json');

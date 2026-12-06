@@ -54,8 +54,8 @@ typedef SettingsRows = List<SettingsRow<Object?>> Function(
 /// The settings chip of a game screen (docs/look.md §8.1) and the menu it opens (§8.6): a
 /// printed card that drops onto the table under the chip, with the game's own rows, then under
 /// a thin line the app-wide Sound and Look, every switch equally wide and, while they fit, in
-/// a second column beside the labels. A change applies and is saved at once. Tapping the chip again, anywhere outside the menu or
-/// system back closes it; there is no dimmed backdrop.
+/// a second column beside the labels. A change applies and is saved at once. Tapping the chip
+/// again, anywhere outside the menu or system back closes it; there is no dimmed backdrop.
 class SettingsButton extends StatefulWidget {
   const SettingsButton({
     required this.settings,

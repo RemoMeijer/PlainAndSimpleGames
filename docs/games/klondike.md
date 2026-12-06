@@ -200,7 +200,8 @@ auto-moves; they are ordinary legal moves and still replay.
   **[C10]**; draw-1 shows the top card.
 - Buttons, sitting on the table (`docs/look.md` §8): Home (top left), a settings button (top
   right), Undo (bottom left), Deal again = new game (bottom right). No Redo, no Restart
-  **[C12]**. Settings opens a menu of toggles: Draw 1 / 3, Deck left / right, Sound on / off.
+  **[C12]**. Settings opens a menu of toggles: Draw 1 / 3, Deck left / right, Sound on / off,
+  Look day / night.
   Status: the move count under the title.
 - Win: our own short celebration (docs/ARCHITECTURE.md §9).
 - Screen readers: every card widget has a label ("seven of hearts", "face-down card") and a tap

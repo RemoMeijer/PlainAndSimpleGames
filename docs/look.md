@@ -542,7 +542,7 @@ the home screen; the app-wide rows appear in every game's menu.
   is as wide as the widest label of all the chips, so the switches are equally wide. At large
   text, where a switch no longer fits beside its label, all of them drop under their labels
   together. A menu taller than the room below the chip (stacked rows on a sideways phone)
-  stops 10 pt above the bottom of the screen and scrolls.
+  stops 10 pt above the bottom of the safe area and scrolls.
 - **Tap the lit one again for Auto.** Look has no Auto chip: with neither Day nor Night lit the
   app follows the system. Tapping the lit chip again turns it off, back to Auto. The Look row
   tells screen readers so; each chip says whether it is selected.

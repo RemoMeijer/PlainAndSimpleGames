@@ -319,6 +319,9 @@ class _KlondikeScreenState extends State<KlondikeScreen>
                 ),
                 builder: (context, board) {
                   final won = _won;
+                  // From the winning move on, while the finish still flies the cards home,
+                  // so no menu or panel can be open when the win card rises.
+                  final over = _game.outcome == Outcome.won;
                   // The table's Undo and Deal again fade out as the win card rises (§9).
                   final chips = won ? chipsLeft(_win.value) : 1.0;
                   Widget fading(Widget chip) => IgnorePointer(
@@ -341,10 +344,12 @@ class _KlondikeScreenState extends State<KlondikeScreen>
                       ),
                       ...f.chipsAndTitle(
                         home: home,
-                        // Under the win card they stay in sight but take no taps, so no menu
-                        // or panel opens over it.
-                        settings: IgnorePointer(ignoring: won, child: settings),
-                        stats: IgnorePointer(ignoring: won, child: stats),
+                        // In sight but taking no taps once the game is won (see `over`).
+                        settings: IgnorePointer(
+                          ignoring: over,
+                          child: settings,
+                        ),
+                        stats: IgnorePointer(ignoring: over, child: stats),
                         hud: hud(),
                         // The win card's own chips take over from these (look.md §9).
                         undo: chips > 0 ? undoChip : null,
