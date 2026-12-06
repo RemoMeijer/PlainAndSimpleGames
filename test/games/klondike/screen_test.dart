@@ -445,10 +445,13 @@ void main() {
       for (var f = 0; f < 4; f++) {
         final foundation = slots[firstFoundationPile + f];
         // Upright the foundations come first in the top row, then the waste; sideways they
-        // stand in the stock's column.
+        // stand left of the columns, the stock in the bottom right corner.
         sideways
-            ? expect(foundation.left, moreOrLessEquals(stock.left))
+            ? expect(foundation.right, lessThan(slots[firstColumnPile].left))
             : expect(foundation.right, lessThan(slots[wastePile].left));
+      }
+      if (sideways) {
+        expect(stock.top, greaterThan(view.height / 2));
       }
     });
   }

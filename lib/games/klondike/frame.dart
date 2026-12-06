@@ -8,8 +8,9 @@ import 'hud.dart';
 import 'layout.dart';
 
 /// Where the board, the chips and the title lie on the Solitaire screen (docs/look.md §8.1),
-/// for the screen's size, insets and text scale and the deck's side. Whichever side the deck is
-/// on, the chips and the title keep their places: sideways, in the left and right gutters.
+/// for the screen's size, insets and text scale and the deck's side. Upright the chips keep
+/// their places whichever side the deck is on; sideways they lie in the rails at the edges,
+/// where only Undo changes side with the deck and the title sits above stock and waste.
 final class TableFrame {
   TableFrame._({
     required this.left,
@@ -21,7 +22,8 @@ final class TableFrame {
     required this.chipsBottom,
     required this.boardTop,
     required this.boardBottom,
-    required this.gutter,
+    required this.rails,
+    required this.deck,
     required this.halfWidth,
     required this.screenHeight,
   });
@@ -66,8 +68,14 @@ final class TableFrame {
       chipsBottom: chipsBottom,
       boardTop: boardTop,
       boardBottom: boardBottom,
-      // The layout picks the way that gives the bigger cards; sideways it has gutters.
-      gutter: gutters(area, deck: deck, top: boardTop, bottom: boardBottom),
+      // The layout picks the way that gives the bigger cards; sideways it has rails.
+      rails: sidewaysRails(
+        area,
+        deck: deck,
+        top: boardTop,
+        bottom: boardBottom,
+      ),
+      deck: deck,
       halfWidth: area.width / 2 - bottomInset - chipGap / 2,
       screenHeight: screen.height,
     );
@@ -88,15 +96,18 @@ final class TableFrame {
   /// What the board keeps free at its top and bottom (`layout`'s `top` and `bottom`).
   final double boardTop, boardBottom;
 
-  /// Sideways: the gutters beside the columns, on the board; null upright.
-  final ({Rect left, Rect right})? gutter;
+  /// Sideways: the rails at the board's edges and the title's strip, on the board; null
+  /// upright.
+  final Rails? rails;
+
+  final DeckSide deck;
 
   /// Upright: the width each bottom chip keeps to.
   final double halfWidth;
 
   final double screenHeight;
 
-  bool get sideways => gutter != null;
+  bool get sideways => rails != null;
 
   /// The table's top bar: none sideways.
   double get topBar => sideways ? top : uprightTop;
@@ -110,16 +121,16 @@ final class TableFrame {
   /// The win card's top: 190 pt down the sheet's 766 pt board (§9), scaled with the board.
   double get winTop => 190 / 766 * (screenHeight - topBar - bottom);
 
-  /// Sideways, [child] at [align] in the top or bottom half of the gutter [strip], shrinking
+  /// Sideways, [child] at [align] in the top or bottom half of the board's [strip], shrinking
   /// rather than running onto the cards.
-  Widget inGutter(Rect strip, bool upper, Alignment align, Widget child) =>
+  Widget inRail(Rect strip, bool upper, Alignment align, Widget child) =>
       Positioned.fromRect(
         rect: Rect.fromLTRB(
           strip.left,
           upper ? strip.top : strip.center.dy,
           strip.right,
           upper ? strip.center.dy : strip.bottom,
-        ).shift(Offset(left, top)).deflate(_gutterPad),
+        ).shift(Offset(left, top)).deflate(_railPad),
         child: fitted(align, child),
       );
 
@@ -134,27 +145,35 @@ final class TableFrame {
     required Widget? dealAgain,
   }) {
     const inset = homeInset;
-    // Sideways the chips and the title lie in the gutters beside the columns.
-    if (gutter case (:final left, :final right)) {
+    // Sideways the chips lie in the rails: the rare ones at the top, Undo at the bottom under
+    // the thumb that is not busy with the stock, and the title above stock and waste.
+    if (rails case (:final left, :final right, :final title)) {
       return [
-        inGutter(
+        inRail(
           left,
           true,
-          Alignment.topLeft,
-          Row(
+          Alignment.topCenter,
+          Column(
+            mainAxisSize: MainAxisSize.min,
             children: [
               home,
-              const SizedBox(width: chipGap),
+              const SizedBox(height: chipGap),
               settings,
-              const SizedBox(width: chipGap),
+              const SizedBox(height: chipGap),
               stats,
             ],
           ),
         ),
-        inGutter(right, true, Alignment.topCenter, hud),
-        if (undo != null) inGutter(left, false, Alignment.bottomLeft, undo),
         if (dealAgain != null)
-          inGutter(right, false, Alignment.bottomRight, dealAgain),
+          inRail(right, true, Alignment.topCenter, dealAgain),
+        inRail(title, true, Alignment.topCenter, hud),
+        if (undo != null)
+          inRail(
+            deck == DeckSide.right ? left : right,
+            false,
+            Alignment.bottomCenter,
+            undo,
+          ),
       ];
     }
     return [
@@ -210,7 +229,7 @@ final class TableFrame {
   /// a little lower than the Home chip's middle.
   static const _hudTop = 44.0;
 
-  /// Sideways: how far chips and title keep from the edges of their gutter half, room for a
-  /// chip's edge strip and shadow too.
-  static const _gutterPad = 12.0;
+  /// Sideways: how far chips and title keep from the edges of their rail half, room for a
+  /// chip's edge strip and shadow too: a 44 pt chip in the 68 pt rail.
+  static const _railPad = 12.0;
 }

@@ -65,13 +65,13 @@ void main() {
     },
   );
 
-  testWidgets('sideways the chip lies next to Home, the menu under it on the '
+  testWidgets('sideways the chip lies under Home, the menu under it on the '
       'screen', (tester) async {
     await pumpScreen(tester, screen: const Size(844, 390));
     final home = tester.getRect(chip('Home'));
     final settings = tester.getRect(chip('Settings'));
-    expect(settings.top, home.top);
-    expect(settings.left, greaterThan(home.right));
+    expect(settings.left, home.left);
+    expect(settings.top, greaterThan(home.bottom));
     await _openMenu(tester);
     final menu = tester.getRect(_menu);
     expect(menu.left, settings.left);

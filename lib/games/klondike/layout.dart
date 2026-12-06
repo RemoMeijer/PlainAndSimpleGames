@@ -27,6 +27,10 @@ const double bottomReserve = 86;
 /// at a 68 pt card). It never shrinks (§8.4).
 const double downOffset = 0.147;
 
+/// Sideways only: how far the face-down steps of a column too long for the board may shrink
+/// (4 pt at a 77 pt card), before its face-up ones do (look.md §8.1, Landscape).
+const double downOffsetMin = 0.05;
+
 /// Like [downOffset], for a face-up card when the column has room (21 pt).
 const double upOffsetMax = 0.31;
 
@@ -42,11 +46,9 @@ const double fanOffset = 0.25;
 const int stockRise = 6;
 const int foundationRise = 4;
 
-/// Sideways only: the gap between the waste and the first foundation, so the two groups read
-/// as separate (look.md §8.1, Landscape), and the narrowest gutter beside the columns, room for
-/// a chip with a label.
-const double sideGroupGap = rowGap;
-const double gutterMin = 160;
+/// Sideways only: the width of the rail at each edge (look.md §8.1, Landscape), room for a
+/// 44 pt chip with its edge strip and shadow.
+const double railWidth = 68;
 
 /// The tallest column the card size must allow for: this many face-down cards...
 const int _worstCaseDown = 6;
@@ -105,16 +107,19 @@ final class KlondikeLayout {
   final List<Rect> slots;
 }
 
-/// The free strips of a sideways board (look.md §8.1, Landscape) left and right of the
-/// columns, for the screen's chips and title; null on an upright board. With the [deck] on the
-/// left, the left strip lies between the side column's fan room and the columns. Pure, like
-/// [layout].
-({Rect left, Rect right})? gutters(
+/// Where a sideways board (look.md §8.1, Landscape) keeps room for the screen's chips and
+/// title: a rail at each edge and, above the deck's stock and waste, the strip between the
+/// columns and the rail; null on an upright board. Pure, like [layout].
+Rails? sidewaysRails(
   Size size, {
   required DeckSide deck,
   double top = 0,
   double bottom = bottomReserve,
-}) => _geometry(size, top, bottom, deck).gutters;
+}) => _geometry(size, top, bottom, deck).rails;
+
+/// The rails at the left and right edge of a sideways board and the title's strip, in board
+/// coordinates.
+typedef Rails = ({Rect left, Rect right, Rect title});
 
 /// Places every card of [state] on a board of [size], with the stock and the waste on the
 /// [deck] side and the foundations on the other. Upright, [top] at its top is kept free for the
@@ -125,11 +130,12 @@ final class KlondikeLayout {
 /// the last cell and the waste next to it, its draw-3 fan stepping left toward the empty middle
 /// cell, and the foundations ♣ ♦ ♥ ♠ fill the first four cells; on the left, the stock is in the
 /// first cell, the fan steps right, and the foundations fill the last four, still ♣ ♦ ♥ ♠ from
-/// left to right. Sideways (§8.1, Landscape; only ever on a board wider than tall): stock,
-/// waste and the foundations in one column at the deck's edge, the draw-3 fan stepping from it
-/// toward the seven columns, which use the full height, and a gutter on each side of the
-/// columns for the chips and title ([gutters]). The left deck mirrors the right one's side
-/// column, fan and gutters across the board's width; the columns keep their order.
+/// left to right. Sideways (§8.1, Landscape; only ever on a board wider than tall): a rail
+/// at each edge for the chips ([sidewaysRails]); between them the foundations in one column,
+/// the seven columns using the full height, and stock and waste in one column at the bottom,
+/// the draw-3 fan stepping toward the columns. The left deck swaps the two pile columns; the
+/// columns keep their order. A column too long for the board squeezes its face-down steps
+/// first.
 ///
 /// Pure. The geometry (card size, slots) depends only on the sizes and the deck's side, never
 /// on an orientation flag (docs/ARCHITECTURE.md §8). The `theme` parameter of §8 is left out
@@ -142,7 +148,7 @@ KlondikeLayout layout(
   double bottom = bottomReserve,
 }) {
   assert(size.isFinite);
-  final (:cardWidth, :slots, :columnBottom, :fan, gutters: _) = _geometry(
+  final (:cardWidth, :slots, :columnBottom, :fan, :rails) = _geometry(
     size,
     top,
     bottom,
@@ -172,6 +178,7 @@ KlondikeLayout layout(
         down,
         columnBottom - columnY - cardHeight,
         cardHeight,
+        rails == null ? downOffset : downOffsetMin,
       );
       var dy = 0.0;
       for (var i = 0; i < cardsInPile.length; i++) {
@@ -208,9 +215,16 @@ KlondikeLayout layout(
   );
 }
 
-/// The worst-case column squeezed to its minimum, in card heights.
+/// The worst-case column squeezed to its minimum, in card heights: upright, where face-down
+/// steps never shrink, and sideways, where they give way first.
 const double _worstColumn =
     1 + _worstCaseDown * downOffset + (_worstCaseUp - 1) * upOffsetMin;
+const double _worstColumnSideways =
+    1 + _worstCaseDown * downOffsetMin + (_worstCaseUp - 1) * upOffsetMin;
+
+/// Sideways, how far each pile column stands from the seven columns, in card widths: the
+/// draw-3 fan's room and a card gap. The foundations keep the same distance, for balance.
+const double _pileRoom = 2 * fanOffset + gapRatio;
 
 /// The board's measures; [fan] is the direction the draw-3 fan steps in: 1 right, −1 left.
 typedef _Geometry = ({
@@ -218,12 +232,12 @@ typedef _Geometry = ({
   List<Rect> slots,
   double columnBottom,
   int fan,
-  ({Rect left, Rect right})? gutters,
+  Rails? rails,
 });
 
 _Geometry _geometry(Size size, double top, double bottom, DeckSide deck) {
   // The card is as wide as the width allows (look.md §6.1), unless the worst-case column,
-  // squeezed to its minimum, or the side column would then not fit: then it shrinks instead.
+  // squeezed to its minimum, or the foundations sideways would then not fit: then it shrinks.
   final upright = math.max(
     0.0,
     math.min(
@@ -236,12 +250,11 @@ _Geometry _geometry(Size size, double top, double bottom, DeckSide deck) {
   final side = math.max(
     0.0,
     math.min(
-      (size.width - 2 * sideMargin - 2 * gutterMin) /
-          (columnCount + (columnCount - 1) * gapRatio + 1 + 2 * fanOffset),
+      (size.width - 2 * railWidth) /
+          (columnCount + (columnCount - 1) * gapRatio + 2 * (1 + _pileRoom)),
       math.min(
-        (size.height - 2 * sideMargin - sideGroupGap) /
-            (6 * cardAspect + 4 * gapRatio),
-        (size.height - 2 * sideMargin) / (_worstColumn * cardAspect),
+        (size.height - 2 * sideMargin) / (4 * cardAspect + 3 * gapRatio),
+        (size.height - 2 * sideMargin) / (_worstColumnSideways * cardAspect),
       ),
     ),
   );
@@ -274,58 +287,71 @@ _Geometry _geometry(Size size, double top, double bottom, DeckSide deck) {
       ],
       columnBottom: size.height - bottom,
       fan: fan,
-      gutters: null,
+      rails: null,
     );
   }
 
-  // The side column stands at the deck's edge, with room for the draw-3 fan on its inner side,
-  // toward the columns. The columns are centred in what is left, so both gutters are equally
-  // wide; the left deck is the right one mirrored.
-  final sideX = right ? size.width - sideMargin - w : sideMargin;
-  final fanEdge = right
-      ? sideX - 2 * fanOffset * w
-      : sideX + w + 2 * fanOffset * w;
-  final (roomLeft, roomRight) = right
-      ? (sideMargin, fanEdge)
-      : (fanEdge, size.width - sideMargin);
-  final left = roomLeft + (roomRight - roomLeft - columnsWidth) / 2;
+  // Between the rails, centred: a pile column, the seven columns, the other pile column, each
+  // pile column a fan's room away from the columns. The deck's column holds stock and waste at
+  // the bottom, under the thumb; the other the foundations from the top.
+  final room = _pileRoom * w;
+  final start =
+      railWidth +
+      (size.width - 2 * railWidth - (columnsWidth + 2 * (w + room))) / 2;
+  final columnsLeft = start + w + room;
+  final columnsRight = columnsLeft + columnsWidth;
+  final (deckX, foundationX) = right
+      ? (columnsRight + room, start)
+      : (start, columnsRight + room);
   const y = sideMargin;
-  final foundationY = y + 2 * h + gap + sideGroupGap;
+  final stockY = size.height - sideMargin - h;
+  final wasteY = stockY - h - gap;
   return (
     cardWidth: w,
     slots: [
-      card(sideX, y),
-      card(sideX, y + h + gap),
-      for (var s = 0; s < 4; s++) card(sideX, foundationY + s * (h + gap)),
-      for (var c = 0; c < columnCount; c++) card(left + c * (w + gap), y),
+      card(deckX, stockY),
+      card(deckX, wasteY),
+      for (var s = 0; s < 4; s++) card(foundationX, y + s * (h + gap)),
+      for (var c = 0; c < columnCount; c++)
+        card(columnsLeft + c * (w + gap), y),
     ],
     columnBottom: size.height - sideMargin,
     fan: fan,
-    gutters: (
-      left: Rect.fromLTRB(right ? 0 : fanEdge, 0, left, size.height),
-      right: Rect.fromLTRB(
-        left + columnsWidth,
-        0,
-        right ? fanEdge : size.width,
-        size.height,
-      ),
+    rails: (
+      left: Rect.fromLTWH(0, 0, railWidth, size.height),
+      right: Rect.fromLTWH(size.width - railWidth, 0, railWidth, size.height),
+      // Above stock and waste, from the columns to the deck's rail.
+      title: right
+          ? Rect.fromLTRB(columnsRight, 0, size.width - railWidth, wasteY)
+          : Rect.fromLTRB(railWidth, 0, columnsLeft, wasteY),
     ),
   );
 }
 
-/// The vertical step after each of a column's [count] cards. Face-down steps are fixed; the
-/// face-up ones are full when the column fits in [room] (the height below the first card for
-/// the last card's top), otherwise they shrink evenly so the column ends exactly there, but
-/// never below [upOffsetMin]. Each column squeezes on its own.
-List<double> _columnOffsets(int count, int down, double room, double height) {
+/// The vertical step after each of a column's [count] cards. When the column fits in [room]
+/// (the height below the first card for the last card's top) every step is full. Otherwise its
+/// face-down steps shrink first, evenly and down to [downMin] (sideways; upright [downMin] is
+/// [downOffset], so they keep their size), then the face-up ones, evenly and never below
+/// [upOffsetMin]. Each column squeezes on its own.
+List<double> _columnOffsets(
+  int count,
+  int down,
+  double room,
+  double height,
+  double downMin,
+) {
   if (count <= 1 || height <= 0) return List.filled(count, 0.0);
   final downSteps = math.min(down, count - 1);
   final upSteps = count - 1 - downSteps;
-  final upRoom = room / height - downSteps * downOffset;
+  final fits = room / height;
+  final downStep = downSteps == 0
+      ? downOffset
+      : ((fits - upSteps * upOffsetMax) / downSteps).clamp(downMin, downOffset);
   final up = upSteps == 0
       ? upOffsetMax
-      : (upRoom / upSteps).clamp(upOffsetMin, upOffsetMax);
-  return [
-    for (var i = 0; i < count; i++) (i < down ? downOffset : up) * height,
-  ];
+      : ((fits - downSteps * downStep) / upSteps).clamp(
+          upOffsetMin,
+          upOffsetMax,
+        );
+  return [for (var i = 0; i < count; i++) (i < down ? downStep : up) * height];
 }

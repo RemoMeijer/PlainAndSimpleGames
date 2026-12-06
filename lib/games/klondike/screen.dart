@@ -286,15 +286,16 @@ class _KlondikeScreenState extends State<KlondikeScreen>
         ),
       ),
     );
+    // Sideways Undo and Deal again are square icon chips in the narrow rails (§8.1).
     final undo = RetroChipButton(
       semanticLabel: l10n.klondikeUndo,
-      label: l10n.klondikeUndo,
+      label: f.sideways ? null : l10n.klondikeUndo,
       icon: const Icon(Icons.undo),
       onPressed: _game.canUndo ? _undo : null,
     );
     final dealAgain = RetroChipButton(
       semanticLabel: l10n.klondikeDealAgain,
-      label: l10n.klondikeDealAgain,
+      label: f.sideways ? null : l10n.klondikeDealAgain,
       icon: const Icon(Icons.copy_outlined),
       onPressed: () => unawaited(_newGame()),
     );

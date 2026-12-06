@@ -478,28 +478,37 @@ Columns reserve 86 pt at the bottom for the buttons before they squeeze (§8.4).
 
 **Landscape** (decided by the maintainer, December 2026). When a board wider than tall gets
 bigger cards lying sideways than upright, it lies sideways (a near-square window stays
-upright). From left to right, with the deck on the right (the default, §8.6):
+upright). Held sideways in both hands, the thumbs rest at the lower corners: the stock, tapped
+most, lies under one thumb and Undo under the other; the chips used rarely sit at the top. From
+left to right, with the deck on the right (the default, §8.6):
 
-- **Left gutter:** Home, settings and Statistics side by side at the top (the menu opens under
-  the settings chip), Undo at the bottom.
+- **Left rail**, 68 pt wide: Home, settings and Statistics stacked at the top (the menu opens
+  under the settings chip), Undo at the bottom.
 - **The four foundations** in one column, ♣ ♦ ♥ ♠ from the top, a card gap (0.118 w) apart.
-- **The seven columns.** They use the full height down to 10 pt above the bottom; there is no
-  top bar and no reserved bottom strip.
-- **Stock and waste** in one column, the stock on top, a card gap apart. The draw-3 waste fans
-  sideways, **toward the columns**, into room kept free between this column and the columns.
-- **Right gutter:** the title and move count at the top, Deal again at the bottom.
+- **The seven columns**, from the top down to 10 pt above the bottom. There is no top bar
+  and no reserved bottom strip.
+- **Stock and waste** in one column at the **bottom**: the stock in the bottom corner, the waste
+  a card gap above it. The draw-3 waste fans sideways, **toward the columns**, into room kept
+  free between this column and the columns. The title and move count sit above them.
+- **Right rail**, 68 pt wide: Deal again at the top.
 
-Every pile starts 10 pt from the top. The foundations stand as far from the columns as stock
-and waste do, so the cards sit evenly between the two gutters; the gutters, at least 160 pt
-wide, share what is left equally. The chips and the title shrink rather than run onto the cards.
+In the rails Undo and Deal again are square icon chips like Home; screen readers still say their
+names. The foundations stand as far from the columns as stock and waste do, and the piles and
+columns sit centred between the rails. The foundations and the columns start 10 pt from the top,
+the stock ends 10 pt above the bottom. The chips and the title shrink rather than run onto the
+cards.
 
-- **Deck: Left** swaps the two pile columns: stock and waste beside the left gutter (fanning
-  right, toward the columns), the foundations beside the right one. The seven columns keep their
-  order; the chips and the title keep their gutters.
-- The card size is the largest that fits the width (both gutters, both pile columns with their
+- **Deck: Left** mirrors the piles: stock and waste at the bottom left (fanning right, toward the
+  columns) with the title above them, the foundations right of the columns. **Undo moves to the
+  bottom of the right rail**, so the thumb busy with the stock has no chip beside it. Home,
+  settings, Statistics and Deal again keep their places; the columns keep their order.
+- A column that would run past the bottom squeezes its **face-down** steps first, down to
+  0.05 h, and only then its face-up ones, down to 0.29 h (§8.4), so the face-up corners stay
+  readable.
+- The card size is the largest that fits the width (both rails, both pile columns with their
   room, the seven columns) and, in the height, the foundations (four cards and the margins) and
-  the worst-case column (six face-down and thirteen face-up cards at the 0.29 h minimum):
-  about 46 × 65 pt at 844 × 390.
+  the worst-case column (six face-down cards at 0.05 h under thirteen face-up ones at 0.29 h):
+  about 55 × 77 pt at 844 × 390.
 
 ### 8.2 Empty places
 
@@ -525,7 +534,8 @@ last draw (draw 3, as the game sheet says).
 - **Columns:** face-down cards overlap by 10 pt (0.147 h), face-up cards by 21 pt (0.31 h).
   When a column would run into the reserved bottom area, the face-up spacing shrinks evenly
   down to a minimum of 20 pt (0.29 h), so the corner index (§6.2) always stays readable;
-  face-down spacing never shrinks. Where even that doesn't fit, the cards get smaller instead.
+  upright, face-down spacing never shrinks (sideways it gives way first, §8.1 Landscape). Where
+  even that doesn't fit, the cards get smaller instead.
 
 ### 8.5 Selection, illegal taps
 
