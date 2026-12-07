@@ -8,6 +8,7 @@ import 'package:plainsimplegames/platform/storage.dart';
 import 'package:plainsimplegames/retro/chip_button.dart';
 import 'package:plainsimplegames/session/session_controller.dart';
 import 'package:plainsimplegames/session/settings.dart';
+import 'package:plainsimplegames/platform/sound.dart';
 import 'package:plainsimplegames/session/sound_effects.dart';
 import 'package:plainsimplegames_core/engine/rules.dart';
 import 'package:plainsimplegames_core/games/mines/deal.dart';
@@ -99,12 +100,14 @@ Future<(MinesController, SettingsController)> _pump(
       home: MinesScreen(
         controller,
         settings,
-        SoundEffects(settings, FakeSound()),
+        SoundEffects(settings, _sound = FakeSound()),
       ),
     ),
   );
   return (controller, settings);
 }
+
+late FakeSound _sound;
 
 void _flag(MinesController game, Iterable<int> cells) =>
     game.play([for (final c in cells) MinesMove.flag(c, on: true)]);
@@ -279,4 +282,15 @@ void main() {
       });
     }
   }
+
+  testWidgets('a move plays its sounds; a new game plays none', (tester) async {
+    final (game, _) = await _pump(tester);
+    _flag(game, [0]);
+    await tester.pump();
+    expect(_sound.played, [SoundEffect.place]);
+    _sound.played.clear();
+    game.newGame();
+    await tester.pump();
+    expect(_sound.played, isEmpty);
+  });
 }

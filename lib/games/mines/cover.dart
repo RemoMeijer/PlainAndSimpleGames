@@ -1,4 +1,5 @@
 import 'package:flutter/widgets.dart';
+import 'package:plainsimplegames_core/games/mines/options.dart';
 
 import '../../l10n/app_localizations.dart';
 import '../../retro/colors.dart';
@@ -9,7 +10,8 @@ import '../../retro/type.dart';
 /// 3 × 2 block of rounded tiles with a pennant flag and the digits 1 and 2.
 ///
 /// One instance per token set and language, so the cover repaints only when one of them changes.
-CoverArt minesCover(BuildContext context) {
+/// The cover is the same for every board, so [options] is unused.
+CoverArt minesCover(BuildContext context, MinesOptions options) {
   final colors = RetroColors.of(context);
   final l10n = AppLocalizations.of(context);
   return _covers.putIfAbsent((colors, l10n), () => _cover(colors, l10n));

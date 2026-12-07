@@ -1,3 +1,5 @@
+import 'package:plainsimplegames_core/games/mines/rules.dart';
+
 import 'dart:ui';
 
 import 'package:flutter/widgets.dart';
@@ -26,7 +28,7 @@ void main() {
             delegates: AppLocalizations.localizationsDelegates,
             child: Builder(
               builder: (context) {
-                mines = minesCover(context);
+                mines = minesCover(context, const MinesRules().defaultOptions);
                 sudoku = sudokuCover(context);
                 return const SizedBox();
               },

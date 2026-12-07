@@ -20,6 +20,7 @@ import '../../session/session_controller.dart';
 import '../../session/settings.dart';
 import '../../session/settings_menu.dart';
 import '../../session/sound_effects.dart';
+import 'sounds.dart';
 import '../../session/stats_panel.dart';
 import '../../session/win_card.dart';
 import 'board.dart';
@@ -61,9 +62,15 @@ class _MinesScreenState extends State<MinesScreen> {
 
   bool get _playing => _game.started && _game.outcome == Outcome.playing;
 
+  /// The state the last sounds were worked out from.
+  late MinesState _heard;
+  late int _heardSeed;
+
   @override
   void initState() {
     super.initState();
+    _heard = _game.state;
+    _heardSeed = _game.seed;
     _game.addListener(_onGameChanged);
     _runClock();
   }
@@ -76,6 +83,16 @@ class _MinesScreenState extends State<MinesScreen> {
   }
 
   void _onGameChanged() {
+    final after = _game.state;
+    // A new game or a cancel brings a new seed and makes no sound; the first move keeps its seed
+    // and is heard when its deal arrives, from the empty board it was played on.
+    if (after.dealt && _game.seed == _heardSeed) {
+      for (final effect in moveSounds(_heard, after)) {
+        widget.sound.play(effect);
+      }
+    }
+    _heard = after;
+    _heardSeed = _game.seed;
     _runClock();
     setState(() {});
   }
