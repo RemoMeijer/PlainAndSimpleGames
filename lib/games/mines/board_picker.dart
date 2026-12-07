@@ -188,31 +188,51 @@ class _BoardCardState extends State<BoardCard> {
                       ),
                     ),
                     const SizedBox(height: 12),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      alignment: WrapAlignment.center,
-                      children: [
-                        for (final (key, width, height, mines) in presets)
-                          RetroChipButton(
-                            semanticLabel: l10n.minesPresetLabel(
-                              boardName(l10n, key),
-                              width,
-                              height,
-                              mines,
+                    // Two by two, every chip one width, so the presets line up.
+                    for (final (r, pair) in [
+                      presets.sublist(0, 2),
+                      presets.sublist(2),
+                    ].indexed) ...[
+                      if (r > 0) const SizedBox(height: 8),
+                      Row(
+                        children: [
+                          for (final (i, (key, width, height, mines))
+                              in pair.indexed) ...[
+                            if (i > 0) const SizedBox(width: 8),
+                            Expanded(
+                              // Fills its half; at large text it shrinks instead of overflowing.
+                              child: LayoutBuilder(
+                                builder: (context, box) => FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: ConstrainedBox(
+                                    constraints: BoxConstraints(
+                                      minWidth: box.maxWidth,
+                                    ),
+                                    child: RetroChipButton(
+                                      semanticLabel: l10n.minesPresetLabel(
+                                        boardName(l10n, key),
+                                        width,
+                                        height,
+                                        mines,
+                                      ),
+                                      label: boardName(l10n, key),
+                                      accent:
+                                          (_width, _height, _mines) ==
+                                          (width, height, mines),
+                                      onPressed: () => _set(
+                                        width: width,
+                                        height: height,
+                                        mines: mines,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
                             ),
-                            label: boardName(l10n, key),
-                            accent:
-                                (_width, _height, _mines) ==
-                                (width, height, mines),
-                            onPressed: () => _set(
-                              width: width,
-                              height: height,
-                              mines: mines,
-                            ),
-                          ),
-                      ],
-                    ),
+                          ],
+                        ],
+                      ),
+                    ],
                     const SizedBox(height: 12),
                     row(
                       l10n.minesWidth,

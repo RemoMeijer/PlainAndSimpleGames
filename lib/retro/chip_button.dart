@@ -24,6 +24,7 @@ class RetroChipButton extends StatefulWidget {
     this.accent = false,
     this.flat = false,
     this.alignStart = false,
+    this.trailing,
     super.key,
   }) : assert(label != null || icon != null, 'a chip shows a label or an icon');
 
@@ -49,6 +50,9 @@ class RetroChipButton extends StatefulWidget {
   /// Icon and label start at the chip's left padding rather than in its middle, so chips of
   /// one width stacked in a column line their icons up.
   final bool alignStart;
+
+  /// An icon after the label, such as a › on a chip that opens something.
+  final Widget? trailing;
 
   /// The press, 90 ms ease (§10.6).
   static const pressDuration = Duration(milliseconds: 90);
@@ -137,6 +141,13 @@ class _RetroChipButtonState extends State<RetroChipButton>
             padding: EdgeInsets.only(left: style.letterSpacing!),
             child: Text(label.toUpperCase(), style: style, maxLines: 1),
           ),
+        if (widget.trailing case final trailing?) ...[
+          const SizedBox(width: RetroChipButton._gap),
+          IconTheme.merge(
+            data: IconThemeData(color: ink, size: RetroChipButton._iconSize),
+            child: trailing,
+          ),
+        ],
       ],
     );
     return Semantics(

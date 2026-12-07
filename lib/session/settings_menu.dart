@@ -22,7 +22,28 @@ final class SettingsRow<T> {
     required this.choices,
     required this.onChanged,
     this.hint,
-  });
+  }) : buttonText = null,
+       buttonSemantics = null,
+       onOpen = null;
+
+  /// A row whose control is one unlit chip as wide as the switches, reading [buttonText] with a
+  /// ›: it opens something (a card) rather than choosing between values, so it must not look lit
+  /// like a switch's chosen chip.
+  const SettingsRow.button({
+    required this.label,
+    required String this.buttonText,
+    required VoidCallback this.onOpen,
+    required String this.buttonSemantics,
+    required this.value,
+    this.hint,
+  }) : choices = const [],
+       onChanged = _ignore;
+
+  static void _ignore(Object? _) {}
+
+  final String? buttonText;
+  final String? buttonSemantics;
+  final VoidCallback? onOpen;
 
   final String label;
   final String? hint;
@@ -35,12 +56,25 @@ final class SettingsRow<T> {
   /// The row's switch, its chips [tileWidth] wide. Built here, where [T] is known: the menu
   /// holds rows of several types as `SettingsRow<Object?>`, and reading [onChanged] through
   /// that type would fail its runtime type check.
-  Widget _switch(double tileWidth) => RetroChipSwitch<T>(
-    value: value,
-    choices: choices,
-    tileWidth: tileWidth,
-    onChanged: onChanged,
-  );
+  Widget _control(double tileWidth, double width) => switch (onOpen) {
+    final open? => ConstrainedBox(
+      // As wide as the switches, wider only if its text needs it (the row shrinks it then).
+      constraints: BoxConstraints(minWidth: width),
+      child: RetroChipButton(
+        label: buttonText,
+        trailing: const Icon(Icons.chevron_right),
+        semanticLabel: buttonSemantics!,
+        alignStart: true,
+        onPressed: open,
+      ),
+    ),
+    null => RetroChipSwitch<T>(
+      value: value,
+      choices: choices,
+      tileWidth: tileWidth,
+      onChanged: onChanged,
+    ),
+  };
 }
 
 /// The game's own rows of the settings menu, read from [SettingsController] each time the menu
@@ -355,7 +389,7 @@ class SettingsMenu extends StatelessWidget {
         child: FittedBox(
           fit: BoxFit.scaleDown,
           alignment: Alignment.centerLeft,
-          child: row._switch(tile),
+          child: row._control(tile, switchWidth),
         ),
       );
       final text = Semantics(

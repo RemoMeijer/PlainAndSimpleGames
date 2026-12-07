@@ -404,18 +404,13 @@ class _MinesScreenState extends State<MinesScreen> {
     final now = settings.optionsFor(rules);
     final key = rules.statsKey(now);
     return [
-      // One lit chip naming the board; it opens the board card (see pickBoard).
-      SettingsRow<String>(
+      // An unlit chip naming the board, with a ›: it opens the board card (with the sizes).
+      SettingsRow<String>.button(
         label: l10n.minesSettingBoard,
         value: key,
-        choices: [
-          (
-            value: key,
-            label: boardName(l10n, key),
-            semanticLabel: l10n.minesBoardLabel(boardName(l10n, key)),
-          ),
-        ],
-        onChanged: (_) async {
+        buttonText: boardName(l10n, key),
+        buttonSemantics: l10n.minesBoardLabel(boardName(l10n, key)),
+        onOpen: () async {
           SettingsButton.close(context);
           final picked = await pickBoard(
             this.context,
