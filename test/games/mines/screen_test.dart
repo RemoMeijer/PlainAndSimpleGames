@@ -192,7 +192,7 @@ void main() {
       expect(_chip('No guessing off'), findsNothing);
       await tester.tap(_chip('Medium: 16 by 16, 40 mines'));
       await tester.pump();
-      await tester.tap(_chip('Use this board'));
+      await tester.tap(_chip('Apply'));
       await tester.pumpAndSettle();
       expect((now().width, now().height, now().mines), (16, 16, 40));
       await tester.tap(_chip('Settings'));
@@ -207,7 +207,7 @@ void main() {
       _slide(tester, 'width', 17);
       _slide(tester, 'height', 15);
       await tester.pump();
-      await tester.tap(_chip('Use this board'));
+      await tester.tap(_chip('Apply'));
       await tester.pumpAndSettle();
       expect(
         (now().width, now().height, now().mines, now().noGuess),
@@ -277,7 +277,7 @@ void main() {
     _slide(tester, 'height', 5);
     await tester.pump();
     expect(slider('mines').value, 6.0);
-    await tester.tap(_chip('Use this board'));
+    await tester.tap(_chip('Apply'));
     await tester.pumpAndSettle();
     expect(settings.optionsFor(game.rules).mines, 6);
   });
@@ -315,7 +315,7 @@ void main() {
         await tester.tap(_chip('Board: Expert. Choose another'));
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
-        expect(_chip('Use this board').hitTestable(), findsOneWidget);
+        expect(_chip('Apply').hitTestable(), findsOneWidget);
       });
     }
   }

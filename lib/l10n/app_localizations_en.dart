@@ -367,7 +367,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get minesCustomDone => 'Use this board';
+  String get minesCustomDone => 'Apply';
 
   @override
   String get minesWaitQuestion => 'Making a fair board';

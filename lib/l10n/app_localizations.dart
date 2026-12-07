@@ -595,7 +595,7 @@ abstract class AppLocalizations {
   /// The custom board picker's action chip (shown in capitals): new games get this size.
   ///
   /// In en, this message translates to:
-  /// **'Use this board'**
+  /// **'Apply'**
   String get minesCustomDone;
 
   /// Heading of the card shown when making a board that can be solved without guessing takes more than half a second, after the first tap.

@@ -527,7 +527,7 @@
     "placeholders": {"what": {"type": "String"}}
   },
 
-  "minesCustomDone": "Use this board",
+  "minesCustomDone": "Apply",
   "@minesCustomDone": {
     "description": "The custom board picker's action chip (shown in capitals): new games get this size."
   },
