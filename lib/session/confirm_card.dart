@@ -94,6 +94,7 @@ class ConfirmCard extends StatelessWidget {
     required this.message,
     required this.action,
     required this.onAnswer,
+    this.room,
     super.key,
   });
 
@@ -102,6 +103,9 @@ class ConfirmCard extends StatelessWidget {
   final String message;
   final String action;
   final ValueChanged<bool> onAnswer;
+
+  /// See [ConfirmQuestion.room].
+  final String? room;
 
   static const width = 280.0;
 
@@ -126,6 +130,7 @@ class ConfirmCard extends StatelessWidget {
             message: message,
             action: action,
             onAnswer: onAnswer,
+            room: room,
           ),
         ),
       ),
@@ -142,6 +147,7 @@ class ConfirmQuestion extends StatelessWidget {
     required this.message,
     required this.action,
     required this.onAnswer,
+    this.room,
     super.key,
   });
 
@@ -151,10 +157,19 @@ class ConfirmQuestion extends StatelessWidget {
   final String action;
   final ValueChanged<bool> onAnswer;
 
+  /// A longer [message] the card may show later: its room is kept from the start, so the card
+  /// doesn't change size then (which would also cost a frame for its scroll view's semantics).
+  final String? room;
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final colors = RetroColors.of(context);
+    Widget body(String text) => Text(
+      text,
+      textAlign: TextAlign.center,
+      style: RetroType.body.copyWith(color: colors.ink),
+    );
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -176,10 +191,13 @@ class ConfirmQuestion extends StatelessWidget {
                   style: RetroType.confirmQuestion.copyWith(color: colors.ink),
                 ),
                 const SizedBox(height: 8),
-                Text(
-                  message,
-                  textAlign: TextAlign.center,
-                  style: RetroType.body.copyWith(color: colors.ink),
+                Stack(
+                  alignment: Alignment.topCenter,
+                  children: [
+                    if (room case final room?)
+                      Visibility.maintain(visible: false, child: body(room)),
+                    body(message),
+                  ],
                 ),
               ],
             ),

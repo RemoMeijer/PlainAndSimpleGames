@@ -90,6 +90,13 @@ class SettingsButton extends StatefulWidget {
   /// by the sheet.
   static const drop = 10.0;
 
+  /// Closes the menu [context] lies in, if any: a row that opens a card of its own calls it
+  /// first, so only one card lies over the table at a time (§8.8).
+  static void close(BuildContext context) {
+    final button = context.findAncestorStateOfType<_SettingsButtonState>();
+    if (button != null && button._isOpen) button._toggle();
+  }
+
   @override
   State<SettingsButton> createState() => _SettingsButtonState();
 }
