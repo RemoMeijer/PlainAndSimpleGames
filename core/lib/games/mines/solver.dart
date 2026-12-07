@@ -1,5 +1,7 @@
 import 'dart:typed_data';
 
+import 'grid.dart';
+
 /// The fair check of docs/games/mines.md §4.5: finds cells that are certainly safe or certainly
 /// mines, seeing only what a player sees, and checks whether a board can be cleared from a cell
 /// without a guess (§4.3).
@@ -11,14 +13,9 @@ final class MinesSolver {
     : _cells = width * height {
     _neighbours = Int32List(_cells * 8);
     _neighbourCount = Uint8List(_cells);
-    const dx = [-1, 0, 1, -1, 1, -1, 0, 1];
-    const dy = [-1, -1, -1, 0, 0, 1, 1, 1];
     for (var i = 0; i < _cells; i++) {
-      final x = i % width, y = i ~/ width;
-      for (var d = 0; d < 8; d++) {
-        final nx = x + dx[d], ny = y + dy[d];
-        if (nx < 0 || ny < 0 || nx >= width || ny >= height) continue;
-        _neighbours[i * 8 + _neighbourCount[i]++] = ny * width + nx;
+      for (final n in neighbours(i, width, height)) {
+        _neighbours[i * 8 + _neighbourCount[i]++] = n;
       }
     }
   }
@@ -39,7 +36,6 @@ final class MinesSolver {
 
   // Per-cell solver states.
   static const _unknown = 0, _mine = 1, _safe = 2, _open = 3;
-  static const _openBit = 1 << 5, _mineBit = 1 << 4;
 
   /// The cells that are certainly safe and certainly mines on [board] (§3 bytes), each list in
   /// increasing order. Reads only the open bit and the numbers of open cells; never mines or
@@ -47,7 +43,7 @@ final class MinesSolver {
   ({List<int> safe, List<int> mines}) deduce(Uint8List board) {
     final state = Uint8List(_cells);
     for (var i = 0; i < _cells; i++) {
-      if (board[i] & _openBit != 0) state[i] = _open;
+      if (board[i] & openBit != 0) state[i] = _open;
     }
     _deduce(board, state, stopAtSafe: false);
     final safe = <int>[], mines = <int>[];
@@ -71,7 +67,7 @@ final class MinesSolver {
     var mineCount = 0;
     final truth = Uint8List(_cells);
     for (var i = 0; i < _cells; i++) {
-      if (layout[i] & _mineBit == 0) continue;
+      if (layout[i] & mineBit == 0) continue;
       mineCount++;
       for (var k = 0; k < _neighbourCount[i]; k++) {
         truth[_neighbours[i * 8 + k]]++;
@@ -84,7 +80,7 @@ final class MinesSolver {
         'needs exactly $mines mines',
       );
     }
-    if (layout[start] & _mineBit != 0) {
+    if (layout[start] & mineBit != 0) {
       throw ArgumentError.value(start, 'start', 'is a mine');
     }
     final board = Uint8List(_cells);
@@ -93,7 +89,7 @@ final class MinesSolver {
     var opened = 0;
     void open(int cell) {
       if (state[cell] == _open) return;
-      if (layout[cell] & _mineBit != 0) {
+      if (layout[cell] & mineBit != 0) {
         throw StateError('solver called mine $cell safe');
       }
       var head = 0, tail = 0;
@@ -101,7 +97,7 @@ final class MinesSolver {
       state[cell] = _open;
       while (head < tail) {
         final c = queue[head++];
-        board[c] = _openBit | truth[c];
+        board[c] = openBit | truth[c];
         opened++;
         if (truth[c] != 0) continue;
         for (var k = 0; k < _neighbourCount[c]; k++) {
