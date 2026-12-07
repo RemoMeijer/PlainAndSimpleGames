@@ -53,6 +53,9 @@ abstract interface class Rules<O, D, S, M> {
   /// Builds the first state from the options and the deal. Deterministic. It copies into the
   /// state everything [apply] needs from the options, so that a move never depends on a
   /// setting the player can change later.
+  ///
+  /// Throws [FormatException], and only that, when [deal] doesn't fit [o] (say a mine outside
+  /// the board). Only a decoded deal can be wrong, and `SaveCodec` refuses such a save.
   S start(O o, D deal);
 
   /// Encodes a move as a non-negative int below 2^32. This int is what saves store, so it is

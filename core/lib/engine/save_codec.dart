@@ -76,21 +76,19 @@ final class SaveCodec<O, D, S, M> {
       // Playing a group starts a game, so groups in a game that isn't started mean an edited
       // file.
       if (!started && groups.isNotEmpty) return null;
-      final O options;
-      final D deal;
+      final Session<O, D, S, M> session;
       try {
-        options = rules.decodeOptions(optionsJson);
-        deal = rules.decodeDeal(dealJson);
+        // Session runs rules.start, which refuses a deal that doesn't fit the options.
+        session = Session(
+          rules: rules,
+          options: rules.decodeOptions(optionsJson),
+          seed: seed,
+          deal: rules.decodeDeal(dealJson),
+          started: started,
+        );
       } on FormatException {
         return null;
       }
-      final session = Session(
-        rules: rules,
-        options: options,
-        seed: seed,
-        deal: deal,
-        started: started,
-      );
       for (final group in groups) {
         final moves = _moves(group);
         if (moves == null || session.play(moves) == null) return null;
