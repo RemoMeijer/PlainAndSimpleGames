@@ -44,7 +44,9 @@ depends on is.
 - **Options JSON:** exactly `{"width": 9, "height": 9, "mines": 10, "noGuess": true}`: four keys,
   ints in the ranges above and a bool; anything else is a `FormatException`. An option added
   later treats its missing key as today's behaviour.
-- Options belong to a game: changing them in settings takes effect from the next game.
+- Options belong to a game, and a change applies at once (D67): a game not being played (fresh,
+  or over) is dealt again with them; a game being played asks first ("Start a new game with these
+  settings?": it would count as lost), and Cancel keeps it, the change waiting for the next game.
   "Skip check" (§4.4) starts *this* game with `noGuess: false`; the default in settings
   stays as it is.
 - The 25 % cap is provisional until #109 measures the generator. It may only go down before

@@ -580,6 +580,18 @@ abstract class AppLocalizations {
   /// **'Mines'**
   String get minesMines;
 
+  /// Screen-reader label of the small minus chip left of a board card slider; what is minesWidth, minesHeight or minesMines.
+  ///
+  /// In en, this message translates to:
+  /// **'Less: {what}'**
+  String minesLess(String what);
+
+  /// Screen-reader label of the small plus chip right of a board card slider; what is minesWidth, minesHeight or minesMines.
+  ///
+  /// In en, this message translates to:
+  /// **'More: {what}'**
+  String minesMore(String what);
+
   /// The custom board picker's action chip (shown in capitals): new games get this size.
   ///
   /// In en, this message translates to:

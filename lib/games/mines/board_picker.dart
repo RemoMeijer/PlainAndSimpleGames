@@ -78,6 +78,20 @@ class _BoardCardState extends State<BoardCard> {
     final label = RetroType.chipLabel.copyWith(color: colors.ink);
     final number = RetroType.winNumber.copyWith(color: colors.ink);
 
+    // A quiet chip for one step: flat, so the slider stays the main control.
+    Widget step(
+      IconData icon,
+      String semantic,
+      bool enabled,
+      VoidCallback onTap,
+    ) => RetroChipButton(
+      semanticLabel: semantic,
+      icon: Icon(icon),
+      flat: true,
+      flatInk: colors.ink,
+      onPressed: enabled ? onTap : null,
+    );
+
     // A label with its value on one line, a slider under it: one drag reaches any value
     // (mines go up to 400), and a screen reader steps it one by one.
     Widget row(
@@ -104,31 +118,50 @@ class _BoardCardState extends State<BoardCard> {
               Text(value.toString(), style: number),
             ],
           ),
-          SliderTheme(
-            data: SliderThemeData(
-              trackHeight: 4,
-              activeTrackColor: colors.accent,
-              inactiveTrackColor: colors.paperEdge,
-              thumbColor: colors.accent,
-              overlayColor: colors.accent.withValues(alpha: 0.12),
-              showValueIndicator: ShowValueIndicator.never,
-              // Track edge to edge with the label and the number above it; no tick dots.
-              padding: EdgeInsets.zero,
-              tickMarkShape: SliderTickMarkShape.noTickMark,
-            ),
-            // A slider needs a Material for its ink; the card paints its own paper.
-            child: Material(
-              type: MaterialType.transparency,
-              child: Slider(
-                key: ValueKey('mines-slider-$key'),
-                value: value.toDouble(),
-                min: min.toDouble(),
-                max: math.max(min, max).toDouble(),
-                divisions: max > min ? max - min : null,
-                semanticFormatterCallback: (v) => '$what: ${v.round()}',
-                onChanged: max > min ? (v) => change(v.round()) : null,
+          // Drag for big jumps; the small − and + beside it for one step.
+          Row(
+            children: [
+              step(
+                Icons.remove,
+                l10n.minesLess(what),
+                value > min,
+                () => change(value - 1),
               ),
-            ),
+              Expanded(
+                child: SliderTheme(
+                  data: SliderThemeData(
+                    trackHeight: 4,
+                    activeTrackColor: colors.accent,
+                    inactiveTrackColor: colors.paperEdge,
+                    thumbColor: colors.accent,
+                    overlayColor: colors.accent.withValues(alpha: 0.12),
+                    showValueIndicator: ShowValueIndicator.never,
+                    // Track edge to edge with the label and the number above it; no tick dots.
+                    padding: EdgeInsets.zero,
+                    tickMarkShape: SliderTickMarkShape.noTickMark,
+                  ),
+                  // A slider needs a Material for its ink; the card paints its own paper.
+                  child: Material(
+                    type: MaterialType.transparency,
+                    child: Slider(
+                      key: ValueKey('mines-slider-$key'),
+                      value: value.toDouble(),
+                      min: min.toDouble(),
+                      max: math.max(min, max).toDouble(),
+                      divisions: max > min ? max - min : null,
+                      semanticFormatterCallback: (v) => '$what: ${v.round()}',
+                      onChanged: max > min ? (v) => change(v.round()) : null,
+                    ),
+                  ),
+                ),
+              ),
+              step(
+                Icons.add,
+                l10n.minesMore(what),
+                value < max,
+                () => change(value + 1),
+              ),
+            ],
           ),
         ],
       ),

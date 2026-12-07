@@ -591,7 +591,7 @@ only, one per row, each row at least 44 pt tall:
 
 | Row | Control | Notes |
 |---|---|---|
-| Draw | two-way switch: "1" / "3" | takes effect from the next deal (game sheet §2) |
+| Draw | two-way switch: "1" / "3" | applies at once; mid-game it asks first (game sheet §2) |
 | Deck | two-way switch: "Left" / "Right" | the game's own; applies at once (the stock, waste and foundations jump to their places, §8.1); not a rule, no stats split. Right by default |
 | Sound | on / off | app-wide |
 | Look | two-way switch: "Day" / "Night" | app-wide, every screen at once; neither lit means Auto, which follows the system (§12) |

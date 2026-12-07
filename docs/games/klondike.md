@@ -30,7 +30,9 @@ Klondike are not repeated here, but everything a replay or a save depends on is.
 | Scoring | none in v1 | **[C2]** |
 | Passes through the stock | unlimited in v1 | **[C3]** |
 
-- Options belong to a game: changing Draw takes effect from the next game.
+- Options belong to a game, and a change of Draw applies at once (D67): a game not being played (fresh,
+  or over) is dealt again with them; a game being played asks first ("Start a new game with these
+  settings?": it would count as lost), and Cancel keeps it, the change waiting for the next game.
 - **Deck** (left / right, docs/look.md §8.6) is a screen preference, not an option: it only
   moves the stock, waste and foundations on screen, applies at once, and is in neither the
   options JSON, the save nor the stats keys.

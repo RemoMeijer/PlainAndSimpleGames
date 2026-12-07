@@ -260,6 +260,15 @@ void main() {
     Slider slider(String key) =>
         tester.widget<Slider>(find.byKey(ValueKey('mines-slider-$key')));
     expect((slider('width').min, slider('mines').max), (5.0, 6.0));
+    // The small chips step one; + is off at the limit.
+    bool enabled(String label) =>
+        tester.widget<RetroChipButton>(_chip(label)).onPressed != null;
+    expect(enabled('More: Mines'), isFalse);
+    await tester.tap(_chip('More: Height'));
+    await tester.pump();
+    expect(slider('height').value, 6.0);
+    _slide(tester, 'height', 5);
+    await tester.pump();
     // A row more allows a mine more; taking the row off again takes the mine back off.
     _slide(tester, 'height', 6);
     await tester.pump();
