@@ -515,26 +515,6 @@
     "description": "A row of the custom board picker (shown in capitals): how many mines."
   },
 
-  "minesLess": "Less: {what}",
-  "@minesLess": {
-    "description": "Screen-reader label of the minus chip of a custom board picker row; what is minesWidth, minesHeight or minesMines.",
-    "placeholders": {
-      "what": {
-        "type": "String"
-      }
-    }
-  },
-
-  "minesMore": "More: {what}",
-  "@minesMore": {
-    "description": "Screen-reader label of the plus chip of a custom board picker row; what is minesWidth, minesHeight or minesMines.",
-    "placeholders": {
-      "what": {
-        "type": "String"
-      }
-    }
-  },
-
   "minesCustomDone": "Use this board",
   "@minesCustomDone": {
     "description": "The custom board picker's action chip (shown in capitals): new games get this size."

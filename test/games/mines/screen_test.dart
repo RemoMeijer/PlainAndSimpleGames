@@ -117,6 +117,11 @@ Future<(MinesController, SettingsController)> _pump(
 
 late FakeSound _sound;
 
+/// Moves the board card's slider for [key] to [value], as a drag would.
+void _slide(WidgetTester tester, String key, int value) => tester
+    .widget<Slider>(find.byKey(ValueKey('mines-slider-$key')))
+    .onChanged!(value.toDouble());
+
 void _flag(MinesController game, Iterable<int> cells) =>
     game.play([for (final c in cells) MinesMove.flag(c, on: true)]);
 
@@ -201,8 +206,8 @@ void main() {
     expect(game.state.width, 9);
 
     await openBoardCard('Medium');
-    await tester.tap(_chip('More: Width'));
-    await tester.tap(_chip('Less: Height'));
+    _slide(tester, 'width', 17);
+    _slide(tester, 'height', 15);
     await tester.pump();
     await tester.tap(_chip('Use this board'));
     await tester.pumpAndSettle();
@@ -240,16 +245,17 @@ void main() {
       _chip('Board: Custom. Choose another, from the next game'),
     );
     await tester.pumpAndSettle();
-    bool enabled(String label) =>
-        tester.widget<RetroChipButton>(_chip(label)).onPressed != null;
-    expect(enabled('More: Mines'), isFalse);
-    expect(enabled('Less: Width'), isFalse);
+    Slider slider(String key) =>
+        tester.widget<Slider>(find.byKey(ValueKey('mines-slider-$key')));
+    expect((slider('width').min, slider('mines').max), (5.0, 6.0));
     // A row more allows a mine more; taking the row off again takes the mine back off.
-    for (final label in ['More: Height', 'More: Mines', 'Less: Height']) {
-      await tester.tap(_chip(label));
-      await tester.pump();
-    }
-    expect(enabled('Less: Height'), isFalse);
+    _slide(tester, 'height', 6);
+    await tester.pump();
+    expect(slider('mines').max, 7.0);
+    _slide(tester, 'mines', 7);
+    _slide(tester, 'height', 5);
+    await tester.pump();
+    expect(slider('mines').value, 6.0);
     await tester.tap(_chip('Use this board'));
     await tester.pumpAndSettle();
     expect(settings.optionsFor(game.rules).mines, 6);

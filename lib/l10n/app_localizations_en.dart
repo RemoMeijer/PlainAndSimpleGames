@@ -357,16 +357,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get minesMines => 'Mines';
 
   @override
-  String minesLess(String what) {
-    return 'Less: $what';
-  }
-
-  @override
-  String minesMore(String what) {
-    return 'More: $what';
-  }
-
-  @override
   String get minesCustomDone => 'Use this board';
 
   @override

@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
@@ -22,7 +21,8 @@ String boardName(AppLocalizations l10n, String statsKey) => switch (statsKey) {
 };
 
 /// Asks for the board of new games, starting from [start], on a printed card like a
-/// confirmation (look.md §8.8): the four presets, and width, height and mines within the limits
+/// confirmation (look.md §8.8): the four presets, and under a Custom line sliders for width,
+/// height and mines within the limits
 /// of docs/games/mines.md §2 for a custom size. Returns the board chosen (its `noGuess` is
 /// [start]'s), or null when the player cancels. [onPress] is the screen's press sound.
 ///
@@ -63,13 +63,6 @@ class _BoardCardState extends State<BoardCard> {
   late int _width = widget.start.width;
   late int _height = widget.start.height;
   late int _mines = widget.start.mines;
-  Timer? _repeat;
-
-  @override
-  void dispose() {
-    _repeat?.cancel();
-    super.dispose();
-  }
 
   /// Keeps the mines within the new size's limit.
   void _set({int? width, int? height, int? mines}) => setState(() {
@@ -85,82 +78,84 @@ class _BoardCardState extends State<BoardCard> {
     final label = RetroType.chipLabel.copyWith(color: colors.ink);
     final number = RetroType.winNumber.copyWith(color: colors.ink);
 
-    Widget step(
-      IconData icon,
-      String semantic,
-      int by,
-      void Function(int by) change,
-      bool enabled,
-    ) {
-      return GestureDetector(
-        onLongPressStart: enabled
-            ? (_) {
-                _repeat?.cancel();
-                _repeat = Timer.periodic(
-                  const Duration(milliseconds: 70),
-                  (_) => change(by),
-                );
-              }
-            : null,
-        onLongPressEnd: (_) => _repeat?.cancel(),
-        onLongPressCancel: () => _repeat?.cancel(),
-        child: RetroChipButton(
-          semanticLabel: semantic,
-          icon: Icon(icon),
-          onPressed: enabled ? () => change(by) : null,
-        ),
-      );
-    }
-
+    // A label with its value on one line, a slider under it: one drag reaches any value
+    // (mines go up to 400), and a screen reader steps it one by one.
     Widget row(
       String what,
+      String key,
       int value,
       int min,
       int max,
-      void Function(int by) change,
+      void Function(int value) change,
     ) => Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
-      // Label and steppers each shrink at large text rather than overflow.
-      child: Row(
+      padding: const EdgeInsets.only(top: 6),
+      child: Column(
+        spacing: 10,
         children: [
-          Expanded(
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              alignment: Alignment.centerLeft,
-              child: Text(what.toUpperCase(), style: label),
-            ),
+          Row(
+            children: [
+              Expanded(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(what.toUpperCase(), style: label),
+                ),
+              ),
+              Text(value.toString(), style: number),
+            ],
           ),
-          const SizedBox(width: 8),
-          Expanded(
-            flex: 2,
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              alignment: Alignment.centerRight,
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  step(
-                    Icons.remove,
-                    l10n.minesLess(what),
-                    -1,
-                    change,
-                    value > min,
-                  ),
-                  SizedBox(
-                    width: 52,
-                    child: Text(
-                      value.toString(),
-                      style: number,
-                      textAlign: TextAlign.center,
-                    ),
-                  ),
-                  step(Icons.add, l10n.minesMore(what), 1, change, value < max),
-                ],
+          SliderTheme(
+            data: SliderThemeData(
+              trackHeight: 4,
+              activeTrackColor: colors.accent,
+              inactiveTrackColor: colors.paperEdge,
+              thumbColor: colors.accent,
+              overlayColor: colors.accent.withValues(alpha: 0.12),
+              showValueIndicator: ShowValueIndicator.never,
+              // Track edge to edge with the label and the number above it; no tick dots.
+              padding: EdgeInsets.zero,
+              tickMarkShape: SliderTickMarkShape.noTickMark,
+            ),
+            // A slider needs a Material for its ink; the card paints its own paper.
+            child: Material(
+              type: MaterialType.transparency,
+              child: Slider(
+                key: ValueKey('mines-slider-$key'),
+                value: value.toDouble(),
+                min: min.toDouble(),
+                max: math.max(min, max).toDouble(),
+                divisions: max > min ? max - min : null,
+                semanticFormatterCallback: (v) => '$what: ${v.round()}',
+                onChanged: max > min ? (v) => change(v.round()) : null,
               ),
             ),
           ),
         ],
       ),
+    );
+
+    // Between the presets and the sliders: a thin line named Custom, in full ink while the
+    // board is one of the player's own.
+    final custom = !presets.any(
+      (p) => (p.$2, p.$3, p.$4) == (_width, _height, _mines),
+    );
+    final line = Expanded(
+      child: SizedBox(height: 1, child: ColoredBox(color: colors.paperEdge)),
+    );
+    final divider = Row(
+      children: [
+        line,
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 10),
+          child: Text(
+            l10n.minesCustom.toUpperCase(),
+            style: RetroType.winCaption.copyWith(
+              color: colors.ink.withValues(alpha: custom ? 1 : 0.55),
+            ),
+          ),
+        ),
+        line,
+      ],
     );
 
     return Semantics(
@@ -233,27 +228,32 @@ class _BoardCardState extends State<BoardCard> {
                         ],
                       ),
                     ],
-                    const SizedBox(height: 12),
+                    const SizedBox(height: 18),
+                    divider,
+                    const SizedBox(height: 4),
                     row(
                       l10n.minesWidth,
+                      'width',
                       _width,
                       minSide,
                       maxSide,
-                      (by) => _set(width: _width + by),
+                      (v) => _set(width: v),
                     ),
                     row(
                       l10n.minesHeight,
+                      'height',
                       _height,
                       minSide,
                       maxSide,
-                      (by) => _set(height: _height + by),
+                      (v) => _set(height: v),
                     ),
                     row(
                       l10n.minesMines,
+                      'mines',
                       _mines,
                       1,
-                      math.max(1, maxMines(_width, _height)),
-                      (by) => _set(mines: _mines + by),
+                      maxMines(_width, _height),
+                      (v) => _set(mines: v),
                     ),
                     const SizedBox(height: 18),
                     Wrap(
