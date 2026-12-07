@@ -62,6 +62,12 @@ class _MinesScreenState extends State<MinesScreen> {
 
   bool get _playing => _game.started && _game.outcome == Outcome.playing;
 
+  /// The waiting card is up (sheet §4.4), and, later, with its hint that fewer mines are faster.
+  bool _waiting = false;
+  bool _slow = false;
+  Timer? _waitTimer;
+  Timer? _slowTimer;
+
   /// The state the last sounds were worked out from.
   late MinesState _heard;
   late int _heardSeed;
@@ -72,13 +78,18 @@ class _MinesScreenState extends State<MinesScreen> {
     _heard = _game.state;
     _heardSeed = _game.seed;
     _game.addListener(_onGameChanged);
+    _game.generating.addListener(_onGenerating);
     _runClock();
+    _onGenerating();
   }
 
   @override
   void dispose() {
     _game.removeListener(_onGameChanged);
+    _game.generating.removeListener(_onGenerating);
     _clock?.cancel();
+    _waitTimer?.cancel();
+    _slowTimer?.cancel();
     super.dispose();
   }
 
@@ -95,6 +106,25 @@ class _MinesScreenState extends State<MinesScreen> {
     _heardSeed = _game.seed;
     _runClock();
     setState(() {});
+  }
+
+  /// A quick deal shows no card; a slow one shows it after ~0.5 s, with its hint after ~15 s,
+  /// until the deal arrives or the player stops it (sheet §4.4).
+  void _onGenerating() {
+    _waitTimer?.cancel();
+    _slowTimer?.cancel();
+    if (_game.generating.value) {
+      _waitTimer = Timer(
+        const Duration(milliseconds: 500),
+        () => setState(() => _waiting = true),
+      );
+      _slowTimer = Timer(
+        const Duration(seconds: 15),
+        () => setState(() => _slow = true),
+      );
+    } else if (_waiting || _slow) {
+      setState(() => _waiting = _slow = false);
+    }
   }
 
   void _runClock() {
@@ -146,6 +176,7 @@ class _MinesScreenState extends State<MinesScreen> {
       icon: const Icon(Icons.home_outlined),
       onPressed: _home,
     );
+    final won = _game.outcome == Outcome.won;
     final settings = SettingsButton(
       settings: widget.settings,
       gameRows: _settingsRows,
@@ -200,6 +231,49 @@ class _MinesScreenState extends State<MinesScreen> {
       padding: const EdgeInsets.all(_inset),
       child: MinesBoard(state: state, onMove: _onMove, flagMode: _flagMode),
     );
+    // Only one card over the table (look.md §8.8): the waiting card and the win card lie over
+    // the board, and no menu or panel opens over the win card.
+    final Widget? card = won
+        ? TweenAnimationBuilder<double>(
+            tween: Tween(begin: 0, end: 1),
+            duration: MediaQuery.disableAnimationsOf(context)
+                ? Duration.zero
+                : winRise,
+            builder: (context, progress, card) =>
+                WinEntrance(progress: progress, top: _winTop, child: card!),
+            child: WinCard(
+              title: l10n.minesTitle,
+              headline: l10n.minesWon,
+              figures: [
+                WinFigure(
+                  number: clockText(l10n, _game.elapsedMs),
+                  label: l10n.minesWinTime,
+                ),
+                WinFigure(
+                  number: l10n.minesWinSize(state.width, state.height),
+                  label: l10n.minesWinMines(state.mines),
+                ),
+              ],
+              againLabel: l10n.minesNewGame,
+              onHome: _home,
+              onAgain: () => unawaited(_newGame()),
+            ),
+          )
+        : _waiting
+        ? Center(
+            child: ConfirmCard(
+              title: l10n.minesTitle,
+              question: l10n.minesWaitQuestion,
+              message: _slow
+                  ? l10n.minesWaitSlowMessage
+                  : l10n.minesWaitMessage,
+              action: l10n.minesPlayWithoutCheck,
+              room: l10n.minesWaitSlowMessage,
+              onAnswer: (play) =>
+                  play ? _game.playWithoutCheck() : _game.cancel(),
+            ),
+          )
+        : null;
 
     // Each group shrinks rather than overflow at large text or on a small screen.
     Widget fitted(Widget child, [Alignment align = Alignment.center]) => Align(
@@ -244,7 +318,11 @@ class _MinesScreenState extends State<MinesScreen> {
     final Widget layout = sideways
         ? Row(
             children: [
-              rail([home, settings, stats], const []),
+              rail([
+                home,
+                IgnorePointer(ignoring: won, child: settings),
+                IgnorePointer(ignoring: won, child: stats),
+              ], const []),
               Expanded(child: board),
               rail([newGame, flag], [hud]),
             ],
@@ -257,9 +335,9 @@ class _MinesScreenState extends State<MinesScreen> {
                   children: [
                     home,
                     Expanded(child: fitted(hud)),
-                    stats,
+                    IgnorePointer(ignoring: won, child: stats),
                     const SizedBox(width: _gap),
-                    settings,
+                    IgnorePointer(ignoring: won, child: settings),
                   ],
                 ),
               ),
@@ -284,7 +362,9 @@ class _MinesScreenState extends State<MinesScreen> {
           style: const TextStyle(),
           child: CustomPaint(
             painter: _StonePainter(colors.msTable),
-            child: SafeArea(child: layout),
+            child: SafeArea(
+              child: Stack(fit: StackFit.expand, children: [layout, ?card]),
+            ),
           ),
         ),
       ),
@@ -324,6 +404,7 @@ class _MinesScreenState extends State<MinesScreen> {
           ),
         ],
         onChanged: (_) async {
+          SettingsButton.close(context);
           final picked = await pickBoard(
             this.context,
             now,
@@ -359,6 +440,9 @@ class _MinesScreenState extends State<MinesScreen> {
       ),
     ];
   }
+
+  /// How far down the screen the win card lies: over the board, as on Solitaire (look.md §9).
+  static const _winTop = 130.0;
 
   static const _inset = 14.0;
   static const _gap = 8.0;

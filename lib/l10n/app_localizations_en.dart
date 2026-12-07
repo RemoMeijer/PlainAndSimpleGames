@@ -370,6 +370,41 @@ class AppLocalizationsEn extends AppLocalizations {
   String get minesCustomDone => 'Use this board';
 
   @override
+  String get minesWaitQuestion => 'Making a fair board';
+
+  @override
+  String get minesWaitMessage => 'One you can solve without guessing.';
+
+  @override
+  String get minesWaitSlowMessage =>
+      'One you can solve without guessing. Big boards with many mines take longer; fewer mines are faster.';
+
+  @override
+  String get minesPlayWithoutCheck => 'Skip check';
+
+  @override
+  String get minesWon => 'Well played';
+
+  @override
+  String get minesWinTime => 'Time';
+
+  @override
+  String minesWinSize(int width, int height) {
+    return '$width × $height';
+  }
+
+  @override
+  String minesWinMines(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count mines',
+      one: '1 mine',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get sessionLoadFailed =>
       'This game could not be opened. Its save is kept.';
 

@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:plainsimplegames/games/mines/board.dart';
 import 'package:plainsimplegames/games/mines/screen.dart';
 import 'package:plainsimplegames/l10n/app_localizations.dart';
 import 'package:plainsimplegames/platform/storage.dart';
@@ -71,6 +72,7 @@ Future<(MinesController, SettingsController)> _pump(
   Size screen = const Size(390, 844),
   double textScale = 1,
   MinesOptions? options,
+  Rules<MinesOptions, MinesDeal, MinesState, MinesMove>? rules,
 }) async {
   tester.view
     ..physicalSize = screen
@@ -81,11 +83,17 @@ Future<(MinesController, SettingsController)> _pump(
   final settings = (await tester.runAsync(
     () => SettingsController.load(storage),
   ))!;
-  final rules = _DealtRules();
-  if (options != null) settings.setOptions(rules, options);
+  final game = rules ?? _DealtRules();
+  if (options != null) settings.setOptions(game, options);
   final controller = SessionController(
-    rules,
-    newOptions: () => settings.optionsFor(rules),
+    game,
+    newOptions: () => settings.optionsFor(game),
+    withoutCheck: (o) => MinesOptions(
+      width: o.width,
+      height: o.height,
+      mines: o.mines,
+      noGuess: false,
+    ),
   );
   addTearDown(controller.dispose);
   await tester.pumpWidget(
@@ -177,11 +185,15 @@ void main() {
     await tester.pumpAndSettle();
 
     await openBoardCard('Easy');
+    // One card at a time: the menu closes as the board card opens.
+    expect(_chip('No guessing off, from the next game'), findsNothing);
     await tester.tap(_chip('Medium: 16 by 16, 40 mines'));
     await tester.pump();
     await tester.tap(_chip('Use this board'));
     await tester.pumpAndSettle();
     expect((now().width, now().height, now().mines), (16, 16, 40));
+    await tester.tap(_chip('Settings'));
+    await tester.pumpAndSettle();
     await tester.tap(_chip('No guessing off, from the next game'));
     await tester.pump();
     expect(now().noGuess, isFalse);
@@ -201,6 +213,8 @@ void main() {
     expect(game.rules.statsKey(now()), 'custom');
 
     // Cancel changes nothing.
+    await tester.tap(_chip('Settings'));
+    await tester.pumpAndSettle();
     await openBoardCard('Custom');
     await tester.tap(_chip('Easy: 9 by 9, 10 mines'));
     await tester.tap(_chip('Cancel'));
@@ -208,8 +222,6 @@ void main() {
     expect(now().width, 17);
 
     // The next game is dealt with the new options.
-    await tester.tap(_chip('Settings'));
-    await tester.pumpAndSettle();
     await tester.tap(_chip('New game'));
     await tester.pumpAndSettle();
     expect((game.state.width, game.state.height), (17, 15));
@@ -292,5 +304,112 @@ void main() {
     game.newGame();
     await tester.pump();
     expect(_sound.played, isEmpty);
+  });
+
+  group('the waiting card (sheet §4.4)', () {
+    const question = 'Making a fair board';
+    const hint =
+        'One you can solve without guessing. Big boards with many mines '
+        'take longer; fewer mines are faster.';
+
+    // The real deal runs in an isolate, which only gets on under runAsync: until then the
+    // controller stays generating, as on a slow board.
+    Future<MinesController> waiting(WidgetTester tester) async {
+      final (game, _) = await _pump(tester, rules: _mines);
+      expect(game.play([const MinesMove.reveal(40)]), isNull);
+      expect(game.generating.value, isTrue);
+      return game;
+    }
+
+    Future<void> dealt(WidgetTester tester, MinesController game) async {
+      await tester.runAsync(() async {
+        while (game.generating.value) {
+          await Future<void>.delayed(const Duration(milliseconds: 5));
+        }
+      });
+      await tester.pump();
+    }
+
+    testWidgets('shows after 0.5 s, adds its hint after 15 s and hides when '
+        'the deal arrives', (tester) async {
+      final game = await waiting(tester);
+      await tester.pump(const Duration(milliseconds: 450));
+      expect(find.text(question), findsNothing);
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(find.text(question), findsOneWidget);
+      // The hint's room is kept, unseen, from the start: one copy, then a second one shown.
+      expect(find.text(hint), findsOneWidget);
+      await tester.pump(const Duration(seconds: 15));
+      expect(find.text(hint), findsNWidgets(2));
+      await dealt(tester, game);
+      expect(find.text(question), findsNothing);
+      expect(game.state.dealt, isTrue);
+    });
+
+    testWidgets('Cancel leaves the empty board', (tester) async {
+      final game = await waiting(tester);
+      await tester.pump(const Duration(seconds: 1));
+      await tester.tap(_chip('Cancel'));
+      await tester.pump();
+      expect(game.generating.value, isFalse);
+      expect(find.text(question), findsNothing);
+      expect(game.state.dealt, isFalse);
+    });
+
+    testWidgets('Skip check (play without check) deals the same tap at once', (
+      tester,
+    ) async {
+      final game = await waiting(tester);
+      await tester.pump(const Duration(seconds: 1));
+      await tester.tap(_chip('Skip check'));
+      await tester.pump();
+      // A new, quick deal of the same tap (its options: mines_end_to_end_test).
+      expect(game.generating.value, isTrue);
+      expect(find.text(question), findsNothing);
+      await dealt(tester, game);
+      expect(game.started, isTrue);
+    });
+  });
+
+  testWidgets('a lost game takes no moves; New game deals without asking', (
+    tester,
+  ) async {
+    final (game, _) = await _pump(tester);
+    game.play([const MinesMove.reveal(80)]);
+    await tester.pump();
+    expect(game.outcome, Outcome.lost);
+    final lost = game.state;
+    final hud = find.textContaining('MINES LEFT');
+    final status = tester.widget<Text>(hud).data;
+    await tester.tap(find.byType(MinesBoard));
+    await tester.longPress(find.byType(MinesBoard));
+    await tester.pump(const Duration(seconds: 3));
+    expect(game.state, same(lost));
+    expect(tester.widget<Text>(hud).data, status);
+
+    await tester.tap(_chip('New game'));
+    await tester.pumpAndSettle();
+    expect(find.text('Start a new game?'), findsNothing);
+    expect(game.started, isFalse);
+  });
+
+  testWidgets('a won game shows the win card with time and board size; '
+      'its New game deals', (tester) async {
+    final (game, _) = await _pump(tester);
+    // The mines lie on the last ten cells: the first reveal opens every other one.
+    game.play([const MinesMove.reveal(0)]);
+    await tester.pumpAndSettle();
+    expect(game.outcome, Outcome.won);
+    expect(find.text('Well played'), findsOneWidget);
+    expect(find.text('9 × 9'), findsOneWidget);
+    expect(find.text('10 MINES'), findsOneWidget);
+    expect(find.text('TIME'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    await tester.tap(_chip('New game').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Start a new game?'), findsNothing);
+    expect(game.started, isFalse);
+    expect(find.text('Well played'), findsNothing);
   });
 }

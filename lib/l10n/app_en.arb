@@ -540,6 +540,59 @@
     "description": "The custom board picker's action chip (shown in capitals): new games get this size."
   },
 
+  "minesWaitQuestion": "Making a fair board",
+  "@minesWaitQuestion": {
+    "description": "Heading of the card shown when making a board that can be solved without guessing takes more than half a second, after the first tap."
+  },
+
+  "minesWaitMessage": "One you can solve without guessing.",
+  "@minesWaitMessage": {
+    "description": "Body line of the minesWaitQuestion card."
+  },
+
+  "minesWaitSlowMessage": "One you can solve without guessing. Big boards with many mines take longer; fewer mines are faster.",
+  "@minesWaitSlowMessage": {
+    "description": "Body of the minesWaitQuestion card once the wait has lasted about 15 seconds: minesWaitMessage plus a hint."
+  },
+
+  "minesPlayWithoutCheck": "Skip check",
+  "@minesPlayWithoutCheck": {
+    "description": "Action chip of the minesWaitQuestion card (shown in capitals): stops the search and deals this game at once, without the fair-board check (it may need a guess). The sheet calls it Play without check; kept short to fit the card's chip."
+  },
+
+  "minesWon": "Well played",
+  "@minesWon": {
+    "description": "Headline of the Minesweeper win card."
+  },
+
+  "minesWinTime": "Time",
+  "@minesWinTime": {
+    "description": "Label under the play time on the Minesweeper win card (shown in capitals)."
+  },
+
+  "minesWinSize": "{width} × {height}",
+  "@minesWinSize": {
+    "description": "The board size on the Minesweeper win card, columns by rows.",
+    "placeholders": {
+      "width": {
+        "type": "int"
+      },
+      "height": {
+        "type": "int"
+      }
+    }
+  },
+
+  "minesWinMines": "{count, plural, =1{1 mine} other{{count} mines}}",
+  "@minesWinMines": {
+    "description": "Label under minesWinSize on the Minesweeper win card (shown in capitals): the board's mines.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+
   "sessionLoadFailed": "This game could not be opened. Its save is kept.",
   "@sessionLoadFailed": {
     "description": "Shown instead of a game when its save is there but cannot be read (for example a disk error). The save is not changed."

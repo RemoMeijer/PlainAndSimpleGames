@@ -598,6 +598,54 @@ abstract class AppLocalizations {
   /// **'Use this board'**
   String get minesCustomDone;
 
+  /// Heading of the card shown when making a board that can be solved without guessing takes more than half a second, after the first tap.
+  ///
+  /// In en, this message translates to:
+  /// **'Making a fair board'**
+  String get minesWaitQuestion;
+
+  /// Body line of the minesWaitQuestion card.
+  ///
+  /// In en, this message translates to:
+  /// **'One you can solve without guessing.'**
+  String get minesWaitMessage;
+
+  /// Body of the minesWaitQuestion card once the wait has lasted about 15 seconds: minesWaitMessage plus a hint.
+  ///
+  /// In en, this message translates to:
+  /// **'One you can solve without guessing. Big boards with many mines take longer; fewer mines are faster.'**
+  String get minesWaitSlowMessage;
+
+  /// Action chip of the minesWaitQuestion card (shown in capitals): stops the search and deals this game at once, without the fair-board check (it may need a guess). The sheet calls it Play without check; kept short to fit the card's chip.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip check'**
+  String get minesPlayWithoutCheck;
+
+  /// Headline of the Minesweeper win card.
+  ///
+  /// In en, this message translates to:
+  /// **'Well played'**
+  String get minesWon;
+
+  /// Label under the play time on the Minesweeper win card (shown in capitals).
+  ///
+  /// In en, this message translates to:
+  /// **'Time'**
+  String get minesWinTime;
+
+  /// The board size on the Minesweeper win card, columns by rows.
+  ///
+  /// In en, this message translates to:
+  /// **'{width} × {height}'**
+  String minesWinSize(int width, int height);
+
+  /// Label under minesWinSize on the Minesweeper win card (shown in capitals): the board's mines.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 mine} other{{count} mines}}'**
+  String minesWinMines(int count);
+
   /// Shown instead of a game when its save is there but cannot be read (for example a disk error). The save is not changed.
   ///
   /// In en, this message translates to:
