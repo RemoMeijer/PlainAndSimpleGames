@@ -103,7 +103,7 @@ is used. Values for light and for the night edition (§12):
 | Sky | `#CADDF0` (edge `#97B3CF`) | `#22324A` (edge `#0F1826`) | Minesweeper cover |
 | Stone | `#E4DDD3` | `#2A2724` | Minesweeper table (D66: no sky inside the game) |
 | Butter | `#F5E4B0` | `#EAD79C` | Minesweeper circle |
-| Sage | `#CDDFBD` | about 10 % lighter | Sudoku cover, from Minesweeper's look task on (D64); until then a reserve |
+| Sage | `#CDDFBD` (edge `#A3BC8F`) | `#2B4130` (edge `#14221A`) | Sudoku cover (D64) |
 | Lilac (reserve) | `#DDD1EE` | about 10 % lighter | later games |
 
 ### 3.2 Every token, light and night
@@ -170,6 +170,19 @@ and `hud-soft` in light.
 | `sol-line` | `#F2C2BB` | `#F3B6AE` | the cover's inset rule (at 50 % opacity) |
 | `win-circle` | `#F2C2BB` | `#F3B6AE` | circle on the win card |
 | `win-draw` | `#2D6A66` | `#22504C` | the sun drawing on the win card |
+
+**Sudoku** (cover, §7.2)
+
+| Token | Light | Night |
+|---|---|---|
+| `sd-cover` | `#CDDFBD` | `#2B4130` |
+| `sd-cover-edge` | `#A3BC8F` | `#14221A` |
+| `sd-circle` | `#F4EDC4` | `#D3DFA6` |
+| `sd-draw` | `#2F4A2A` | `#2B4130` |
+| `sd-title` | `#24331F` | `#E3EFD8` |
+| `sd-line` | `#8BA878` | `#6F916C` |
+
+`sd-title` on `sd-cover`: 9.5 : 1 light, 9.3 : 1 night; `sd-draw` on `sd-circle`: 8.3 : 1 and 7.8 : 1.
 
 **Minesweeper** (cover and board, §13.2)
 
@@ -427,7 +440,7 @@ A cover is a flat box lid in its game's colours (`<game>-cover` etc., §13):
   build) gets a cover in the same print after the released ones, with "Coming soon" instead of
   Play (§7.4). The mockup's Minesweeper page (§1) carries a "NEXT RELEASE" sticker only to show
   how its cover will look; the app shows that cover once Minesweeper ships, without the sticker.
-- **Sudoku** (coming soon) uses the `ms-*` colours (§13.2): a 120 pt 3 × 3 grid in `draw`, 4 pt
+- **Sudoku** (coming soon) uses the `sd-*` sage colours (§3.2): a 120 pt 3 × 3 grid in `draw`, 4 pt
   outline and 2 pt inner lines, with the digits 5, 3, 8, 1 and 7 in Nunito 700.
 
 ### 7.3 Play button and opening a game
@@ -826,8 +839,7 @@ then looked at again on a device. **A classic gapless grid on a modern board, on
 The grid reads as Minesweeper (square cells, raised tiles, one sunken field); the app shows in the
 board as one rounded card, the warm colours and the soft bevel. Sky and butter stay Minesweeper's
 on the home cover; inside the game the table is **stone**, a warm greige from the paper family,
-so the field is quiet and the numbers carry the colour. The `ms-*` cover tokens are also Sudoku's
-for now; Sudoku's cover moves to sage when Minesweeper's cover ships (#118).
+so the field is quiet and the numbers carry the colour. Sudoku's cover has its own sage tokens (`sd-*`, §3.2).
 
 - **Board:** the grid sits in one frame: an `ms-frame` border (3 pt at 36 pt cells), radius 8–10
   on the outer corners only, and the resting shadow. Inside it **no gaps** between cells.

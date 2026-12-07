@@ -5,8 +5,8 @@ import '../../retro/colors.dart';
 import '../../retro/cover_art.dart';
 import '../../retro/type.dart';
 
-/// Sudoku's cover on the home screen, shown as "coming soon" (docs/look.md §7.4): the `ms-*`
-/// colours (§13.2) and a 3 × 3 grid with a few digits. This folder holds the cover only; the
+/// Sudoku's cover on the home screen, shown as "coming soon" (docs/look.md §7.4): the `sd-*`
+/// sage colours (§3.1) and a 3 × 3 grid with a few digits. This folder holds the cover only; the
 /// game comes later.
 ///
 /// One instance per token set and language, so the cover repaints only when one of them changes.
@@ -20,19 +20,19 @@ final _covers = <(RetroColors, AppLocalizations), CoverArt>{};
 
 CoverArt _cover(RetroColors colors, AppLocalizations l10n) {
   final digits = [
-    for (final (cell, digit) in _digits) (cell, _digit(digit, colors.msDraw)),
+    for (final (cell, digit) in _digits) (cell, _digit(digit, colors.sdDraw)),
   ];
   return CoverArt(
-    face: colors.msCover,
-    edge: colors.msCoverEdge,
-    circle: colors.msCircle,
-    title: colors.msTitle,
-    line: colors.msLine,
+    face: colors.sdCover,
+    edge: colors.sdCoverEdge,
+    circle: colors.sdCircle,
+    title: colors.sdTitle,
+    line: colors.sdLine,
     glow: colors.glow,
     subtitle: l10n.sudokuCoverSubtitle,
     players: l10n.sudokuCoverPlayers,
     drawing: (canvas, circle) =>
-        _paintGrid(canvas, circle, colors.msDraw, digits),
+        _paintGrid(canvas, circle, colors.sdDraw, digits),
   );
 }
 

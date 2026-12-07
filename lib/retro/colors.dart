@@ -45,6 +45,12 @@ class RetroColors {
     required this.solLine,
     required this.winCircle,
     required this.winDraw,
+    required this.sdCover,
+    required this.sdCoverEdge,
+    required this.sdCircle,
+    required this.sdDraw,
+    required this.sdTitle,
+    required this.sdLine,
     required this.msCover,
     required this.msCoverEdge,
     required this.msCircle,
@@ -127,6 +133,14 @@ class RetroColors {
   final Color winCircle;
   final Color winDraw;
 
+  // Sudoku's cover (sage, §3.1).
+  final Color sdCover;
+  final Color sdCoverEdge;
+  final Color sdCircle;
+  final Color sdDraw;
+  final Color sdTitle;
+  final Color sdLine;
+
   // Minesweeper: cover, then table and board (§13.2).
   final Color msCover;
   final Color msCoverEdge;
@@ -192,6 +206,12 @@ class RetroColors {
     solLine: Color(0xFFF2C2BB),
     winCircle: Color(0xFFF2C2BB),
     winDraw: Color(0xFF2D6A66),
+    sdCover: Color(0xFFCDDFBD),
+    sdCoverEdge: Color(0xFFA3BC8F),
+    sdCircle: Color(0xFFF4EDC4),
+    sdDraw: Color(0xFF2F4A2A),
+    sdTitle: Color(0xFF24331F),
+    sdLine: Color(0xFF8BA878),
     msCover: Color(0xFFCADDF0),
     msCoverEdge: Color(0xFF97B3CF),
     msCircle: Color(0xFFF5E4B0),
@@ -263,6 +283,12 @@ class RetroColors {
     solLine: Color(0xFFF3B6AE),
     winCircle: Color(0xFFF3B6AE),
     winDraw: Color(0xFF22504C),
+    sdCover: Color(0xFF2B4130),
+    sdCoverEdge: Color(0xFF14221A),
+    sdCircle: Color(0xFFD3DFA6),
+    sdDraw: Color(0xFF2B4130),
+    sdTitle: Color(0xFFE3EFD8),
+    sdLine: Color(0xFF6F916C),
     msCover: Color(0xFF22324A),
     msCoverEdge: Color(0xFF0F1826),
     msCircle: Color(0xFFEAD79C),
