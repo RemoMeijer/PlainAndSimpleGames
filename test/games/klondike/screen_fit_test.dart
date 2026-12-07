@@ -211,12 +211,12 @@ void main() {
       expect(stock.top, greaterThan(screen.height / 2));
       expect(undo.top, greaterThan(screen.height / 2));
       expect(undo.center.dx < screen.width / 2, !stockLeft);
-      // The title in the deck's rail, centred under its chips, clear of their shadows.
+      // The title in the right rail on both sides, centred under Deal again, clear of its
+      // shadow, and above Undo when Undo shares the rail.
       final title = tester.getRect(find.byType(KlondikeHud));
-      final above = deck == DeckSide.right ? deal : stats;
-      expect(title.center.dx, closeTo(above.center.dx, 1e-6));
-      expect(title.top, greaterThanOrEqualTo(above.bottom + 24));
-      expect(title.center.dx < screen.width / 2, stockLeft);
+      expect(title.center.dx, closeTo(deal.center.dx, 1e-6));
+      expect(title.top, greaterThanOrEqualTo(deal.bottom + 24));
+      expect(title.bottom, lessThan(undo.top));
 
       // Stacked chips line their icons up.
       final icons = [

@@ -12,8 +12,8 @@ import 'layout.dart';
 /// Where the board, the chips and the title lie on the Solitaire screen (docs/look.md §8.1),
 /// for the screen's size, insets and text scale and the deck's side. Upright the chips keep
 /// their places whichever side the deck is on; sideways they lie, labelled, in the rails at
-/// the edges, where only Undo changes side with the deck and the title sits in the deck's
-/// rail, under its chips.
+/// the edges, where only Undo changes side with the deck and the title sits in the right
+/// rail, under Deal again.
 final class TableFrame {
   TableFrame._({
     required this.left,
@@ -171,8 +171,9 @@ final class TableFrame {
   }) {
     const inset = homeInset;
     // Sideways the chips lie in the rails: the rare ones at the top, Undo at the bottom under
-    // the thumb that is not busy with the stock, and the title in the deck's rail, centred
-    // under its chips. Every rail chip is as wide as the widest, so they line up.
+    // the thumb that is not busy with the stock, and the title in the right rail, centred
+    // under Deal again whichever side the deck is on (PO: balances the rails). Every rail
+    // chip is as wide as the widest, so they line up.
     if (rails case (:final left, :final right)) {
       Widget wide(Widget chip) => ConstrainedBox(
         constraints: BoxConstraints(minWidth: rail - 2 * _railPad),
@@ -187,10 +188,6 @@ final class TableFrame {
         r.right,
         r.bottom,
       );
-      // The deck's rail has no Undo: the title may take it down to the bottom.
-      final (titleRail, above) = deck == DeckSide.right
-          ? (right, chip)
-          : (left, _groupHeight);
       return [
         onBoard(
           upper(left),
@@ -209,11 +206,12 @@ final class TableFrame {
         if (dealAgain != null)
           onBoard(upper(right), Alignment.topCenter, wide(dealAgain)),
         onBoard(
+          // Down to Undo's place, which is in this rail with the deck on the left.
           Rect.fromLTRB(
-            titleRail.left,
-            titleRail.top + _railPad + above + _titleGap,
-            titleRail.right,
-            titleRail.bottom,
+            right.left,
+            right.top + _railPad + chip + _titleGap,
+            right.right,
+            upper(right).bottom,
           ),
           Alignment.topCenter,
           hud,
@@ -286,7 +284,4 @@ final class TableFrame {
   /// Sideways: how much further below the chips above it the title sits than chips sit from
   /// each other's edges, clear of their shadows.
   static const _titleGap = 12.0;
-
-  /// Sideways: Home, settings and Statistics stacked.
-  static const _groupHeight = 3 * chip + 2 * chipGap;
 }

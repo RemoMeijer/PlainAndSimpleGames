@@ -505,10 +505,9 @@ the stock ends 10 pt above the bottom. The chips and the title shrink rather tha
 cards.
 
 - **Deck: Left** mirrors the piles: stock and waste at the bottom left (fanning right, toward the
-  columns), the foundations right of the columns. The title moves to the left rail, centred
-  24 pt under Home, settings and Statistics. **Undo moves to the
-  bottom of the right rail**, so the thumb busy with the stock has no chip beside it. Home,
-  settings, Statistics and Deal again keep their places; the columns keep their order.
+  columns), the foundations right of the columns. **Undo moves to the bottom of the right
+  rail**, under the title, so the thumb busy with the stock has no chip beside it. Home,
+  settings, Statistics, Deal again and the title keep their places; the columns keep their order.
 - A column that would run past the bottom squeezes its **face-down** steps first, down to
   0.05 h, and only then its face-up ones, down to 0.29 h (§8.4), so the face-up corners stay
   readable.
