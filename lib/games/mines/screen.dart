@@ -198,6 +198,8 @@ class _MinesScreenState extends State<MinesScreen> {
           read: () => _game.stats,
           reset: _game.clearStats,
           onPress: _pressSound,
+          // Five blocks: a wider card, up to the screen's width less a margin.
+          width: math.min(360, MediaQuery.sizeOf(context).width - 48),
         ),
       ),
     );

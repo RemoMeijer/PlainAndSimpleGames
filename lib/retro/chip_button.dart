@@ -25,6 +25,7 @@ class RetroChipButton extends StatefulWidget {
     this.flat = false,
     this.alignStart = false,
     this.trailing,
+    this.flatInk,
     super.key,
   }) : assert(label != null || icon != null, 'a chip shows a label or an icon');
 
@@ -53,6 +54,10 @@ class RetroChipButton extends StatefulWidget {
 
   /// An icon after the label, such as a › on a chip that opens something.
   final Widget? trailing;
+
+  /// The ink of a [flat] chip lying on a printed card rather than the table (the default ink,
+  /// the chips', is light at night).
+  final Color? flatInk;
 
   /// The press, 90 ms ease (§10.6).
   static const pressDuration = Duration(milliseconds: 90);
@@ -121,7 +126,7 @@ class _RetroChipButtonState extends State<RetroChipButton>
     final ink = widget.accent
         ? colors.onAccent
         : widget.flat
-        ? colors.chipInk.withValues(alpha: 0.7)
+        ? (widget.flatInk ?? colors.chipInk).withValues(alpha: 0.7)
         : colors.chipInk;
     final label = widget.label;
     final style = RetroType.chipLabel.copyWith(color: ink);

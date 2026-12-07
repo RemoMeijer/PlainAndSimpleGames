@@ -37,6 +37,7 @@ Future<void> showStatsPanel(
   required Stats Function() read,
   required VoidCallback reset,
   VoidCallback? onPress,
+  double width = StatsPanel.defaultWidth,
 }) {
   final l10n = AppLocalizations.of(context);
   final over = overScreen(context, onPress: onPress);
@@ -55,6 +56,7 @@ Future<void> showStatsPanel(
         sections: sections,
         read: read,
         reset: reset,
+        width: width,
       ),
     ),
   );
@@ -70,6 +72,7 @@ class StatsPanel extends StatefulWidget {
     required this.sections,
     required this.read,
     required this.reset,
+    this.width = StatsPanel.defaultWidth,
     super.key,
   });
 
@@ -84,7 +87,10 @@ class StatsPanel extends StatefulWidget {
   /// Clears this game's stats.
   final VoidCallback reset;
 
-  static const width = 280.0;
+  /// The card's width; a game with many blocks may ask for a wider one.
+  final double width;
+
+  static const defaultWidth = 280.0;
 
   /// The card turning from the stats to the Reset question and back: the contents cross-fade
   /// and the card takes the new height (§8.8).
@@ -95,6 +101,17 @@ class StatsPanel extends StatefulWidget {
 }
 
 class _StatsPanelState extends State<StatsPanel> {
+  final _scroll = ScrollController();
+
+  /// How tall the fade at the bottom of the list is.
+  static const _fade = 24.0;
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
   late Stats _stats = widget.read();
 
   /// Whether the card shows the Reset question instead of the stats (look.md §8.8: a question
@@ -164,14 +181,35 @@ class _StatsPanelState extends State<StatsPanel> {
         Text(l10n.sessionStatistics.toUpperCase(), style: caption),
         const SizedBox(height: 12),
         Flexible(
-          child: SingleChildScrollView(
-            child: Column(
-              children: [
-                for (final (i, section) in widget.sections.indexed) ...[
-                  if (i > 0) const SizedBox(height: 16),
-                  block(section),
-                ],
-              ],
+          // Always shown while there is more below, so the cut-off block reads as a list to scroll.
+          child: RawScrollbar(
+            controller: _scroll,
+            thumbVisibility: true,
+            thickness: 3,
+            radius: const Radius.circular(2),
+            thumbColor: colors.ink.withValues(alpha: 0.3),
+            // The list fades out at the bottom instead of slicing a line in half; the padding
+            // lets its last row scroll clear of the fade.
+            child: ShaderMask(
+              blendMode: BlendMode.dstIn,
+              shaderCallback: (rect) => LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: const [Color(0xFF000000), Color(0x00000000)],
+                stops: [1 - _fade / rect.height, 1],
+              ).createShader(rect),
+              child: SingleChildScrollView(
+                controller: _scroll,
+                padding: const EdgeInsets.only(right: 10, bottom: _fade),
+                child: Column(
+                  children: [
+                    for (final (i, section) in widget.sections.indexed) ...[
+                      if (i > 0) const SizedBox(height: 16),
+                      block(section),
+                    ],
+                  ],
+                ),
+              ),
             ),
           ),
         ),
@@ -186,6 +224,8 @@ class _StatsPanelState extends State<StatsPanel> {
               label: l10n.sessionReset,
               // Quiet, like About on the home screen: rarely wanted, and it asks first.
               flat: true,
+              // On the card's paper, not the table: the card's ink (a chip's is light at night).
+              flatInk: colors.ink,
               // Nothing to reset: the chip fades (look.md §10.6).
               onPressed: empty ? null : () => setState(() => _asking = true),
             ),
@@ -231,7 +271,7 @@ class _StatsPanelState extends State<StatsPanel> {
       child: CustomPaint(
         painter: PrintedCardPainter(colors, radius: RetroShape.radiusLid + 2),
         child: SizedBox(
-          width: StatsPanel.width,
+          width: widget.width,
           child: Padding(
             padding: const EdgeInsets.all(22),
             // With reduced motion the card just takes its new size (an AnimatedSize can't run
