@@ -36,9 +36,8 @@ void main() {
     ]);
   });
 
-  test('a mine: the cells opened, then the explosion', () {
+  test('a mine: only the explosion, one sound', () {
     expect(_events([const MinesMove.reveal(2)]), [
-      const MinesEvent.revealed(1),
       const MinesEvent.exploded(2),
     ]);
   });

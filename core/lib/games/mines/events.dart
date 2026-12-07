@@ -58,7 +58,7 @@ final class MinesEvent {
 }
 
 /// The events of the move that turned [before] into [after]: the cells it opened or the flag it
-/// changed, then the explosion or the win.
+/// changed, then the win; or only the explosion.
 List<MinesEvent> events(MinesState before, MinesState after) {
   final changedFlag = after.flags == before.flags
       ? -1
@@ -67,7 +67,8 @@ List<MinesEvent> events(MinesState before, MinesState after) {
           orElse: () => -1,
         );
   return [
-    if (after.opened > before.opened)
+    // An explosion is the one sound of its move, even when a chord opened cells with it.
+    if (after.opened > before.opened && after.exploded < 0)
       MinesEvent.revealed(after.opened - before.opened),
     if (changedFlag >= 0)
       MinesEvent.flagged(

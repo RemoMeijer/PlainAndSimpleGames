@@ -201,7 +201,7 @@ the clips are the existing ones (docs/look.md §11) until the PO asks for a new 
 | `revealed(count)`: one cell | `flip` |
 | `revealed(count)`: more than one (an area) | `deal` |
 | `flagged(cell, on)` | `place` |
-| `exploded(cell)` | `cant` (a real "boom" only if the PO wants one) |
+| `exploded(cell)` | `cant` (a real "boom" only if the PO wants one); the move's only event, no `revealed` with it |
 | `won` | `win` |
 
 ## 7. Input
