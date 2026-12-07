@@ -342,6 +342,42 @@
     }
   },
 
+  "minesCell": "Row {row}, column {column}: {state}",
+  "@minesCell": {
+    "description": "Screen-reader label of one Minesweeper cell: its row and column as shown on screen (counted from 1, top left) and its state, a minesCellState or a minesCellCount.",
+    "placeholders": {
+      "row": {
+        "type": "int"
+      },
+      "column": {
+        "type": "int"
+      },
+      "state": {
+        "type": "String"
+      }
+    }
+  },
+
+  "minesCellState": "{state, select, closed{closed} flag{flag} empty{empty} mine{mine} exploded{mine, went off} wrongFlag{flag, no mine} other{}}",
+  "@minesCellState": {
+    "description": "The state of a Minesweeper cell, for minesCell: closed, flagged, open with no mine next to it, a mine shown after a loss, the mine that lost the game, a flag that was wrong. Translate each phrase; keep the keywords before the braces.",
+    "placeholders": {
+      "state": {
+        "type": "String"
+      }
+    }
+  },
+
+  "minesCellCount": "{count, plural, =1{1 mine next to it} other{{count} mines next to it}}",
+  "@minesCellCount": {
+    "description": "The state of an open Minesweeper cell that shows a number, for minesCell: how many of its neighbours hold a mine (1 to 8).",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+
   "sessionLoadFailed": "This game could not be opened. Its save is kept.",
   "@sessionLoadFailed": {
     "description": "Shown instead of a game when its save is there but cannot be read (for example a disk error). The save is not changed."

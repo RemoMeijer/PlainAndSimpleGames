@@ -430,6 +430,24 @@ abstract class AppLocalizations {
   /// **'{rank, select, ace{A} two{2} three{3} four{4} five{5} six{6} seven{7} eight{8} nine{9} ten{10} jack{J} queen{Q} king{K} other{}}'**
   String klondikeRankLetter(String rank);
 
+  /// Screen-reader label of one Minesweeper cell: its row and column as shown on screen (counted from 1, top left) and its state, a minesCellState or a minesCellCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Row {row}, column {column}: {state}'**
+  String minesCell(int row, int column, String state);
+
+  /// The state of a Minesweeper cell, for minesCell: closed, flagged, open with no mine next to it, a mine shown after a loss, the mine that lost the game, a flag that was wrong. Translate each phrase; keep the keywords before the braces.
+  ///
+  /// In en, this message translates to:
+  /// **'{state, select, closed{closed} flag{flag} empty{empty} mine{mine} exploded{mine, went off} wrongFlag{flag, no mine} other{}}'**
+  String minesCellState(String state);
+
+  /// The state of an open Minesweeper cell that shows a number, for minesCell: how many of its neighbours hold a mine (1 to 8).
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 mine next to it} other{{count} mines next to it}}'**
+  String minesCellCount(int count);
+
   /// Shown instead of a game when its save is there but cannot be read (for example a disk error). The save is not changed.
   ///
   /// In en, this message translates to:

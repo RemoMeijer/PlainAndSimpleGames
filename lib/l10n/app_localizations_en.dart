@@ -248,6 +248,36 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String minesCell(int row, int column, String state) {
+    return 'Row $row, column $column: $state';
+  }
+
+  @override
+  String minesCellState(String state) {
+    String _temp0 = intl.Intl.selectLogic(state, {
+      'closed': 'closed',
+      'flag': 'flag',
+      'empty': 'empty',
+      'mine': 'mine',
+      'exploded': 'mine, went off',
+      'wrongFlag': 'flag, no mine',
+      'other': '',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String minesCellCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count mines next to it',
+      one: '1 mine next to it',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get sessionLoadFailed =>
       'This game could not be opened. Its save is kept.';
 
