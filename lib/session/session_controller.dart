@@ -1,8 +1,11 @@
 import 'dart:async';
+import 'dart:isolate';
 import 'dart:math';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:plainsimplegames_core/engine/clock.dart';
+import 'package:plainsimplegames_core/engine/deals_on_first_move.dart';
 import 'package:plainsimplegames_core/engine/rng.dart';
 import 'package:plainsimplegames_core/engine/rules.dart';
 import 'package:plainsimplegames_core/engine/save_codec.dart';
@@ -34,6 +37,10 @@ import 'stats.dart';
 /// app is hidden or the controller is disposed, as its screen goes. And it records each game
 /// in [StatsController] once, when it ends: won or lost by a move, or abandoned by [newGame].
 ///
+/// A game whose rules implement [DealsOnFirstMove] (§4) starts fresh on the empty deal. Its first
+/// group makes the real deal off the UI thread (see [generating]), then becomes a new game of the
+/// same options and seed with that group played first. Other games never wait.
+///
 /// A result is recorded only once the save that ends the game has landed: the finished game's
 /// save, or for an abandoned one the new deal's. So when the stats hold a result, the save no
 /// longer holds that game as playing, and a kill can never give the game back to be counted
@@ -48,19 +55,22 @@ final class SessionController<O, D, S, M> extends ChangeNotifier {
   /// every deal is known. [newOptions] gives the options of each new game;
   /// by default [Rules.defaultOptions]. [stats] records each game as it ends; null records
   /// nothing. [nowMs] gives monotonic milliseconds for the clock; by default the time since the
-  /// app first asked.
+  /// app first asked. [withoutCheck] gives, for a game that deals on its first move, the
+  /// options of a quick deal for [playWithoutCheck] (Minesweeper: no-guess off); null offers none.
   SessionController(
     Rules<O, D, S, M> rules, {
     int Function(O options, int? previous) newSeed = randomSeed,
     O Function()? newOptions,
     StatsController? stats,
     int Function() nowMs = _monotonicMs,
+    O Function(O options)? withoutCheck,
   }) : this._(
          rules,
          newSeed,
          newOptions ?? () => rules.defaultOptions,
          stats,
          nowMs,
+         withoutCheck,
          null,
          null,
          0,
@@ -73,6 +83,7 @@ final class SessionController<O, D, S, M> extends ChangeNotifier {
     this._newOptions,
     this._stats,
     this._nowMs,
+    this._withoutCheck,
     this._storage,
     Session<O, D, S, M>? session,
     int elapsedMs,
@@ -102,6 +113,7 @@ final class SessionController<O, D, S, M> extends ChangeNotifier {
     O Function()? newOptions,
     StatsController? stats,
     int Function() nowMs = _monotonicMs,
+    O Function(O options)? withoutCheck,
   }) async {
     final options = newOptions ?? () => rules.defaultOptions;
     final json = await storage.readJson(_saveName(rules.id));
@@ -114,6 +126,7 @@ final class SessionController<O, D, S, M> extends ChangeNotifier {
         options,
         stats,
         nowMs,
+        withoutCheck,
         storage,
         saved.session,
         saved.elapsedMs,
@@ -126,6 +139,7 @@ final class SessionController<O, D, S, M> extends ChangeNotifier {
       options,
       stats,
       nowMs,
+      withoutCheck,
       storage,
       null,
       0,
@@ -161,6 +175,23 @@ final class SessionController<O, D, S, M> extends ChangeNotifier {
   void clearStats() => _stats?.clear(rules.id);
 
   final int Function() _nowMs;
+
+  final O Function(O options)? _withoutCheck;
+
+  /// Whether the real deal is being made for the first group (§4): from that group until the
+  /// new game is played, or [cancel], [playWithoutCheck], [newGame] or [dispose] stops it. Play
+  /// is refused meanwhile. Its own listenable, as it changes nothing on the board.
+  ValueListenable<bool> get generating => _generating;
+  final _generating = ValueNotifier(false);
+
+  /// The isolate making the deal while [generating]; null until it has started.
+  Isolate? _isolate;
+
+  /// Where the deal arrives while [generating]; closing it drops a deal that comes too late.
+  ReceivePort? _port;
+
+  /// The first group, kept while [generating] for [playWithoutCheck].
+  List<M>? _firstGroup;
 
   /// Where the game is saved; null for a game kept in memory only.
   final AppStorage? _storage;
@@ -218,7 +249,17 @@ final class SessionController<O, D, S, M> extends ChangeNotifier {
   /// Plays [group] as one unit (see [Session.play]) and returns the state after each of its
   /// moves, so the screen can animate the steps; [state] is already the last of them. Returns
   /// null, changes nothing and notifies nobody when the group is empty or any move is refused.
+  ///
+  /// For a fresh game that deals on its first move it returns null too, and starts making the
+  /// deal around the group's first move (see [generating]). Once the deal arrives, the group is
+  /// played on it as the first group of a new game, and listeners are called; if it is refused
+  /// there too, the game stays fresh.
   List<S>? play(List<M> group) {
+    if (_generating.value || group.isEmpty) return null;
+    if (_dealsOnFirstMove != null && !started) {
+      _deal(group, _session.options);
+      return null;
+    }
     final steps = _session.play(group);
     if (steps != null) _changed();
     return steps;
@@ -231,6 +272,7 @@ final class SessionController<O, D, S, M> extends ChangeNotifier {
   /// game is the screen's part (see [started]). A started game that isn't over is recorded as
   /// lost (§6); a fresh one is only re-dealt, and a finished one was recorded when it ended.
   void newGame() {
+    _stopDeal();
     final abandoned = started && outcome == Outcome.playing
         ? _result(won: false)
         : null;
@@ -239,12 +281,93 @@ final class SessionController<O, D, S, M> extends ChangeNotifier {
     _changed(abandoned: abandoned);
   }
 
-  /// Stops the clock and saves its time: the screen is gone.
+  /// Stops making the deal and stays on the empty board, with a new deal number so that the next
+  /// first move doesn't wait for the same search again. Does nothing unless [generating].
+  void cancel() {
+    if (!_stopDeal()) return;
+    _session = _dealt(rules, _session.options, _newSeed, _session.seed);
+    _changed();
+  }
+
+  /// Stops making the deal and makes a quick one around the same first group instead, with the
+  /// options `withoutCheck` gives (see the constructor); the new game keeps those options. Does
+  /// nothing unless [generating] and the controller has `withoutCheck`.
+  void playWithoutCheck() {
+    final withoutCheck = _withoutCheck;
+    final group = _firstGroup;
+    if (withoutCheck == null || group == null) return;
+    _stopDeal();
+    _deal(group, withoutCheck(_session.options));
+  }
+
+  /// Stops the clock and making a deal, and saves the game's time: the screen is gone.
   @override
   void dispose() {
+    _stopDeal();
+    _generating.dispose();
     _hide();
     _lifecycle.dispose();
     super.dispose();
+  }
+
+  DealsOnFirstMove<O, D, M>? get _dealsOnFirstMove => switch (rules) {
+    final DealsOnFirstMove<O, D, M> d => d,
+    _ => null,
+  };
+
+  /// Makes the real deal for [group] with [options] in an isolate of its own, which [_stopDeal]
+  /// can kill however long the search runs.
+  void _deal(List<M> group, O options) {
+    final seed = _session.seed;
+    final port = _port = ReceivePort();
+    _firstGroup = group;
+    _generating.value = true;
+    port.listen((message) {
+      _stopDeal();
+      // The isolate's exit, with no deal before it, means the deal threw; it was reported there.
+      if (message is! (D,)) return;
+      final session = Session(
+        rules: rules,
+        options: options,
+        seed: seed,
+        deal: message.$1,
+      );
+      if (session.play(group) == null) return;
+      _session = session;
+      _changed();
+    });
+    unawaited(
+      Isolate.spawn(_dealIn<D>, (
+        port.sendPort,
+        _dealOnFirstMove(_dealsOnFirstMove!, options, seed, group.first),
+      ), onExit: port.sendPort).then(
+        (isolate) => _port == port
+            ? _isolate = isolate
+            : isolate.kill(priority: Isolate.immediate),
+        onError: (Object error, StackTrace stack) {
+          if (_port == port) _stopDeal();
+          FlutterError.reportError(
+            FlutterErrorDetails(
+              exception: error,
+              stack: stack,
+              library: 'session',
+              context: ErrorDescription('while dealing the ${rules.id} game'),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  /// Kills the deal being made, if any, and returns whether there was one.
+  bool _stopDeal() {
+    final port = _port;
+    if (port == null) return false;
+    _isolate?.kill(priority: Isolate.immediate);
+    port.close();
+    _isolate = _port = _firstGroup = null;
+    _generating.value = false;
+    return true;
   }
 
   bool _changedIf(bool changed) {
@@ -372,6 +495,19 @@ Session<O, D, S, M> _dealt<O, D, S, M>(
     deal: rules.deal(options, seed),
   );
 }
+
+/// The deal to make in the isolate, built here so that the closure holds only what it names and
+/// not the controller, which can't be sent.
+D Function() _dealOnFirstMove<O, D, M>(
+  DealsOnFirstMove<O, D, M> rules,
+  O options,
+  int seed,
+  M first,
+) =>
+    () => rules.dealOnFirstMove(options, seed, first);
+
+/// The isolate's entry: sends the deal wrapped in a record, so it is told apart from the exit.
+void _dealIn<D>((SendPort, D Function()) job) => job.$1.send((job.$2(),));
 
 /// `dart:math`'s [Random] is banned from core because its output may change between SDK
 /// releases, which would change what a deal number means. Picking the number is different: it
