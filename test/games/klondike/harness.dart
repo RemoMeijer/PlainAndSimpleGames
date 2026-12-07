@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter/semantics.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:plainsimplegames/games/klondike/board.dart';
+import 'package:plainsimplegames/games/klondike/input.dart';
 import 'package:plainsimplegames/games/klondike/layout.dart';
 import 'package:plainsimplegames/games/klondike/screen.dart';
 import 'package:plainsimplegames/l10n/app_localizations.dart';
@@ -275,15 +276,16 @@ Future<void> tapSlot(WidgetTester tester, KlondikeState state, int pile) =>
 
 /// Whether [card] has a tap handler.
 bool hasTapHandler(WidgetTester tester, int card) =>
+    isBuilt(card) &&
     tester
-        .widget<GestureDetector>(
-          find.descendant(
-            of: find.byKey(ValueKey(card)),
-            matching: find.byType(GestureDetector),
-          ),
-        )
-        .onTap !=
-    null;
+            .widget<GestureDetector>(
+              find.descendant(
+                of: find.byKey(ValueKey(card)),
+                matching: find.byType(GestureDetector),
+              ),
+            )
+            .onTap !=
+        null;
 
 /// The chip a screen reader calls [label].
 Finder chip(String label) => find.byWidgetPredicate(
@@ -294,6 +296,9 @@ Finder chip(String label) => find.byWidgetPredicate(
 bool isEnabled(WidgetTester tester, String label) =>
     tester.widget<RetroChipButton>(chip(label)).onPressed != null;
 
+/// Whether [card] is on the board: one right under the next card of its pile isn't built.
+bool isBuilt(int card) => find.byKey(ValueKey(card)).evaluate().isNotEmpty;
+
 /// The semantics node of [card].
 SemanticsNode semanticsOf(WidgetTester tester, int card) => tester.getSemantics(
   find.descendant(
@@ -302,10 +307,21 @@ SemanticsNode semanticsOf(WidgetTester tester, int card) => tester.getSemantics(
   ),
 );
 
-/// Expects every card of [state] to be drawn exactly where `layout()` puts it.
+/// Expects every card of [state] to be drawn exactly where `layout()` puts it, or left out
+/// because the next card of its pile lies right on top of it (look.md §4.2).
 void expectAllInPlace(WidgetTester tester, KlondikeState state) {
   final places = boardLayout(tester, state).cards;
   for (final MapEntry(key: card, value: rect) in places.entries) {
+    if (!isBuilt(card)) {
+      final (:pile, :index) = locate(state, card)!;
+      final cards = state.piles[pile];
+      expect(
+        index < cards.length - 1 && places[cards[index + 1]] == rect,
+        isTrue,
+        reason: 'card $card is left out, but nothing lies right on it',
+      );
+      continue;
+    }
     expect(
       shownRect(tester, card),
       rectMoreOrLessEquals(rect, epsilon: 1e-6),

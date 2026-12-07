@@ -1,6 +1,7 @@
 import 'package:flutter/scheduler.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:plainsimplegames/games/klondike/board.dart';
 import 'package:plainsimplegames/games/klondike/cascade.dart';
 import 'package:plainsimplegames/games/klondike/layout.dart';
 import 'package:plainsimplegames/session/win_card.dart';
@@ -205,11 +206,13 @@ void main() {
         expect(_winOpacity(tester), 1);
         expect(sound.played, [SoundEffect.place]);
         // Five cards had left; the rest stay on their foundations.
-        final left = [
-          for (var c = 0; c < 52; c++)
-            if (find.byKey(ValueKey(c)).evaluate().isEmpty) c,
-        ];
+        final left = tester
+            .widget<KlondikeBoard>(find.byType(KlondikeBoard))
+            .cascade!
+            .hidden
+            .value;
         expect(left, hasLength(5));
+        expect(left.where(isBuilt), isEmpty);
         await tester.pump(const Duration(seconds: 1));
         expect(_ticking, 0);
       },

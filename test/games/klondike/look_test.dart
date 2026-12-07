@@ -127,8 +127,10 @@ void main() {
       }
       expect(_painters<BackgroundPainter>(tester), hasLength(1));
       expect(_painters<CardFacePainter>(tester), hasLength(7));
-      expect(_painters<CardBackPainter>(tester), hasLength(52 - 7));
-      expect(_painters<SlotPainter>(tester), hasLength(13));
+      // The columns' 21 face-down cards and the stock's 24 in four levels of six, of which only
+      // each level's top is built; slots only where no card lies: the waste and foundations.
+      expect(_painters<CardBackPainter>(tester), hasLength(21 + 4));
+      expect(_painters<SlotPainter>(tester), hasLength(5));
     });
   }
 

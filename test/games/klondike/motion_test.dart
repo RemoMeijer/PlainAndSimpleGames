@@ -182,7 +182,10 @@ void main() {
       final last = dealt7.piles[pileCount - 1].last;
 
       await tester.pump(dealAfterSweep);
-      for (final card in [first, last]) {
+      // Every card waits on the stock, face down; only each level's top card is built.
+      expect([first, last].any(isBuilt), isTrue);
+      for (var card = 0; card < 52; card++) {
+        if (!isBuilt(card)) continue;
         expect(shownRect(tester, card).left, moreOrLessEquals(stock.left));
         expect(_painterOf(tester, card), isA<CardBackPainter>());
       }

@@ -77,7 +77,8 @@ class CardFacePainter extends CustomPainter {
   /// How far the card is lifted off the table, 0–1: its shadow (look.md §4.2, §10.1).
   final double lift;
 
-  /// Whether the card casts a shadow; the cascade's trails have none.
+  /// Whether the card casts a shadow; the cascade's trails and a card lying on another of its
+  /// pile have none (§4.2).
   final bool shadow;
 
   @override

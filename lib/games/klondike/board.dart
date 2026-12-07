@@ -90,19 +90,23 @@ class _KlondikeBoardState extends State<KlondikeBoard> {
       return cached;
     }
     SlotPainter slot(SlotMark mark) => SlotPainter(colors: colors, mark: mark);
+    List<CardFacePainter> faces({required bool shadow}) => [
+      for (var card = 0; card < 52; card++)
+        CardFacePainter(
+          rank: rankOf(card),
+          suit: suitOf(card),
+          rankLabel: letters[rankOf(card)],
+          colors: colors,
+          shadow: shadow,
+        ),
+    ];
     return _painters = (
       colors: colors,
       letters: letters,
-      faces: [
-        for (var card = 0; card < 52; card++)
-          CardFacePainter(
-            rank: rankOf(card),
-            suit: suitOf(card),
-            rankLabel: letters[rankOf(card)],
-            colors: colors,
-          ),
-      ],
+      faces: faces(shadow: true),
+      flatFaces: faces(shadow: false),
       back: CardBackPainter(colors: colors),
+      flatBack: CardBackPainter(colors: colors, shadow: false),
       // The marks of look.md §8.2: the foundations show their suits in pile order ♣ ♦ ♥ ♠, the
       // columns the king, the only card that may go there.
       slots: [
@@ -318,46 +322,105 @@ class _KlondikeBoardState extends State<KlondikeBoard> {
           return a.pose.order.compareTo(b.pose.order);
         });
 
+    // Outside the columns a pile's cards lie straight on top of each other (§8.4). A card at
+    // rest under the next one at rest on the same rect can't be seen, so it isn't built, and a
+    // card lying on another casts no shadow: a pile shows its height by rising, not by stacked
+    // shadows (§4.2). Slots under a card at rest aren't painted either.
+    final poses = {for (final c in cards) c.card: c.pose};
+    // A shaking card still lies on its pile, but may show the card under it.
+    bool lying(int card) => switch (poses[card]) {
+      final pose? => !pose.moving && pose.rect == to.cards[card]!.rect,
+      null => false,
+    };
+    bool resting(int card) => lying(card) && motion.shakeOffset(card) == 0;
+    bool covered(int card, CardPlacement place) {
+      final pile = state.piles[place.pile];
+      if (isColumn(place.pile) || place.order + 1 >= pile.length) return false;
+      final next = pile[place.order + 1];
+      return resting(card) &&
+          resting(next) &&
+          poses[next]!.rect == poses[card]!.rect;
+    }
+
+    // On a lower level of its pile: the pile's bottom card lies under it, a point or more down.
+    bool onAnother(int card, CardPlacement place) {
+      if (isColumn(place.pile) || place.order == 0) return false;
+      final bottom = state.piles[place.pile].first;
+      return lying(card) &&
+          lying(bottom) &&
+          poses[bottom]!.rect.left == poses[card]!.rect.left &&
+          poses[bottom]!.rect != poses[card]!.rect;
+    }
+
+    final restingRects = {
+      for (final c in cards)
+        if (resting(c.card)) c.pose.rect,
+    };
+
     return Stack(
       children: [
         for (var pile = 0; pile < pileCount; pile++)
           Positioned.fromRect(
             rect: to.slots[pile],
-            child: _slot(pile, state, end, painters, words),
-          ),
-        for (final (:card, :place, :pose) in cards)
-          Positioned.fromRect(
-            key: ValueKey(card),
-            rect: pose.rect.translate(motion.shakeOffset(card) * point, 0),
-            child: Transform(
-              alignment: Alignment.center,
-              transform: Matrix4.diagonal3Values(
-                pose.scale * pose.flip,
-                pose.scale,
-                1,
-              ),
-              child: _CardView(
-                label: _label(card, place, state, to, words),
-                onTap: !either(isTappable, card, place)
-                    ? null
-                    : last.cards[card]!.pile == stockPile
-                    ? widget.onStockTap
-                    : () => widget.onCardTap(card),
-                onDrag: either(isDraggable, card, place)
-                    ? (at) => _startDrag(card, at)
-                    : null,
-                painter: _painterOf(card, pose, painters),
-              ),
+            child: _slot(
+              pile,
+              state,
+              end,
+              painters,
+              words,
+              covered: restingRects.contains(to.slots[pile]),
             ),
           ),
+        for (final (:card, :place, :pose) in cards)
+          if (!covered(card, place))
+            Positioned.fromRect(
+              key: ValueKey(card),
+              rect: pose.rect.translate(motion.shakeOffset(card) * point, 0),
+              child: Transform(
+                alignment: Alignment.center,
+                transform: Matrix4.diagonal3Values(
+                  pose.scale * pose.flip,
+                  pose.scale,
+                  1,
+                ),
+                child: _CardView(
+                  label: _label(card, place, state, to, words),
+                  onTap: !either(isTappable, card, place)
+                      ? null
+                      : last.cards[card]!.pile == stockPile
+                      ? widget.onStockTap
+                      : () => widget.onCardTap(card),
+                  onDrag: either(isDraggable, card, place)
+                      ? (at) => _startDrag(card, at)
+                      : null,
+                  painter: _painterOf(
+                    card,
+                    pose,
+                    painters,
+                    shadow: !onAnother(card, place),
+                  ),
+                ),
+              ),
+            ),
       ],
     );
   }
 
-  /// The cached painter of [card]'s side up, or while it is lifted one with its lifted shadow.
-  CustomPainter _painterOf(int card, CardPose pose, _Painters painters) {
+  /// The cached painter of [card]'s side up, with or without its resting [shadow], or while it
+  /// is lifted one with its lifted shadow.
+  CustomPainter _painterOf(
+    int card,
+    CardPose pose,
+    _Painters painters, {
+    required bool shadow,
+  }) {
     if (pose.lift == 0) {
-      return pose.faceUp ? painters.faces[card] : painters.back;
+      return switch ((pose.faceUp, shadow)) {
+        (true, true) => painters.faces[card],
+        (true, false) => painters.flatFaces[card],
+        (false, true) => painters.back,
+        (false, false) => painters.flatBack,
+      };
     }
     // Only for the few cards on the move, for the frames they move.
     if (!pose.faceUp) {
@@ -375,20 +438,22 @@ class _KlondikeBoardState extends State<KlondikeBoard> {
 
   /// An empty place: named for screen readers while nothing lies on it, and the empty stock
   /// takes a tap when that turns the waste back over, in the step on screen or at the end.
+  /// Unpainted while it is [covered] by a card at rest.
   Widget _slot(
     int pile,
     KlondikeState state,
     KlondikeState end,
     _Painters painters,
-    _Words words,
-  ) => _CardView.slot(
+    _Words words, {
+    required bool covered,
+  }) => _CardView.slot(
     label: state.piles[pile].isEmpty ? words.slots[pile] : null,
     onTap:
         pile == stockPile &&
             (isEmptyStockTappable(state) || isEmptyStockTappable(end))
         ? widget.onStockTap
         : null,
-    child: CustomPaint(painter: painters.slots[pile]),
+    child: CustomPaint(painter: covered ? null : painters.slots[pile]),
   );
 
   /// What a screen reader says for [card], or null for a card hidden right under the next one
@@ -420,7 +485,9 @@ typedef _Painters = ({
   RetroColors colors,
   List<String> letters,
   List<CardFacePainter> faces,
+  List<CardFacePainter> flatFaces,
   CardBackPainter back,
+  CardBackPainter flatBack,
   List<SlotPainter> slots,
 });
 

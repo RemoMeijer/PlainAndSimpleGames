@@ -420,6 +420,7 @@ void main() {
       final c = await pumpScreen(tester);
       final places = boardLayout(tester, c.state).cards;
       for (final MapEntry(key: card, value: rect) in places.entries) {
+        if (!isBuilt(card)) continue; // under the next card of its pile
         final shown = shownRect(tester, card);
         expect(shown, rectMoreOrLessEquals(rect, epsilon: 1e-6));
         expect(shown.left, greaterThanOrEqualTo(30));
