@@ -32,6 +32,13 @@ void main() {
     expect(night.back, const Color(0xFF22504C));
     expect(light.msLine, const Color(0xFF7F9DBC));
     expect(night.msLine, const Color(0xFF5D7DA3));
+    expect(light.msHollow, const Color(0xFFDCD5CA));
+    expect(night.msTile, const Color(0xFF48423A));
+    expect(light.msGridLine, const Color.fromRGBO(46, 43, 39, .16));
+    expect(night.msFlag, const Color(0xFFFF7A70));
+    expect(light.msNumbers, hasLength(8));
+    expect(light.msNumbers.first, const Color(0xFF2459B5));
+    expect(night.msNumbers.last, const Color(0xFFADA69C));
     expect(light.shadow, const Color.fromRGBO(112, 72, 56, .16));
     expect(night.glow, const Color.fromRGBO(243, 182, 174, .18));
     expect(light.glow.a, 0);

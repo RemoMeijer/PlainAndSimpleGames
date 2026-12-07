@@ -51,6 +51,19 @@ class RetroColors {
     required this.msDraw,
     required this.msTitle,
     required this.msLine,
+    required this.msTable,
+    required this.msHud,
+    required this.msTile,
+    required this.msBevelLight,
+    required this.msBevelDark,
+    required this.msHollow,
+    required this.msGridLine,
+    required this.msFrame,
+    required this.msFlag,
+    required this.msFlagPole,
+    required this.msMine,
+    required this.msExploded,
+    required this.msNumbers,
   });
 
   /// The night edition follows the system's dark mode (look.md §15.1).
@@ -114,13 +127,28 @@ class RetroColors {
   final Color winCircle;
   final Color winDraw;
 
-  // Minesweeper (cover only).
+  // Minesweeper: cover, then table and board (§13.2).
   final Color msCover;
   final Color msCoverEdge;
   final Color msCircle;
   final Color msDraw;
   final Color msTitle;
   final Color msLine;
+  final Color msTable;
+  final Color msHud;
+  final Color msTile;
+  final Color msBevelLight;
+  final Color msBevelDark;
+  final Color msHollow;
+  final Color msGridLine;
+  final Color msFrame;
+  final Color msFlag;
+  final Color msFlagPole;
+  final Color msMine;
+  final Color msExploded;
+
+  /// `ms-n1` … `ms-n8`: the numeral colour of a count, `msNumbers[count - 1]`.
+  final List<Color> msNumbers;
 
   static const light = RetroColors._(
     brightness: Brightness.light,
@@ -170,6 +198,28 @@ class RetroColors {
     msDraw: Color(0xFF2A3A4C),
     msTitle: Color(0xFF24313F),
     msLine: Color(0xFF7F9DBC),
+    msTable: Color(0xFFE4DDD3),
+    msHud: Color(0xFF2E2B27),
+    msTile: Color(0xFFEAE5DE),
+    msBevelLight: Color(0xFFF8F5F0),
+    msBevelDark: Color(0xFFADA394),
+    msHollow: Color(0xFFDCD5CA),
+    msGridLine: Color.fromRGBO(46, 43, 39, .16),
+    msFrame: Color(0xFFADA394),
+    msFlag: Color(0xFFBC3240),
+    msFlagPole: Color(0xFF2A3A4C),
+    msMine: Color(0xFF2A3A4C),
+    msExploded: Color(0xFFBC3240),
+    msNumbers: [
+      Color(0xFF2459B5),
+      Color(0xFF1E5A16),
+      Color(0xFFC8262F),
+      Color(0xFF1F2A78),
+      Color(0xFF9A3A0C),
+      Color(0xFF1E6E69),
+      Color(0xFF23252A),
+      Color(0xFF5E584F),
+    ],
   );
 
   static const night = RetroColors._(
@@ -219,5 +269,27 @@ class RetroColors {
     msDraw: Color(0xFF22324A),
     msTitle: Color(0xFFDCE8F5),
     msLine: Color(0xFF5D7DA3),
+    msTable: Color(0xFF2A2724),
+    msHud: Color(0xFFEDE6DC),
+    msTile: Color(0xFF48423A),
+    msBevelLight: Color(0xFF625B51),
+    msBevelDark: Color(0xFF1E1C19),
+    msHollow: Color(0xFF1C1A18),
+    msGridLine: Color.fromRGBO(0, 0, 0, .45),
+    msFrame: Color(0xFF1E1C19),
+    msFlag: Color(0xFFFF7A70),
+    msFlagPole: Color(0xFFF1EBE2),
+    msMine: Color(0xFFDCE8F5),
+    msExploded: Color(0xFFAE2D3A),
+    msNumbers: [
+      Color(0xFF7FB2FF),
+      Color(0xFF8DD47A),
+      Color(0xFFFF8A80),
+      Color(0xFFB3BCFF),
+      Color(0xFFF2A66A),
+      Color(0xFF7CC8BD),
+      Color(0xFFF1EBE2),
+      Color(0xFFADA69C),
+    ],
   );
 }
