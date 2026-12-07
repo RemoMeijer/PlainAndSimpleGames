@@ -320,8 +320,8 @@ class _MinesScreenState extends State<MinesScreen> {
             children: [
               rail([
                 home,
-                IgnorePointer(ignoring: won, child: settings),
-                IgnorePointer(ignoring: won, child: stats),
+                IgnorePointer(ignoring: won || _waiting, child: settings),
+                IgnorePointer(ignoring: won || _waiting, child: stats),
               ], const []),
               Expanded(child: board),
               rail([newGame, flag], [hud]),
@@ -335,9 +335,9 @@ class _MinesScreenState extends State<MinesScreen> {
                   children: [
                     home,
                     Expanded(child: fitted(hud)),
-                    IgnorePointer(ignoring: won, child: stats),
+                    IgnorePointer(ignoring: won || _waiting, child: stats),
                     const SizedBox(width: _gap),
-                    IgnorePointer(ignoring: won, child: settings),
+                    IgnorePointer(ignoring: won || _waiting, child: settings),
                   ],
                 ),
               ),

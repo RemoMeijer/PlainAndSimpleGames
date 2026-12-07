@@ -332,8 +332,6 @@ class MinesBoardPainter extends CustomPainter {
       shouldRepaint(oldDelegate) ||
       !identical(oldDelegate.l10n, l10n) ||
       oldDelegate.textDirection != textDirection ||
-      oldDelegate.onTap != onTap ||
-      oldDelegate.onLongPress != onLongPress ||
       oldDelegate.flagMode != flagMode;
 }
 

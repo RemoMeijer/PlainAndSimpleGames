@@ -368,6 +368,8 @@ void main() {
       expect(find.text(question), findsNothing);
       await dealt(tester, game);
       expect(game.started, isTrue);
+      // The first move is heard once, when its deal arrives: an area opens (after the chip's press).
+      expect(_sound.played.where((e) => e == SoundEffect.deal), hasLength(1));
     });
   });
 

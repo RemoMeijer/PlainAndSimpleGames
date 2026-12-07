@@ -69,17 +69,20 @@ class MinesBoard extends StatelessWidget {
               final cell = layout.cellAt(details.localPosition);
               if (cell != null) _longPress(cell);
             },
-            child: CustomPaint(
-              size: layout.size,
-              painter: MinesBoardPainter(
-                state: state,
-                layout: layout,
-                colors: RetroColors.of(context),
-                l10n: AppLocalizations.of(context),
-                textDirection: Directionality.of(context),
-                onTap: _tap,
-                onLongPress: _longPress,
-                flagMode: flagMode,
+            // Its own layer, so the clock ticking above, a pinch or the win card don't repaint the cells.
+            child: RepaintBoundary(
+              child: CustomPaint(
+                size: layout.size,
+                painter: MinesBoardPainter(
+                  state: state,
+                  layout: layout,
+                  colors: RetroColors.of(context),
+                  l10n: AppLocalizations.of(context),
+                  textDirection: Directionality.of(context),
+                  onTap: _tap,
+                  onLongPress: _longPress,
+                  flagMode: flagMode,
+                ),
               ),
             ),
           ),
