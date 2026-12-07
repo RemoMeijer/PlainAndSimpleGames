@@ -108,9 +108,7 @@ final class KlondikeLayout {
 }
 
 /// Where a sideways board (look.md §8.1, Landscape) keeps room for the screen's chips and
-/// title: a rail at each edge, [rail] wide, and above the deck's stock and waste the strip
-/// from the columns to the board's edge, rail included; null on an upright board. Pure, like
-/// [layout].
+/// title: a rail at each edge, [rail] wide; null on an upright board. Pure, like [layout].
 Rails? sidewaysRails(
   Size size, {
   required DeckSide deck,
@@ -119,9 +117,8 @@ Rails? sidewaysRails(
   double rail = railWidth,
 }) => _geometry(size, top, bottom, deck, rail).rails;
 
-/// The rails at the left and right edge of a sideways board and the title's strip, in board
-/// coordinates.
-typedef Rails = ({Rect left, Rect right, Rect title});
+/// The rails at the left and right edge of a sideways board, in board coordinates.
+typedef Rails = ({Rect left, Rect right});
 
 /// Places every card of [state] on a board of [size], with the stock and the waste on the
 /// [deck] side and the foundations on the other. Upright, [top] at its top is kept free for the
@@ -329,11 +326,6 @@ _Geometry _geometry(
     rails: (
       left: Rect.fromLTWH(0, 0, rail, size.height),
       right: Rect.fromLTWH(size.width - rail, 0, rail, size.height),
-      // Above stock and waste, from the columns to the board's edge: the screen keeps the
-      // rail's chips out of it.
-      title: right
-          ? Rect.fromLTRB(columnsRight, 0, size.width, wasteY)
-          : Rect.fromLTRB(0, 0, columnsLeft, wasteY),
     ),
   );
 }

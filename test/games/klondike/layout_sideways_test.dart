@@ -181,32 +181,21 @@ void main() {
         }
       });
 
-      test(
-        'the draw-3 fan steps toward the columns, clear of them and the title',
-        () {
-          final fan = [
-            for (final c in _tall.piles[wastePile]) l.cards[c]!.rect,
-          ];
-          expect(fan.last.left, lessThan(waste.left));
-          expect(fan.last.left, greaterThan(columns.last.right));
-          for (final card in fan) {
-            expect(card.bottom, lessThan(stock.top));
-            expect(card.top, greaterThanOrEqualTo(rails.title.bottom - 4));
-          }
-        },
-      );
+      test('the draw-3 fan steps toward the columns, clear of them', () {
+        final fan = [for (final c in _tall.piles[wastePile]) l.cards[c]!.rect];
+        expect(fan.last.left, lessThan(waste.left));
+        expect(fan.last.left, greaterThan(columns.last.right));
+        for (final card in fan) {
+          expect(card.bottom, lessThan(stock.top));
+        }
+      });
 
-      test('a rail at each edge, the title strip above stock and waste out '
-          'to the edge', () {
+      test('a rail at each edge', () {
         expect(rails.left, Rect.fromLTWH(0, 0, railWidth, size.height));
         expect(
           rails.right,
           Rect.fromLTWH(size.width - railWidth, 0, railWidth, size.height),
         );
-        expect(rails.title.left, closeTo(columns.last.right, 1e-6));
-        expect(rails.title.right, size.width);
-        expect(rails.title.top, 0);
-        expect(rails.title.bottom, closeTo(waste.top, 1e-6));
       });
     });
   }
@@ -293,16 +282,11 @@ void main() {
         );
       });
 
-      test('the rails stay; the title strip moves above stock and waste', () {
+      test('the rails stay', () {
         final rails = sidewaysRails(size, deck: _left)!;
         final other = sidewaysRails(size, deck: _right)!;
         expect(rails.left, other.left);
         expect(rails.right, other.right);
-        expect(
-          rails.title,
-          rectMoreOrLessEquals(_mirror(other.title, size.width)),
-        );
-        expect(rails.title.right, closeTo(columns.first.left, 1e-6));
       });
     });
   }

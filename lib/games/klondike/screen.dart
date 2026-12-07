@@ -262,11 +262,12 @@ class _KlondikeScreenState extends State<KlondikeScreen>
     final colors = RetroColors.of(context);
     final f = TableFrame.of(context, deck: _deck);
     // Upright Home, settings and Statistics are square icon chips in the top bar; sideways all
-    // five chips carry their labels in the rails (look.md §8.1).
+    // five chips carry their labels in the rails, icons in one line (look.md §8.1).
     String? railLabel(String label) => f.sideways ? label : null;
     final home = RetroChipButton(
       semanticLabel: l10n.klondikeHome,
       label: railLabel(l10n.klondikeHome),
+      alignStart: f.sideways,
       icon: const Icon(Icons.home_outlined),
       onPressed: _home,
     );
@@ -275,10 +276,12 @@ class _KlondikeScreenState extends State<KlondikeScreen>
       gameRows: _settingsRows,
       alignRight: !f.sideways,
       label: railLabel(l10n.sessionSettings),
+      alignStart: f.sideways,
     );
     final stats = RetroChipButton(
       semanticLabel: l10n.sessionStatistics,
       label: railLabel(l10n.sessionStatistics),
+      alignStart: f.sideways,
       icon: const StatsIcon(),
       onPressed: () => unawaited(
         showStatsPanel(
@@ -295,12 +298,14 @@ class _KlondikeScreenState extends State<KlondikeScreen>
     final undo = RetroChipButton(
       semanticLabel: l10n.klondikeUndo,
       label: l10n.klondikeUndo,
+      alignStart: f.sideways,
       icon: const Icon(Icons.undo),
       onPressed: _game.canUndo ? _undo : null,
     );
     final dealAgain = RetroChipButton(
       semanticLabel: l10n.klondikeDealAgain,
       label: l10n.klondikeDealAgain,
+      alignStart: f.sideways,
       icon: const Icon(Icons.copy_outlined),
       onPressed: () => unawaited(_newGame()),
     );

@@ -489,12 +489,13 @@ left to right, with the deck on the right (the default, §8.6):
   and no reserved bottom strip.
 - **Stock and waste** in one column at the **bottom**: the stock in the bottom corner, the waste
   a card gap above it. The draw-3 waste fans sideways, **toward the columns**, into room kept
-  free between this column and the columns. The title and move count sit above them, under
-  Deal again, over this column and the right rail.
-- **Right rail**: Deal again at the top.
+  free between this column and the columns.
+- **Right rail**: Deal again at the top; the title and move count centred under it, 24 pt
+  below its face (clear of its shadow).
 
 In the rails all five chips carry their labels, icon and label as in §5 (PO, December 2026),
-and are as wide as the widest, so they line up. Each rail is that wide plus 12 pt either side
+and are as wide as the widest, so they line up; icon and label start at the chip's left
+padding, so the icons stand in one line. Each rail is that wide plus 12 pt either side
 (about 175 pt in English), measured at 1× text: larger text shrinks the chips rather than the
 cards. The labels cost card width: on a phone the cards are about 45 pt wide at 844 × 390 and
 37 pt with an iPhone's 47 pt side insets. Where the upright arrangement then gives bigger cards,
@@ -504,8 +505,8 @@ the stock ends 10 pt above the bottom. The chips and the title shrink rather tha
 cards.
 
 - **Deck: Left** mirrors the piles: stock and waste at the bottom left (fanning right, toward the
-  columns) with the title above them, under Home, settings and Statistics, over this column
-  and the left rail; the foundations right of the columns. **Undo moves to the
+  columns), the foundations right of the columns. The title moves to the left rail, centred
+  24 pt under Home, settings and Statistics. **Undo moves to the
   bottom of the right rail**, so the thumb busy with the stock has no chip beside it. Home,
   settings, Statistics and Deal again keep their places; the columns keep their order.
 - A column that would run past the bottom squeezes its **face-down** steps first, down to

@@ -62,6 +62,7 @@ class SettingsButton extends StatefulWidget {
     required this.gameRows,
     required this.alignRight,
     this.label,
+    this.alignStart = false,
     super.key,
   });
 
@@ -76,6 +77,9 @@ class SettingsButton extends StatefulWidget {
 
   /// The chip's visible label, from the ARB files; none shows the icon alone.
   final String? label;
+
+  /// See [RetroChipButton.alignStart].
+  final bool alignStart;
 
   /// Opening, and closing the same way backwards (§8.6).
   static const openDuration = Duration(milliseconds: 160);
@@ -204,6 +208,7 @@ class _SettingsButtonState extends State<SettingsButton>
           child: RetroChipButton(
             semanticLabel: l10n.sessionSettings,
             label: widget.label,
+            alignStart: widget.alignStart,
             icon: const Icon(Icons.tune),
             onPressed: _toggle,
           ),

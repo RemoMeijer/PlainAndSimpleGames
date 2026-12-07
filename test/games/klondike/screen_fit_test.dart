@@ -211,9 +211,28 @@ void main() {
       expect(stock.top, greaterThan(screen.height / 2));
       expect(undo.top, greaterThan(screen.height / 2));
       expect(undo.center.dx < screen.width / 2, !stockLeft);
+      // The title in the deck's rail, centred under its chips, clear of their shadows.
       final title = tester.getRect(find.byType(KlondikeHud));
-      expect(title.bottom, lessThan(stock.top));
+      final above = deck == DeckSide.right ? deal : stats;
+      expect(title.center.dx, closeTo(above.center.dx, 1e-6));
+      expect(title.top, greaterThanOrEqualTo(above.bottom + 24));
       expect(title.center.dx < screen.width / 2, stockLeft);
+
+      // Stacked chips line their icons up.
+      final icons = [
+        for (final name in ['Home', 'Settings', 'Statistics'])
+          tester
+              .getRect(
+                find
+                    .descendant(
+                      of: chip(name),
+                      matching: find.byType(IconTheme),
+                    )
+                    .last,
+              )
+              .left,
+      ];
+      expect(icons, everyElement(closeTo(icons.first, 1e-6)));
     });
   }
 
