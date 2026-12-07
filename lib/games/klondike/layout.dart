@@ -38,8 +38,10 @@ const double upOffsetMax = 0.31;
 /// at 0.279 h (look.md §6.2), so it always stays readable.
 const double upOffsetMin = 0.29;
 
-/// Horizontal step between fanned draw-3 waste cards, as a fraction of the card width.
-const double fanOffset = 0.25;
+/// Horizontal step between fanned draw-3 waste cards, as a fraction of the card width. The fan
+/// always steps right, so a card under the top one shows its rank, in its colour's ink, whole:
+/// a "10" ends at 0.47 w (look.md §6.2, §8.4).
+const double fanOffset = 0.5;
 
 /// Stock and waste rise by one point (at a 48 pt card) for every this many cards, the
 /// foundations for every [foundationRise] cards (§8.4), so a pile shows its height.
@@ -49,6 +51,10 @@ const int foundationRise = 4;
 /// Sideways only: the narrowest rail at each edge (look.md §8.1, Landscape), room for a square
 /// 44 pt chip with its edge strip and shadow. The screen widens the rails for labelled chips.
 const double railWidth = 68;
+
+/// Sideways only: how far chips, the title, stock and waste keep from a rail's edges and from
+/// each other, room for an edge strip and a shadow.
+const double railPad = 12;
 
 /// The tallest column the card size must allow for: this many face-down cards...
 const int _worstCaseDown = 6;
@@ -117,24 +123,26 @@ Rails? sidewaysRails(
   double rail = railWidth,
 }) => _geometry(size, top, bottom, deck, rail).rails;
 
-/// The rails at the left and right edge of a sideways board, in board coordinates.
+/// The room for chips in the rails at the left and right edge of a sideways board, in board
+/// coordinates: the deck's rail ends above its stock and waste.
 typedef Rails = ({Rect left, Rect right});
 
 /// Places every card of [state] on a board of [size], with the stock and the waste on the
 /// [deck] side and the foundations on the other. Upright, [top] at its top is kept free for the
-/// screen's title bar and [bottom] at its bottom for the chips; sideways a [rail] at each edge.
+/// screen's title bar and [bottom] at its bottom for the chips; sideways a rail at least [rail]
+/// wide at each edge.
 ///
 /// The board lies whichever way gives the bigger cards. Upright: the rows of look.md §8.1,
 /// a top row of seven cells over the seven columns. With the deck on the right, the stock is in
-/// the last cell and the waste next to it, its draw-3 fan stepping left toward the empty middle
-/// cell, and the foundations ♣ ♦ ♥ ♠ fill the first four cells; on the left, the stock is in the
-/// first cell, the fan steps right, and the foundations fill the last four, still ♣ ♦ ♥ ♠ from
-/// left to right. Sideways (§8.1, Landscape; only ever on a board wider than tall): a rail
-/// at each edge for the chips ([sidewaysRails]); between them the foundations in one column,
-/// the seven columns using the full height, and stock and waste in one column at the bottom,
-/// the draw-3 fan stepping toward the columns. The left deck swaps the two pile columns; the
-/// columns keep their order. A column too long for the board squeezes its face-down steps
-/// first.
+/// the last cell, the waste in the middle cell, its draw-3 fan stepping right toward the stock,
+/// and the foundations ♣ ♦ ♥ ♠ fill the first four cells; on the left, the stock is in the
+/// first cell, the waste next to it, the fan steps right into the empty cell, and the
+/// foundations fill the last four, still ♣ ♦ ♥ ♠ from left to right. Sideways (§8.1, Landscape;
+/// only ever on a board wider than tall): a rail at each edge for the chips
+/// ([sidewaysRails]); stock and waste side by side at the bottom of the deck's rail, the stock
+/// in the corner; between the rails the foundations in one column on the other side and the
+/// seven columns using the full height. The fan always steps right. The columns keep their
+/// order. A column too long for the board squeezes its face-down steps first.
 ///
 /// Pure. The geometry (card size, slots) depends only on the sizes and the deck's side, never
 /// on an orientation flag (docs/ARCHITECTURE.md §8). The `theme` parameter of §8 is left out
@@ -148,7 +156,7 @@ KlondikeLayout layout(
   double rail = railWidth,
 }) {
   assert(size.isFinite);
-  final (:cardWidth, :slots, :columnBottom, :fan, :rails) = _geometry(
+  final (:cardWidth, :slots, :columnBottom, :rails) = _geometry(
     size,
     top,
     bottom,
@@ -187,8 +195,7 @@ KlondikeLayout layout(
         dy += offsets[i];
       }
     } else {
-      // Cards under the fan sit at the slot; the top `shown` ones step aside, away from the
-      // deck's edge: toward the empty top cell upright, toward the columns sideways.
+      // Cards under the fan sit at the slot; the top `shown` ones step right.
       final shown = pile == wastePile && state.draw == DrawCount.three
           ? math.min(math.max(1, state.fan), cardsInPile.length)
           : 1;
@@ -201,7 +208,7 @@ KlondikeLayout layout(
           i,
           cardsInPile[i],
           slot.shift(
-            Offset(fan * step * fanOffset * cardWidth, -(i ~/ rise) * point),
+            Offset(step * fanOffset * cardWidth, -(i ~/ rise) * point),
           ),
           pile != stockPile,
         );
@@ -223,16 +230,17 @@ const double _worstColumn =
 const double _worstColumnSideways =
     1 + _worstCaseDown * downOffsetMin + (_worstCaseUp - 1) * upOffsetMin;
 
-/// Sideways, how far each pile column stands from the seven columns, in card widths: the
-/// draw-3 fan's room and a card gap. The foundations keep the same distance, for balance.
-const double _pileRoom = 2 * fanOffset + gapRatio;
+/// Sideways, how far the foundations stand from the seven columns, in card widths: apart
+/// enough to read as their own group.
+const double _foundationGap = 0.25;
 
-/// The board's measures; [fan] is the direction the draw-3 fan steps in: 1 right, −1 left.
+/// Sideways, the width of stock, waste and the draw-3 fan side by side, in card widths.
+const double _deckRow = 3 + gapRatio;
+
 typedef _Geometry = ({
   double cardWidth,
   List<Rect> slots,
   double columnBottom,
-  int fan,
   Rails? rails,
 });
 
@@ -254,11 +262,17 @@ _Geometry _geometry(
           ((1 + _worstColumn) * cardAspect),
     ),
   );
+  // Sideways the rails are as wide as the chips need ([rail]) or as stock, waste and fan need,
+  // whichever is more: both bounds hold.
+  const between =
+      columnCount + (columnCount - 1) * gapRatio + 1 + _foundationGap;
   final side = math.max(
     0.0,
     math.min(
-      (size.width - 2 * rail) /
-          (columnCount + (columnCount - 1) * gapRatio + 2 * (1 + _pileRoom)),
+      math.min(
+        (size.width - 2 * rail) / between,
+        (size.width - 4 * railPad) / (between + 2 * _deckRow),
+      ),
       math.min(
         (size.height - 2 * sideMargin) / (4 * cardAspect + 3 * gapRatio),
         (size.height - 2 * sideMargin) / (_worstColumnSideways * cardAspect),
@@ -273,17 +287,15 @@ _Geometry _geometry(
   final columnsWidth = columnCount * w + (columnCount - 1) * gap;
   Rect card(double x, double y) => Rect.fromLTWH(x, y, w, h);
   final right = deck == DeckSide.right;
-  // The fan steps away from the deck's edge.
-  final fan = right ? -1 : 1;
 
   if (!sideways) {
     final left = (size.width - columnsWidth) / 2;
     final topRowY = top + topMargin;
     final columnY = topRowY + h + rowGap;
     Rect cell(int column, double y) => card(left + column * (w + gap), y);
-    // The top row's cells by pile: the stock in the deck's corner and the waste next to it,
-    // the middle cell kept for the fan, the foundations in the other four.
-    final (stock, waste, firstFoundation) = right ? (6, 5, 0) : (0, 1, 3);
+    // The top row's cells by pile: the stock in the deck's corner, the waste with the cell
+    // right of it for its fan, the foundations in the other four.
+    final (stock, waste, firstFoundation) = right ? (6, 4, 0) : (0, 1, 3);
     return (
       cardWidth: w,
       slots: [
@@ -293,39 +305,42 @@ _Geometry _geometry(
         for (var c = 0; c < columnCount; c++) cell(c, columnY),
       ],
       columnBottom: size.height - bottom,
-      fan: fan,
       rails: null,
     );
   }
 
-  // Between the rails, centred: a pile column, the seven columns, the other pile column, each
-  // pile column a fan's room away from the columns. The deck's column holds stock and waste at
-  // the bottom, under the thumb; the other the foundations from the top.
-  final room = _pileRoom * w;
+  // The rails, then between them, centred, the foundations a gap from the seven columns.
+  // Stock and waste lie side by side at the bottom of the deck's rail, the stock in its corner
+  // under the thumb, the fan stepping right: toward the stock with the deck on the right,
+  // toward the columns with it on the left.
+  final railW = math.max(rail, _deckRow * w + 2 * railPad);
+  final fGap = _foundationGap * w;
   final start =
-      rail + (size.width - 2 * rail - (columnsWidth + 2 * (w + room))) / 2;
-  final columnsLeft = start + w + room;
-  final columnsRight = columnsLeft + columnsWidth;
-  final (deckX, foundationX) = right
-      ? (columnsRight + room, start)
-      : (start, columnsRight + room);
+      railW + (size.width - 2 * railW - (columnsWidth + w + fGap)) / 2;
+  final (columnsLeft, foundationX) = right
+      ? (start + w + fGap, start)
+      : (start, start + columnsWidth + fGap);
+  final stockY = size.height - railPad - h;
+  final (stockX, wasteX) = right
+      ? (size.width - railPad - w, size.width - railPad - _deckRow * w)
+      : (railPad, railPad + w + gap);
   const y = sideMargin;
-  final stockY = size.height - sideMargin - h;
-  final wasteY = stockY - h - gap;
+  final left = Rect.fromLTWH(0, 0, railW, size.height);
+  final rightRail = Rect.fromLTWH(size.width - railW, 0, railW, size.height);
+  Rect aboveDeck(Rect r) => Rect.fromLTRB(r.left, r.top, r.right, stockY);
   return (
     cardWidth: w,
     slots: [
-      card(deckX, stockY),
-      card(deckX, wasteY),
+      card(stockX, stockY),
+      card(wasteX, stockY),
       for (var s = 0; s < 4; s++) card(foundationX, y + s * (h + gap)),
       for (var c = 0; c < columnCount; c++)
         card(columnsLeft + c * (w + gap), y),
     ],
     columnBottom: size.height - sideMargin,
-    fan: fan,
     rails: (
-      left: Rect.fromLTWH(0, 0, rail, size.height),
-      right: Rect.fromLTWH(size.width - rail, 0, rail, size.height),
+      left: right ? left : aboveDeck(left),
+      right: right ? aboveDeck(rightRail) : rightRail,
     ),
   );
 }

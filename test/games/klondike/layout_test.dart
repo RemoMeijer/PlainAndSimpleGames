@@ -174,38 +174,39 @@ void main() {
         }
       });
 
-      test('$size deck on the right: the foundations ♣ ♦ ♥ ♠, a gap, the waste '
-          'and the stock, no overlaps; only those two move', () {
-        final l = layout(state, size, deck: _right);
-        final top = [
-          for (var f = 0; f < 4; f++) l.slots[firstFoundationPile + f],
-          l.slots[wastePile],
-          l.slots[stockPile],
-        ];
-        for (var i = 0; i < 5; i++) {
-          expect(top[i].top, top[0].top);
-          expect(top[i].right, lessThan(top[i + 1].left));
-        }
-        // Foundations above columns 1-4, waste above column 6, stock above column 7.
-        for (var f = 0; f < 4; f++) {
-          expect(l.slots[2 + f].left, l.slots[6 + f].left);
-        }
-        expect(l.slots[wastePile].left, l.slots[11].left);
-        expect(l.slots[stockPile].left, l.slots[12].left);
-        // The stock and the waste are the left deck's mirrored; the columns stay put.
-        final other = layout(state, size, deck: _left);
-        for (final pile in [stockPile, wastePile]) {
+      test(
+        '$size deck on the right: the foundations ♣ ♦ ♥ ♠, the waste in the '
+        'middle cell, a cell for its fan, the stock; only those two move',
+        () {
+          final l = layout(state, size, deck: _right);
+          final top = [
+            for (var f = 0; f < 4; f++) l.slots[firstFoundationPile + f],
+            l.slots[wastePile],
+            l.slots[stockPile],
+          ];
+          for (var i = 0; i < 5; i++) {
+            expect(top[i].top, top[0].top);
+            expect(top[i].right, lessThan(top[i + 1].left));
+          }
+          // Foundations above columns 1-4, waste above column 5, stock above column 7.
+          for (var f = 0; f < 4; f++) {
+            expect(l.slots[2 + f].left, l.slots[6 + f].left);
+          }
+          expect(l.slots[wastePile].left, l.slots[10].left);
+          expect(l.slots[stockPile].left, l.slots[12].left);
+          // The stock is the left deck's mirrored; the columns stay put.
+          final other = layout(state, size, deck: _left);
           expect(
-            l.slots[pile],
-            rectMoreOrLessEquals(_mirror(other.slots[pile], size.width)),
+            l.slots[stockPile],
+            rectMoreOrLessEquals(_mirror(other.slots[stockPile], size.width)),
           );
-        }
-        expect(l.slots.sublist(firstColumnPile), [
-          for (final r in other.slots.sublist(firstColumnPile))
-            rectMoreOrLessEquals(r),
-        ]);
-        expect(l.cardSize, other.cardSize);
-      });
+          expect(l.slots.sublist(firstColumnPile), [
+            for (final r in other.slots.sublist(firstColumnPile))
+              rectMoreOrLessEquals(r),
+          ]);
+          expect(l.cardSize, other.cardSize);
+        },
+      );
     }
   });
 
@@ -368,51 +369,51 @@ void main() {
       }
     });
 
-    test('deck on the right: the draw-3 fan is the left one mirrored, '
-        'stepping left, top card furthest', () {
+    test('deck on the right: the draw-3 fan steps right too, top card '
+        'furthest, as many shown as with the deck on the left', () {
       const size = Size(412, 915);
       for (var fan = 0; fan <= 3; fan++) {
         final s = _waste(8, fan, DrawCount.three);
-        final l = layout(s, size, deck: _right);
-        final other = layout(s, size, deck: _left);
-        for (final c in [...s.piles[wastePile], ...s.piles[stockPile]]) {
-          expect(
-            l.cards[c]!.rect,
-            rectMoreOrLessEquals(_mirror(other.cards[c]!.rect, size.width)),
-            reason: 'fan $fan card $c',
-          );
-        }
-        final xs = _xs(l, s, wastePile);
-        final base = l.slots[wastePile].left;
+        final xs = _xs(layout(s, size, deck: _right), s, wastePile);
+        final base = layout(s, size, deck: _right).slots[wastePile].left;
         expect(
-          xs.where((x) => x < base - _eps),
+          xs.where((x) => x > base + _eps),
           hasLength(math.max(0, fan - 1)),
         );
-        expect(
-          xs,
-          orderedEquals(<double>[...xs]..sort((a, b) => b.compareTo(a))),
-        );
+        expect(xs, orderedEquals([...xs]..sort()));
       }
     });
 
-    test('deck on the right: the draw-3 fan stays in the screen, left of the '
-        'waste slot, clear of the foundations', () {
+    test('deck on the right: the draw-3 fan stays in the screen, right of the '
+        'waste slot, clear of the stock', () {
       final s = _waste(8, 3, DrawCount.three);
       for (final size in _sizes) {
         final l = layout(s, size, deck: _right);
         for (final c in s.piles[wastePile]) {
           expect(_inside(l.cards[c]!.rect, size), isTrue);
           expect(
-            l.cards[c]!.rect.right,
-            lessThanOrEqualTo(l.slots[wastePile].right + _eps),
+            l.cards[c]!.rect.left,
+            greaterThanOrEqualTo(l.slots[wastePile].left - _eps),
           );
         }
         expect(
-          l.cards[s.piles[wastePile].last]!.rect.left,
-          greaterThanOrEqualTo(l.slots[firstFoundationPile + 3].right - _eps),
+          l.cards[s.piles[wastePile].last]!.rect.right,
+          lessThan(l.slots[stockPile].left),
         );
       }
     });
+
+    test(
+      'a fanned card shows its rank whole: the step is past a "10" (0.47 w)',
+      () {
+        final s = _waste(8, 3, DrawCount.three);
+        for (final deck in DeckSide.values) {
+          final l = layout(s, const Size(320, 490), deck: deck);
+          final xs = _xs(l, s, wastePile);
+          expect(xs[7] - xs[6], greaterThanOrEqualTo(0.47 * l.cardSize.width));
+        }
+      },
+    );
 
     test('draw-1 shows only one position, whatever fan says', () {
       final s = _waste(8, 3, DrawCount.one);

@@ -106,7 +106,7 @@ final class TableFrame {
   /// Sideways: the rails at the board's edges, on the board; null upright.
   final Rails? rails;
 
-  /// Sideways: each rail's width, room for the widest labelled chip.
+  /// Sideways: the narrowest each rail may be, room for the widest labelled chip.
   final double rail;
 
   final DeckSide deck;
@@ -141,20 +141,20 @@ final class TableFrame {
           l10n.klondikeUndo,
           l10n.klondikeDealAgain,
         ].map(RetroChipButton.widthWithLabel).reduce(math.max) +
-        2 * _railPad,
+        2 * railPad,
   );
   static final _rails = Expando<double>();
 
-  /// Sideways, [child] at [align] in [box], a rect on the board, kept [_railPad] from its
+  /// Sideways, [child] at [align] in [box], a rect on the board, kept [railPad] from its
   /// edges and shrinking rather than running onto the cards.
   Widget onBoard(Rect box, Alignment align, Widget child) {
     final b = box.shift(Offset(left, top));
     // On a tiny board a box can be empty or inside out: then it shows nothing, as scaling
     // to no size would place the child at NaN.
-    final w = b.width - 2 * _railPad, h = b.height - 2 * _railPad;
+    final w = b.width - 2 * railPad, h = b.height - 2 * railPad;
     if (w <= 0 || h <= 0) return const SizedBox.shrink();
     return Positioned.fromRect(
-      rect: Rect.fromLTWH(b.left + _railPad, b.top + _railPad, w, h),
+      rect: Rect.fromLTWH(b.left + railPad, b.top + railPad, w, h),
       child: fitted(align, child),
     );
   }
@@ -175,16 +175,20 @@ final class TableFrame {
     // under Deal again whichever side the deck is on (PO: balances the rails). Every rail
     // chip is as wide as the widest, so they line up.
     if (rails case (:final left, :final right)) {
+      // As wide as the rail allows: it may be wider than the chips need, for stock and waste.
       Widget wide(Widget chip) => ConstrainedBox(
-        constraints: BoxConstraints(minWidth: rail - 2 * _railPad),
+        constraints: BoxConstraints(minWidth: left.width - 2 * railPad),
         child: chip,
       );
-      // The top group takes the rail down to Undo's place, so it never shrinks for it.
-      Rect upper(Rect r) =>
-          Rect.fromLTRB(r.left, r.top, r.right, r.bottom - chip - chipGap);
+      // Undo's rail; the other one, the deck's, ends above stock and waste.
+      final undoRail = deck == DeckSide.right ? left : right;
+      // What lies at a rail's top takes it down to Undo's place, so it never shrinks for it.
+      Rect upper(Rect r) => r == undoRail
+          ? Rect.fromLTRB(r.left, r.top, r.right, r.bottom - chip - chipGap)
+          : r;
       Rect lower(Rect r) => Rect.fromLTRB(
         r.left,
-        r.bottom - chip - 2 * _railPad,
+        r.bottom - chip - 2 * railPad,
         r.right,
         r.bottom,
       );
@@ -206,10 +210,10 @@ final class TableFrame {
         if (dealAgain != null)
           onBoard(upper(right), Alignment.topCenter, wide(dealAgain)),
         onBoard(
-          // Down to Undo's place, which is in this rail with the deck on the left.
+          // Down to Undo's place or to stock and waste, whichever this rail holds.
           Rect.fromLTRB(
             right.left,
-            right.top + _railPad + chip + _titleGap,
+            right.top + railPad + chip + _titleGap,
             right.right,
             upper(right).bottom,
           ),
@@ -217,11 +221,7 @@ final class TableFrame {
           hud,
         ),
         if (undo != null)
-          onBoard(
-            lower(deck == DeckSide.right ? left : right),
-            Alignment.bottomCenter,
-            wide(undo),
-          ),
+          onBoard(lower(undoRail), Alignment.bottomCenter, wide(undo)),
       ];
     }
     return [
@@ -276,10 +276,6 @@ final class TableFrame {
   /// The title's top above the end of the top bar, as in the mockup: the title and count sit
   /// a little lower than the Home chip's middle.
   static const _hudTop = 44.0;
-
-  /// Sideways: how far chips and title keep from the edges of their rail half, room for a
-  /// chip's edge strip and shadow too: a square 44 pt chip in the narrowest rail.
-  static const _railPad = 12.0;
 
   /// Sideways: how much further below the chips above it the title sits than chips sit from
   /// each other's edges, clear of their shadows.

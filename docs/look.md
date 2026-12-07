@@ -467,7 +467,7 @@ section only says how it looks.
 | Title | "SOLITAIRE" centred in the top bar, move count under it (5 pt gap) |
 | Settings chip | 44 × 44 icon chip (a small gear or three sliders), right 14, level with the home chip; opens the settings menu (§8.6) |
 | Board | starts at y 78 |
-| Top row | y 14 on the board, by the Deck setting (§8.6). **Right** (the default): the four foundations in columns 1–4, column 5 empty, waste (column 6), stock (column 7); the draw-3 fan steps left, toward column 5. **Left**: stock (column 1), waste (column 2), column 3 empty, the foundations in columns 4–7; the fan steps right. Either way the foundations read ♣ ♦ ♥ ♠ from left to right |
+| Top row | y 14 on the board, by the Deck setting (§8.6). **Right** (the default): the four foundations in columns 1–4, waste (column 5), column 6 kept for its fan, stock (column 7). **Left**: stock (column 1), waste (column 2), column 3 kept for its fan, the foundations in columns 4–7. Either way the foundations read ♣ ♦ ♥ ♠ from left to right and the draw-3 fan steps **right**, half a card at a time (§8.3) |
 | Columns | y = 14 + card height + 22 |
 | Bottom buttons | chips sitting **on the table**, 30 from the bottom: Undo on the left (18 in), Deal again on the right (18 in); Undo is faded while there is nothing to undo (§10.6) |
 
@@ -484,36 +484,40 @@ left to right, with the deck on the right (the default, §8.6):
 
 - **Left rail**: Home, settings and Statistics stacked at the top (the menu opens under the
   settings chip), Undo at the bottom.
-- **The four foundations** in one column, ♣ ♦ ♥ ♠ from the top, a card gap (0.118 w) apart.
+- **The four foundations** in one column, ♣ ♦ ♥ ♠ from the top, a card gap (0.118 w) apart,
+  a quarter card (0.25 w) from the columns.
 - **The seven columns**, from the top down to 10 pt above the bottom. There is no top bar
   and no reserved bottom strip.
-- **Stock and waste** in one column at the **bottom**: the stock in the bottom corner, the waste
-  a card gap above it. The draw-3 waste fans sideways, **toward the columns**, into room kept
-  free between this column and the columns.
 - **Right rail**: Deal again at the top; the title and move count centred under it, 24 pt
-  below its face (clear of its shadow).
+  below its face (clear of its shadow). At the **bottom**, side by side on one line: the
+  **stock** in the corner, 12 pt from the edges, level with Undo across the screen, and the
+  **waste** inward of it, leaving room for the draw-3 fan, which steps right toward the stock
+  and ends a card gap short of it.
 
 In the rails all five chips carry their labels, icon and label as in §5 (PO, December 2026),
 and are as wide as the widest, so they line up; icon and label start at the chip's left
-padding, so the icons stand in one line. Each rail is that wide plus 12 pt either side
-(about 175 pt in English), measured at 1× text: larger text shrinks the chips rather than the
-cards. The labels cost card width: on a phone the cards are about 45 pt wide at 844 × 390 and
-37 pt with an iPhone's 47 pt side insets. Where the upright arrangement then gives bigger cards,
-as on a 4:3 tablet, the board lies upright. The foundations stand as far from the columns as stock and waste do, and the piles and
-columns sit centred between the rails. The foundations and the columns start 10 pt from the top,
-the stock ends 10 pt above the bottom. The chips and the title shrink rather than run onto the
-cards.
+padding, so the icons stand in one line. Each rail is as wide as the wider of: those chips plus
+12 pt either side (about 175 pt in English, measured at 1× text, so larger text shrinks the
+chips rather than the cards), and stock, waste and fan (3.118 w) plus 12 pt either side. Both
+rails are equally wide. The foundations and columns sit centred between the rails; they start
+10 pt from the top. The chips and the title shrink rather than run onto the cards.
 
-- **Deck: Left** mirrors the piles: stock and waste at the bottom left (fanning right, toward the
-  columns), the foundations right of the columns. **Undo moves to the bottom of the right
-  rail**, under the title, so the thumb busy with the stock has no chip beside it. Home,
-  settings, Statistics, Deal again and the title keep their places; the columns keep their order.
+Card widths this gives: about 52 pt at 844 × 390, 54–57 pt on a 412 pt tall Android phone,
+45 pt on an iPhone (47 pt side insets) or a 360 pt tall phone. A 4:3 tablet gets bigger cards
+upright, so it lies upright.
+
+- **Deck: Left** mirrors the piles: stock in the bottom-left corner of the left rail, under
+  Home, settings and Statistics, the waste right of it, fanning right toward the columns; the
+  foundations right of the columns, the columns moving left with them. **Undo moves to the
+  bottom of the right rail**, under the title, so the thumb busy with the stock has no chip beside it. Home,
+  settings, Statistics, Deal again and the title keep their places; the columns keep their
+  order.
 - A column that would run past the bottom squeezes its **face-down** steps first, down to
   0.05 h, and only then its face-up ones, down to 0.29 h (§8.4), so the face-up corners stay
   readable.
-- The card size is the largest that fits the width (both rails, both pile columns with their
-  room, the seven columns) and, in the height, the foundations (four cards and the margins) and
-  the worst-case column (six face-down cards at 0.05 h under thirteen face-up ones at 0.29 h).
+- The card size is the largest that fits the width (both rails, the foundations and their gap,
+  the seven columns) and, in the height, the foundations (four cards and the margins) and the
+  worst-case column (six face-down cards at 0.05 h under thirteen face-up ones at 0.29 h).
 
 ### 8.2 Empty places
 
@@ -529,7 +533,10 @@ Every empty place is a slot (§4.2) the size of a card, with a faint mark in `sl
 ### 8.3 Stock and waste
 
 The stock is a face-down pile; the waste shows its top card (draw 1) or the fanned cards of the
-last draw (draw 3, as the game sheet says).
+last draw (draw 3, as the game sheet says). The fan always steps **right**, 0.5 w a card, on
+either deck side and either way up: a card under the top one shows its left strip, so its rank
+reads whole in its red or black ink (a "10" ends at 0.47 w, §6.2). The suit stays hidden under
+the next card; rank and colour are what a draw-3 player plans with (PO, December 2026).
 
 ### 8.4 Pile height and column overlap
 

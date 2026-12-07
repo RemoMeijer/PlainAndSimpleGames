@@ -9,11 +9,11 @@ import 'harness.dart';
 
 // Sideways boards (look.md §8.1, Landscape): a phone at 844 × 390 with no insets, the same
 // phone less typical insets (47 pt cutout or gesture zones at each side, 21 pt at the bottom),
-// and a tablet at 1024 × 768. The deck is on the right, as the sheet draws it, unless a test
+// and a 16:10 tablet at 1280 × 800 (a 4:3 one lies upright). The deck is on the right, as the sheet draws it, unless a test
 // says otherwise.
 const _phone = Size(844, 390);
 const _phoneInset = Size(844 - 2 * 47, 390 - 21);
-const _tablet = Size(1024, 768);
+const _tablet = Size(1280, 800);
 
 const _right = DeckSide.right;
 const _left = DeckSide.left;
@@ -68,37 +68,35 @@ void main() {
     );
   });
 
-  test('844 × 390: about 55 × 77 cards; at least 51 wide with insets', () {
+  test('844 × 390: cards about 52 wide, 46 with insets, where the rails hold '
+      'stock and waste', () {
     expect(
       layout(_tall, _phone, deck: _right).cardSize.width,
-      closeTo(54.6, 0.1),
+      closeTo(52.4, 0.1),
     );
     expect(
       layout(_tall, _phoneInset, deck: _right).cardSize.width,
-      greaterThanOrEqualTo(51),
+      closeTo(46.2, 0.1),
     );
   });
 
-  test('wider rails for labelled chips take their width from the cards', () {
+  test('rails wider than stock and waste need, for labelled chips, take '
+      'their width from the cards', () {
     final narrow = layout(_tall, _phone, deck: _right);
-    final wide = layout(_tall, _phone, deck: _right, rail: 150);
-    final rails = sidewaysRails(_phone, deck: _right, rail: 150)!;
-    expect(rails.left.width, 150);
-    expect(rails.right.left, _phone.width - 150);
+    final wide = layout(_tall, _phone, deck: _right, rail: 200);
+    final rails = sidewaysRails(_phone, deck: _right, rail: 200)!;
+    expect(rails.left.width, 200);
+    expect(rails.right.left, _phone.width - 200);
     expect(wide.cardSize.width, lessThan(narrow.cardSize.width));
-    for (final p in wide.cards.values) {
-      expect(p.rect.left, greaterThanOrEqualTo(150 - 1e-6));
-      expect(p.rect.right, lessThanOrEqualTo(_phone.width - 150 + 1e-6));
+    for (final c in [...wide.slots.sublist(firstColumnPile), wide.slots[2]]) {
+      expect(c.left, greaterThanOrEqualTo(200 - 1e-6));
+      expect(c.right, lessThanOrEqualTo(_phone.width - 200 + 1e-6));
     }
   });
 
-  test(
-    'a 4:3 tablet with wide rails lies upright: its cards are bigger so',
-    () {
-      expect(sidewaysRails(_tablet, deck: _right), isNotNull);
-      expect(sidewaysRails(_tablet, deck: _right, rail: 170), isNull);
-    },
-  );
+  test('a 4:3 tablet lies upright: its cards are bigger so', () {
+    expect(sidewaysRails(const Size(1024, 768), deck: _right), isNull);
+  });
 
   for (final size in [_phone, _phoneInset, _tablet]) {
     group('$size', () {
@@ -112,22 +110,30 @@ void main() {
       ];
       final columns = l.slots.sublist(firstColumnPile);
       final rails = sidewaysRails(size, deck: _right)!;
+      final railW = rails.left.width;
 
-      test('cards keep their proportion and stay between the rails', () {
+      test('cards keep their proportion; foundations and columns lie between '
+          'the rails, stock and waste in the right one', () {
         expect(h, closeTo(w * cardAspect, 1e-6));
+        for (final c in [...foundations, ...columns]) {
+          expect(c.left, greaterThanOrEqualTo(railW - 1e-6));
+          expect(c.right, lessThanOrEqualTo(size.width - railW + 1e-6));
+        }
         for (final p in l.cards.values) {
-          expect(p.rect.left, greaterThanOrEqualTo(railWidth - 1e-6));
-          expect(
-            p.rect.right,
-            lessThanOrEqualTo(size.width - railWidth + 1e-6),
-          );
+          expect(p.rect.left, greaterThanOrEqualTo(-1e-6));
+          expect(p.rect.right, lessThanOrEqualTo(size.width + 1e-6));
           expect(p.rect.top, greaterThanOrEqualTo(-1e-6));
           expect(p.rect.bottom, lessThanOrEqualTo(size.height + 1e-6));
         }
+        expect(
+          waste.left,
+          greaterThanOrEqualTo(size.width - railW + railPad - 1e-6),
+        );
       });
 
       test(
-        'the foundations ♣ ♦ ♥ ♠ stand top to bottom left of the columns',
+        'the foundations ♣ ♦ ♥ ♠ stand top to bottom, a quarter card left of '
+        'the columns',
         () {
           expect(foundations.first.top, sideMargin);
           for (var f = 1; f < 4; f++) {
@@ -137,27 +143,25 @@ void main() {
               closeTo(w * gapRatio, 1e-6),
             );
           }
-          expect(foundations.first.right, lessThan(columns.first.left));
+          expect(
+            columns.first.left - foundations.first.right,
+            closeTo(0.25 * w, 1e-6),
+          );
         },
       );
 
-      test('the stock lies in the bottom corner, the waste above it, right of '
-          'the columns', () {
-        expect(stock.bottom, closeTo(size.height - sideMargin, 1e-6));
-        expect(waste.left, stock.left);
-        expect(stock.top - waste.bottom, closeTo(w * gapRatio, 1e-6));
-        expect(stock.left, greaterThan(columns.last.right));
+      test('the stock lies in the bottom right corner, the waste left of it '
+          'on the same line', () {
+        expect(stock.bottom, closeTo(size.height - railPad, 1e-6));
+        expect(stock.right, closeTo(size.width - railPad, 1e-6));
+        expect(waste.top, stock.top);
+        expect(waste.right, lessThan(stock.left));
       });
 
-      test('both pile columns stand as far from the columns, all centred '
-          'between the rails', () {
-        expect(
-          columns.first.left - foundations.first.right,
-          closeTo(stock.left - columns.last.right, 1e-6),
-        );
+      test('foundations and columns sit centred between the rails', () {
         expect(
           foundations.first.left - rails.left.right,
-          closeTo(rails.right.left - stock.right, 1e-6),
+          closeTo(size.width - railW - columns.last.right, 1e-6),
         );
       });
 
@@ -181,28 +185,32 @@ void main() {
         }
       });
 
-      test('the draw-3 fan steps toward the columns, clear of them', () {
+      test('the draw-3 fan steps right toward the stock, clear of it', () {
         final fan = [for (final c in _tall.piles[wastePile]) l.cards[c]!.rect];
-        expect(fan.last.left, lessThan(waste.left));
-        expect(fan.last.left, greaterThan(columns.last.right));
-        for (final card in fan) {
-          expect(card.bottom, lessThan(stock.top));
-        }
+        final xs = [for (final c in fan) c.left];
+        expect(xs, orderedEquals([...xs]..sort()));
+        expect(fan.last.left, greaterThan(waste.left));
+        expect(fan.last.right, lessThan(stock.left));
+        expect(fan.first.left, greaterThan(columns.last.right));
       });
 
-      test('a rail at each edge', () {
-        expect(rails.left, Rect.fromLTWH(0, 0, railWidth, size.height));
+      test('the rails are equally wide; the right one ends above stock and '
+          'waste', () {
+        expect(rails.left, Rect.fromLTWH(0, 0, railW, size.height));
+        expect(railW, greaterThanOrEqualTo(railWidth));
         expect(
           rails.right,
-          Rect.fromLTWH(size.width - railWidth, 0, railWidth, size.height),
+          Rect.fromLTRB(size.width - railW, 0, size.width, stock.top),
         );
       });
     });
   }
 
   group('a column too long for the board', () {
-    // Six face-down cards under eleven face-up ones: too long for full steps at 844 × 390.
-    final s = _withColumn('2d 3d 4d 5d 6d 7d Qh Js Th 9s 8h 7s 6h 5s 4h 3s 2h');
+    // Six face-down cards under twelve face-up ones: too long for full steps at 844 × 390.
+    final s = _withColumn(
+      '2d 3d 4d 5d 6d 7d Ks Qh Js Th 9s 8h 7s 6h 5s 4h 3s 2h',
+    );
 
     test('sideways it squeezes its face-down steps first', () {
       final l = layout(s, _phone, deck: _right);
@@ -243,50 +251,57 @@ void main() {
         expect(sidewaysRails(const Size(390, 766), deck: _left), isNull);
       });
 
-      test('the pile columns swap: each pile and its cards are the right '
-          'deck\'s mirrored', () {
-        for (var pile = 0; pile < firstColumnPile; pile++) {
+      test('stock, waste and the foundations swap sides; the stock and the '
+          'foundations are the right deck\'s mirrored', () {
+        for (final pile in [stockPile, for (var f = 0; f < 4; f++) 2 + f]) {
           expect(
             l.slots[pile],
             rectMoreOrLessEquals(_mirror(r.slots[pile], size.width)),
             reason: 'pile $pile',
           );
-          for (final c in _tall.piles[pile]) {
-            expect(
-              l.cards[c]!.rect,
-              rectMoreOrLessEquals(_mirror(r.cards[c]!.rect, size.width)),
-              reason: 'card $c',
-            );
-          }
         }
-        expect(l.slots[stockPile].right, lessThan(columns.first.left));
+        expect(l.slots[stockPile].left, railPad);
+        expect(l.slots[wastePile].top, l.slots[stockPile].top);
         expect(
           l.slots[firstFoundationPile].left,
           greaterThan(columns.last.right),
         );
+        // The fan still steps right: toward the columns, clear of them.
         final fan = [for (final c in _tall.piles[wastePile]) l.cards[c]!.rect];
         expect(fan.last.left, greaterThan(l.slots[wastePile].left));
         expect(fan.last.right, lessThan(columns.first.left));
+        expect(l.slots[wastePile].left, greaterThan(l.slots[stockPile].right));
       });
 
-      test('the columns keep their order and their places', () {
+      test('the columns keep their order and spacing, mirrored as a block', () {
+        final other = r.slots.sublist(firstColumnPile);
         for (var c = 0; c < columns.length; c++) {
           expect(
-            columns[c],
-            rectMoreOrLessEquals(r.slots[firstColumnPile + c]),
+            columns[c].left - columns.first.left,
+            closeTo(other[c].left - other.first.left, 1e-6),
           );
         }
+        expect(
+          columns.first.left,
+          closeTo(size.width - other.last.right, 1e-6),
+        );
         expect(
           l.cards[_tall.piles[12].last]!.rect.bottom,
           lessThanOrEqualTo(size.height - sideMargin + 1e-6),
         );
       });
 
-      test('the rails stay', () {
+      test('the rails swap: the left one ends above stock and waste', () {
         final rails = sidewaysRails(size, deck: _left)!;
         final other = sidewaysRails(size, deck: _right)!;
-        expect(rails.left, other.left);
-        expect(rails.right, other.right);
+        expect(
+          rails.left,
+          rectMoreOrLessEquals(_mirror(other.right, size.width)),
+        );
+        expect(
+          rails.right,
+          rectMoreOrLessEquals(_mirror(other.left, size.width)),
+        );
       });
     });
   }
