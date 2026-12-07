@@ -25,7 +25,7 @@ const winRiseAfter = Duration(milliseconds: 1600);
 /// the frame rate, so it covers the same time on every screen (look.md §15.3).
 const trailSamples = 20;
 const trailInterval = Duration(microseconds: 33333);
-const _trailSpan = Duration(microseconds: 33333 * trailSamples);
+final _trailSpan = trailInterval * trailSamples;
 
 /// The physics of look.md §9, in sheet points per frame of 1/60 s.
 const _gravity = .42;
@@ -348,7 +348,7 @@ final class Cascade extends ChangeNotifier {
     }
     if (n > 0) {
       canvas.drawRawAtlas(
-        trails.image!,
+        trails.image,
         Float32List.sublistView(_transforms, 0, n * 4),
         Float32List.sublistView(_sources, 0, n * 4),
         Int32List.sublistView(_colors, 0, n),
@@ -359,7 +359,7 @@ final class Cascade extends ChangeNotifier {
     }
     if (h > 0) {
       canvas.drawRawAtlas(
-        heads.image!,
+        heads.image,
         Float32List.sublistView(_headTransforms, 0, h * 4),
         Float32List.sublistView(_headSources, 0, h * 4),
         null,
@@ -429,7 +429,7 @@ final class _Atlas {
   final Size _cell;
   late final double _scale;
   final _rects = Float32List(52 * 4);
-  ui.Image? image;
+  late final ui.Image image;
 
   Rect _cellOf(int card) =>
       Offset(card % _columns * _cell.width, card ~/ _columns * _cell.height) &
@@ -454,7 +454,7 @@ final class _Atlas {
     }
   }
 
-  void dispose() => image?.dispose();
+  void dispose() => image.dispose();
 }
 
 /// Paints [cascade] on every frame it plays.

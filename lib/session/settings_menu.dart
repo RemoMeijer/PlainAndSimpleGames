@@ -72,7 +72,7 @@ class SettingsButton extends StatefulWidget {
   final SettingsRows gameRows;
 
   /// Whether the menu lies right-aligned under the chip, as at the top right of an upright
-  /// screen; otherwise left-aligned, as at the top of a sideways screen's left gutter.
+  /// screen; otherwise left-aligned, as at the top of a sideways screen's left rail.
   final bool alignRight;
 
   /// The chip's visible label, from the ARB files; none shows the icon alone.
