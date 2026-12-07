@@ -10,6 +10,7 @@ import 'package:plainsimplegames/session/stats.dart';
 import 'package:plainsimplegames_core/engine/rules.dart';
 import 'package:plainsimplegames_core/games/klondike/options.dart';
 import 'package:plainsimplegames_core/games/klondike/rules.dart';
+import 'package:plainsimplegames_core/games/mines/rules.dart';
 
 /// Player data written by an earlier version must keep reading the same, or an update would
 /// silently reset it (docs/ARCHITECTURE.md §9). The files in `test/golden/` are never edited.
@@ -106,6 +107,33 @@ void main() {
     },
   );
 
+  test(
+    'settings_v4.json holds Minesweeper options; v3 reads as the default',
+    () async {
+      final storage = storageWith(
+        'test/golden/settings_v4.json',
+        'settings.json',
+      );
+      final controller = await SettingsController.load(storage);
+      final options = controller.optionsFor(const MinesRules());
+      expect((options.width, options.height, options.mines), (16, 16, 40));
+      expect(options.noGuess, isFalse, reason: _frozen);
+      expect(const MinesRules().statsKey(options), 'medium', reason: _frozen);
+      expect(
+        controller.settings.toJson(),
+        jsonDecode(File('test/golden/settings_v4.json').readAsStringSync()),
+        reason: _frozen,
+      );
+      final v3 = await SettingsController.load(
+        storageWith('test/golden/settings_v3.json', 'settings.json'),
+      );
+      expect(
+        const MinesRules().encodeOptions(v3.optionsFor(const MinesRules())),
+        const MinesRules().encodeOptions(const MinesRules().defaultOptions),
+      );
+    },
+  );
+
   test('stats_v1.json reads as the counters it was written for', () async {
     final storage = storageWith('test/golden/stats_v1.json', 'stats.json');
     final stats = (await StatsController.load(storage)).stats;
@@ -122,6 +150,23 @@ void main() {
     expect(
       stats.toJson(),
       jsonDecode(File('test/golden/stats_v1.json').readAsStringSync()),
+      reason: _frozen,
+    );
+  });
+
+  test('stats_v2.json holds the five Minesweeper keys', () async {
+    final storage = storageWith('test/golden/stats_v2.json', 'stats.json');
+    final stats = (await StatsController.load(storage)).stats;
+    expect(stats.of('mines', 'easy'), (
+      played: 3,
+      won: 2,
+      bestMs: 41000,
+    ), reason: _frozen);
+    expect(stats.of('mines', 'custom').won, 4, reason: _frozen);
+    expect(stats.of('mines', 'expert').bestMs, 300500, reason: _frozen);
+    expect(
+      stats.toJson(),
+      jsonDecode(File('test/golden/stats_v2.json').readAsStringSync()),
       reason: _frozen,
     );
   });
