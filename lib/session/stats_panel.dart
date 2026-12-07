@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/widgets.dart';
 import 'package:plainsimplegames_core/engine/stats.dart';
 
@@ -91,6 +93,9 @@ class StatsPanel extends StatefulWidget {
   final double width;
 
   static const defaultWidth = 280.0;
+
+  /// The tallest the card gets on a tall screen (it is also kept to 70 % of the screen).
+  static const maxHeight = 560.0;
 
   /// The card turning from the stats to the Reset question and back: the contents cross-fade
   /// and the card takes the new height (§8.8).
@@ -268,22 +273,35 @@ class _StatsPanelState extends State<StatsPanel> {
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) _answer(false);
       },
-      child: CustomPaint(
-        painter: PrintedCardPainter(colors, radius: RetroShape.radiusLid + 2),
-        child: SizedBox(
-          width: widget.width,
-          child: Padding(
-            padding: const EdgeInsets.all(22),
-            // With reduced motion the card just takes its new size (an AnimatedSize can't run
-            // at zero duration).
-            child: turn == Duration.zero
-                ? switcher
-                : AnimatedSize(
-                    duration: turn,
-                    curve: Curves.ease,
-                    alignment: Alignment.center,
-                    child: switcher,
-                  ),
+      // A card on the table, not a page: at most about two thirds of the screen; the list
+      // scrolls inside it.
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          // On a short screen (sideways) it needs all the height it gets.
+          maxHeight: MediaQuery.sizeOf(context).height < 700
+              ? double.infinity
+              : math.min(
+                  StatsPanel.maxHeight,
+                  MediaQuery.sizeOf(context).height * 0.7,
+                ),
+        ),
+        child: CustomPaint(
+          painter: PrintedCardPainter(colors, radius: RetroShape.radiusLid + 2),
+          child: SizedBox(
+            width: widget.width,
+            child: Padding(
+              padding: const EdgeInsets.all(22),
+              // With reduced motion the card just takes its new size (an AnimatedSize can't run
+              // at zero duration).
+              child: turn == Duration.zero
+                  ? switcher
+                  : AnimatedSize(
+                      duration: turn,
+                      curve: Curves.ease,
+                      alignment: Alignment.center,
+                      child: switcher,
+                    ),
+            ),
           ),
         ),
       ),

@@ -52,7 +52,8 @@ class RetroChipButton extends StatefulWidget {
   /// one width stacked in a column line their icons up.
   final bool alignStart;
 
-  /// An icon after the label, such as a › on a chip that opens something.
+  /// An icon after the label, such as a › on a chip that opens something. With [alignStart] it
+  /// sits at the chip's far end, so the chip then needs a bounded width.
   final Widget? trailing;
 
   /// The ink of a [flat] chip lying on a printed card rather than the table (the default ink,
@@ -130,8 +131,9 @@ class _RetroChipButtonState extends State<RetroChipButton>
         : colors.chipInk;
     final label = widget.label;
     final style = RetroType.chipLabel.copyWith(color: ink);
+    final toEnd = widget.alignStart && widget.trailing != null;
     final content = Row(
-      mainAxisSize: MainAxisSize.min,
+      mainAxisSize: toEnd ? MainAxisSize.max : MainAxisSize.min,
       children: [
         if (widget.icon case final icon?)
           IconTheme.merge(
@@ -147,7 +149,10 @@ class _RetroChipButtonState extends State<RetroChipButton>
             child: Text(label.toUpperCase(), style: style, maxLines: 1),
           ),
         if (widget.trailing case final trailing?) ...[
-          const SizedBox(width: RetroChipButton._gap),
+          if (widget.alignStart)
+            const Spacer()
+          else
+            const SizedBox(width: RetroChipButton._gap),
           IconTheme.merge(
             data: IconThemeData(color: ink, size: RetroChipButton._iconSize),
             child: trailing,
@@ -192,14 +197,16 @@ class _RetroChipButtonState extends State<RetroChipButton>
                   padding: EdgeInsets.symmetric(
                     horizontal: label == null ? 0 : RetroChipButton.padding,
                   ),
-                  child: Align(
-                    alignment: widget.alignStart
-                        ? AlignmentDirectional.centerStart
-                        : Alignment.center,
-                    widthFactor: 1,
-                    heightFactor: 1,
-                    child: content,
-                  ),
+                  child: toEnd
+                      ? content
+                      : Align(
+                          alignment: widget.alignStart
+                              ? AlignmentDirectional.centerStart
+                              : Alignment.center,
+                          widthFactor: 1,
+                          heightFactor: 1,
+                          child: content,
+                        ),
                 ),
               ),
             ),

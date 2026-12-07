@@ -57,9 +57,9 @@ final class SettingsRow<T> {
   /// holds rows of several types as `SettingsRow<Object?>`, and reading [onChanged] through
   /// that type would fail its runtime type check.
   Widget _control(double tileWidth, double width) => switch (onOpen) {
-    final open? => ConstrainedBox(
-      // As wide as the switches, wider only if its text needs it (the row shrinks it then).
-      constraints: BoxConstraints(minWidth: width),
+    final open? => SizedBox(
+      // As wide as the switches (the menu makes room for its text), the › at its far end.
+      width: width,
       child: RetroChipButton(
         label: buttonText,
         trailing: const Icon(Icons.chevron_right),
@@ -375,6 +375,13 @@ class SettingsMenu extends StatelessWidget {
     final switchWidth = [
       for (final row in all)
         row.choices.length * tile + 2 * RetroChipSwitch.inset,
+      // A button row's chip: its label, the › and the chip's padding.
+      for (final row in all)
+        if (row.buttonText case final text?)
+          textWidth(text) +
+              2 * RetroChipButton.padding +
+              style.letterSpacing! +
+              RetroShape.minTouchTarget,
     ].reduce(math.max);
     final labelWidth = [for (final row in all) textWidth(row.label)]
         .reduce(math.max);
