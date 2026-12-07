@@ -1,8 +1,10 @@
 import 'dart:typed_data';
 
+import '../../engine/deals_on_first_move.dart';
 import '../../engine/fnv32.dart';
 import '../../engine/rules.dart';
 import 'deal.dart';
+import 'generator.dart';
 import 'grid.dart';
 import 'move.dart';
 import 'options.dart';
@@ -10,7 +12,9 @@ import 'state.dart';
 
 /// Minesweeper's rules (docs/games/mines.md): the engine's `Rules` contract.
 final class MinesRules
-    implements Rules<MinesOptions, MinesDeal, MinesState, MinesMove> {
+    implements
+        Rules<MinesOptions, MinesDeal, MinesState, MinesMove>,
+        DealsOnFirstMove<MinesOptions, MinesDeal, MinesMove> {
   const MinesRules();
 
   /// Stable forever: names the save file and the stats (sheet §1).
@@ -73,6 +77,20 @@ final class MinesRules
   /// The empty deal: the real one waits for the first move (sheet §4.1).
   @override
   MinesDeal deal(MinesOptions o, int seed) => MinesDeal.empty;
+
+  /// The real deal around a first reveal: no-guess or plain by [MinesOptions.noGuess] (sheet
+  /// §4.2, §4.3). Anything else, or options off the limits, gets the empty deal (§4.1).
+  @override
+  MinesDeal dealOnFirstMove(MinesOptions o, int seed, MinesMove first) {
+    if (!o.isValid ||
+        !first.isValid ||
+        first.kind != MinesMoveKind.reveal ||
+        first.cell >= o.width * o.height) {
+      return MinesDeal.empty;
+    }
+    final place = o.noGuess ? noGuessMines : plainMines;
+    return MinesDeal.placed(place(o, seed, first.cell));
+  }
 
   /// The mine cells in increasing order (sheet §4.6).
   @override

@@ -10,6 +10,19 @@ final class MinesDeal {
   /// The empty deal (§4.1): no mines yet. Its start state refuses every move.
   static const empty = MinesDeal._([]);
 
+  /// The deal of the generator's [mines], strictly increasing cells below [maxCells].
+  factory MinesDeal.placed(List<int> mines) {
+    assert(
+      [for (var i = 0; i < mines.length; i++) i].every(
+        (i) =>
+            mines[i] < maxCells &&
+            (i == 0 ? mines[i] >= 0 : mines[i] > mines[i - 1]),
+      ),
+      'strictly increasing cells below $maxCells',
+    );
+    return MinesDeal._(List.unmodifiable(mines));
+  }
+
   /// Reads a deal from a save: a strictly increasing list of ints in 0–1,599.
   ///
   /// Throws [FormatException] for anything else, and only that, because saves can be damaged
