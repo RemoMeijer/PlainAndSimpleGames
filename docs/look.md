@@ -100,7 +100,8 @@ is used. Values for light and for the night edition (§12):
 | Blush | `#F2C2BB` | `#F3B6AE` | circles on covers and backs, the win circle |
 | Teal mist (black-suit disc) | `#D5E8E2` | `#C9E0DA` | the disc behind black pips |
 | Rose mist (red-suit disc) | `#F9DCD6` | `#F2CDC6` | the disc behind red pips |
-| Sky | `#CADDF0` (edge `#97B3CF`) | `#22324A` (edge `#0F1826`) | Minesweeper cover and table |
+| Sky | `#CADDF0` (edge `#97B3CF`) | `#22324A` (edge `#0F1826`) | Minesweeper cover |
+| Stone | `#E4DDD3` | `#2A2724` | Minesweeper table (D66: no sky inside the game) |
 | Butter | `#F5E4B0` | `#EAD79C` | Minesweeper circle |
 | Sage | `#CDDFBD` | about 10 % lighter | Sudoku cover, from Minesweeper's look task on (D64); until then a reserve |
 | Lilac (reserve) | `#DDD1EE` | about 10 % lighter | later games |
@@ -170,7 +171,7 @@ and `hud-soft` in light.
 | `win-circle` | `#F2C2BB` | `#F3B6AE` | circle on the win card |
 | `win-draw` | `#2D6A66` | `#22504C` | the sun drawing on the win card |
 
-**Minesweeper (cover only, for now)**
+**Minesweeper** (cover and board, §13.2)
 
 | Token | Light | Night |
 |---|---|---|
@@ -180,6 +181,19 @@ and `hud-soft` in light.
 | `ms-draw` | `#2A3A4C` | `#22324A` |
 | `ms-title` | `#24313F` | `#DCE8F5` |
 | `ms-line` | `#7F9DBC` | `#5D7DA3` |
+| `ms-table` | `#E4DDD3` | `#2A2724` |
+| `ms-hud` | `#2E2B27` | `#EDE6DC` |
+| `ms-tile` | `#EAE5DE` | `#48423A` |
+| `ms-bevel-light` | `#F8F5F0` | `#625B51` |
+| `ms-bevel-dark` | `#ADA394` | `#1E1C19` |
+| `ms-hollow` | `#DCD5CA` | `#1C1A18` |
+| `ms-grid-line` | `#2E2B27` at 16 % | `#000000` at 45 % |
+| `ms-frame` | `#ADA394` | `#1E1C19` |
+| `ms-flag` | `#BC3240` | `#FF7A70` |
+| `ms-flag-pole` | `#2A3A4C` | `#F1EBE2` |
+| `ms-mine` | `#2A3A4C` | `#DCE8F5` |
+| `ms-exploded` | `#BC3240` | `#AE2D3A` |
+| `ms-n1` … `ms-n8` | §13.2 | §13.2 |
 
 ### 3.3 Why these colours
 
@@ -807,22 +821,51 @@ same lightness, the covers next to each other on the home screen still look like
 
 ### 13.2 Minesweeper on the same system
 
-The `ms-*` tokens (cover only, for now) are also Sudoku's, whose coming-soon cover is on the home
-screen (§7.2). When Minesweeper's look is built, Sudoku's cover moves to sage, so each game has
-its own colour (D64); Minesweeper keeps sky and butter. The rest of this section is a sketch:
-that task fills it in with the PO.
+Chosen by the PO on 2026-12-07 (D66) from drawn options, and **locked for now**: built as written,
+then looked at again on a device. **A classic gapless grid on a modern board, on a stone table.**
+The grid reads as Minesweeper (square cells, raised tiles, one sunken field); the app shows in the
+board as one rounded card, the warm colours and the soft bevel. Sky and butter stay Minesweeper's
+on the home cover; inside the game the table is **stone**, a warm greige from the paper family,
+so the field is quiet and the numbers carry the colour. The `ms-*` cover tokens are also Sudoku's
+for now; Sudoku's cover moves to sage when Minesweeper's cover ships (#118).
 
-Planned colours: table sky `#CADDF0`, cover sky with a butter circle, ink accent. On the board:
+- **Board:** the grid sits in one frame: an `ms-frame` border (3 pt at 36 pt cells), radius 8–10
+  on the outer corners only, and the resting shadow. Inside it **no gaps** between cells.
+- **Closed cell:** a square raised tile in `ms-tile` with a soft bevel: `ms-bevel-light` on the
+  top and left, `ms-bevel-dark` on the bottom and right, about 8 % of the cell (3 pt at 36 pt,
+  never under 1 pt). No radius. Tile and field are close in colour (§14): the bevel is the edge.
+- **Open cells:** together one flat, sunken field in `ms-hollow`, divided by 1 pt
+  `ms-grid-line` hairlines (right and bottom of each cell). Opening plays `flip` (one cell) or
+  `deal` (an area).
+- **Numbers:** the numeral alone, Nunito 800, about 0.58 × the cell, centred; **no disc**. Each
+  count has its **own strong colour, readable by colour alone** (PO, D66), in the classic order;
+  the numeral stays the second cue, so colour is never the only one. 2 and 3 also differ clearly
+  in lightness (luminance 0.08 against 0.14) for red/green colour blindness.
 
-- The field is a grid of small **printed tiles**: card-like squares with radius 6, a 2 pt edge
-  strip and the resting shadow, so they look like the cards' little cousins.
-- **Opening** a tile presses it into the board: it becomes a hollow like a slot (the edge strip
-  goes, the inner shadow appears), with the `flip` sound.
-- **Numbers** are strong ink on a small tinted circle, each count with its own tint, and
-  distinct numerals, so colour is never the only cue.
-- A **flag** is a small line-drawn pennant on a butter disc; it lifts and settles like a card.
-  A **mine** is a small line drawing.
-- **Win:** the same win card with time and board size, no cascade.
+  | Count | Light (on `ms-hollow`) | Night (on `ms-hollow`) |
+  |---|---|---|
+  | 1 blue | `#2459B5` | `#7FB2FF` |
+  | 2 green | `#1E5A16` | `#8DD47A` |
+  | 3 red | `#C8262F` | `#FF8A80` |
+  | 4 navy | `#1F2A78` | `#B3BCFF` |
+  | 5 rust | `#9A3A0C` | `#F2A66A` |
+  | 6 teal | `#1E6E69` | `#7CC8BD` |
+  | 7 ink | `#23252A` | `#F1EBE2` |
+  | 8 grey | `#5E584F` | `#ADA69C` |
+
+- **Flag:** a line-drawn pennant (pole `ms-flag-pole`, cloth `ms-flag`) straight on the closed
+  tile, no disc; it lifts and settles like a card, with `place`. At night the cloth is lighter so
+  it reads on the dark tile.
+- **Mine:** a small line drawing in `ms-mine` (a ring with eight short spokes, 2 pt strokes),
+  shown on open cells after a loss. **The mine that went off:** the same drawing in `#FFFCF6` on
+  an `ms-exploded` cell. **A wrong flag** (after a loss): the flag with an `ms-flag-pole` cross.
+- **Win:** the same win card with time and board size, no cascade; the remaining mines show as
+  flags (display only).
+- **Small cells** (check on a device): fitted to a phone, an Expert board gives cells of ~12–15
+  pt; the bevel scales with the cell (above), the hairlines stay 1 pt.
+- **Open on a device:** at night the frame is close to the table (1.1 : 1) and only the shadow
+  sets the board off; revisit with the look review after implementation.
+- The drawn options are on the design page linked from the board's #113 (not in the repo).
 
 Minesweeper's own sheet (`docs/games/mines.md`) decides its rules and layout; this is only its
 look.
@@ -844,6 +887,11 @@ Measured contrast (WCAG 2.x ratio) of the approved tokens:
 | Label on accent (Play) | 6.1 : 1 | 8.4 : 1 |
 | Card back on table | 4.7 : 1 | 1.8 : 1 |
 | Card paper on table | 1.3 : 1 | 13.0 : 1 |
+| Minesweeper numbers on `ms-hollow` (bold, ≥ 18.7 px: large text, 3 : 1) | 3.8–10.5 : 1 | 7.2–14.6 : 1 |
+| `ms-hud` on `ms-table` | 10.5 : 1 | 12.0 : 1 |
+| `ms-mine` on `ms-hollow` | 8.0 : 1 | 14.0 : 1 |
+| `ms-tile` on `ms-table` / on `ms-hollow` | 1.1 / 1.2 : 1 (bevel carries it) | 1.5 / 1.7 : 1 |
+| `ms-flag` on `ms-tile` | 4.6 : 1 | 3.9 : 1 |
 
 Rules that follow from it:
 

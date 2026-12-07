@@ -238,8 +238,8 @@ None, apart from the flood fill, which is part of the reveal itself.
 - The layout shows the board the way that gives the biggest cells (a 30 × 16 board stands upright
   in portrait); that's only a mapping in the layout, `core` doesn't change. It starts fitted to the
   screen; zoom goes in until a cell is about 44 dp.
-- Look: docs/look.md §13.2 (Minesweeper's own colours, D64). Numbers are ink on small tinted
-  discs with distinct numerals, so colour is never the only cue.
+- Look: docs/look.md §13.2 (a classic gapless grid on a rounded board, stone table, D66). Each number has its own strong
+  colour, readable by colour alone, and the numeral as a second cue, so colour is never the only one.
 - Screen readers: one semantics node per cell with its state and a tap action (labels, not
   announcements).
 - The waiting popup (§4.4), the lost state, the win card with time and board size, the custom-size
