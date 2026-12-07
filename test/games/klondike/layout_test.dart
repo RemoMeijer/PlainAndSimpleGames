@@ -174,39 +174,48 @@ void main() {
         }
       });
 
-      test(
-        '$size deck on the right: the foundations ♣ ♦ ♥ ♠, the waste in the '
-        'middle cell, a cell for its fan, the stock; only those two move',
-        () {
-          final l = layout(state, size, deck: _right);
-          final top = [
-            for (var f = 0; f < 4; f++) l.slots[firstFoundationPile + f],
-            l.slots[wastePile],
-            l.slots[stockPile],
-          ];
-          for (var i = 0; i < 5; i++) {
-            expect(top[i].top, top[0].top);
-            expect(top[i].right, lessThan(top[i + 1].left));
-          }
-          // Foundations above columns 1-4, waste above column 5, stock above column 7.
-          for (var f = 0; f < 4; f++) {
-            expect(l.slots[2 + f].left, l.slots[6 + f].left);
-          }
-          expect(l.slots[wastePile].left, l.slots[10].left);
-          expect(l.slots[stockPile].left, l.slots[12].left);
-          // The stock is the left deck's mirrored; the columns stay put.
-          final other = layout(state, size, deck: _left);
-          expect(
-            l.slots[stockPile],
-            rectMoreOrLessEquals(_mirror(other.slots[stockPile], size.width)),
-          );
-          expect(l.slots.sublist(firstColumnPile), [
-            for (final r in other.slots.sublist(firstColumnPile))
-              rectMoreOrLessEquals(r),
-          ]);
-          expect(l.cardSize, other.cardSize);
-        },
-      );
+      test('$size deck on the right: the foundations ♣ ♦ ♥ ♠, with draw 3 the '
+          'waste in the middle cell, a cell for its fan, the stock; only those two '
+          'move', () {
+        final l = layout(_start(DrawCount.three), size, deck: _right);
+        final top = [
+          for (var f = 0; f < 4; f++) l.slots[firstFoundationPile + f],
+          l.slots[wastePile],
+          l.slots[stockPile],
+        ];
+        for (var i = 0; i < 5; i++) {
+          expect(top[i].top, top[0].top);
+          expect(top[i].right, lessThan(top[i + 1].left));
+        }
+        // Foundations above columns 1-4, waste above column 5, stock above column 7.
+        for (var f = 0; f < 4; f++) {
+          expect(l.slots[2 + f].left, l.slots[6 + f].left);
+        }
+        expect(l.slots[wastePile].left, l.slots[10].left);
+        expect(l.slots[stockPile].left, l.slots[12].left);
+        // The stock is the left deck's mirrored; the columns stay put.
+        final other = layout(state, size, deck: _left);
+        expect(
+          l.slots[stockPile],
+          rectMoreOrLessEquals(_mirror(other.slots[stockPile], size.width)),
+        );
+        expect(l.slots.sublist(firstColumnPile), [
+          for (final r in other.slots.sublist(firstColumnPile))
+            rectMoreOrLessEquals(r),
+        ]);
+        expect(l.cardSize, other.cardSize);
+      });
+
+      test('$size deck on the right, draw 1: no fan, so the waste lies next '
+          'to the stock, the left deck\'s waste mirrored', () {
+        final l = layout(state, size, deck: _right);
+        final other = layout(state, size, deck: _left);
+        expect(l.slots[wastePile].left, closeTo(l.slots[11].left, _eps));
+        expect(
+          l.slots[wastePile],
+          rectMoreOrLessEquals(_mirror(other.slots[wastePile], size.width)),
+        );
+      });
     }
   });
 
@@ -480,12 +489,22 @@ void main() {
         deck: _right,
       );
       final b = layout(
-        _start(DrawCount.three, 99),
+        _start(DrawCount.one, 99),
         const Size(412, 915),
         deck: _right,
       );
       expect(a.cardSize, b.cardSize);
       expect(a.slots, b.slots);
+      // The draw moves only the waste, and only with the deck on the right.
+      final c = layout(
+        _start(DrawCount.three, 99),
+        const Size(412, 915),
+        deck: _right,
+      );
+      expect(c.cardSize, a.cardSize);
+      for (var pile = 0; pile < pileCount; pile++) {
+        if (pile != wastePile) expect(c.slots[pile], a.slots[pile]);
+      }
     });
 
     test('the result is unmodifiable', () {

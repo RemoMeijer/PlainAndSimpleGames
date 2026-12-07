@@ -194,6 +194,28 @@ void main() {
         expect(fan.first.left, greaterThan(columns.last.right));
       });
 
+      test('with draw 1 the waste lies a card gap from the stock: no fan, so '
+          'no room for one', () {
+        final one = KlondikeState(
+          piles: _tall.piles,
+          down: _tall.down,
+          draw: DrawCount.one,
+          recycles: 0,
+          fan: 0,
+          moves: 0,
+        );
+        for (final deck in DeckSide.values) {
+          final d = layout(one, size, deck: deck);
+          final st = d.slots[stockPile], wa = d.slots[wastePile];
+          final apart = deck == _right
+              ? st.left - wa.right
+              : wa.left - st.right;
+          expect(apart, closeTo(w * gapRatio, 1e-6), reason: deck.name);
+          expect(wa.top, st.top);
+        }
+        expect(layout(one, size, deck: _right).cardSize, l.cardSize);
+      });
+
       test('the rails are equally wide; the right one ends above stock and '
           'waste', () {
         expect(rails.left, Rect.fromLTWH(0, 0, railW, size.height));

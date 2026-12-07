@@ -134,13 +134,15 @@ typedef Rails = ({Rect left, Rect right});
 ///
 /// The board lies whichever way gives the bigger cards. Upright: the rows of look.md §8.1,
 /// a top row of seven cells over the seven columns. With the deck on the right, the stock is in
-/// the last cell, the waste in the middle cell, its draw-3 fan stepping right toward the stock,
+/// the last cell, the waste in the middle cell, its draw-3 fan stepping right toward the stock
+/// (with draw 1, no fan: the waste next to the stock),
 /// and the foundations ♣ ♦ ♥ ♠ fill the first four cells; on the left, the stock is in the
 /// first cell, the waste next to it, the fan steps right into the empty cell, and the
 /// foundations fill the last four, still ♣ ♦ ♥ ♠ from left to right. Sideways (§8.1, Landscape;
 /// only ever on a board wider than tall): a rail at each edge for the chips
 /// ([sidewaysRails]); stock and waste side by side at the bottom of the deck's rail, the stock
-/// in the corner; between the rails the foundations in one column on the other side and the
+/// in the corner, the waste a fan's room inward of it (with the deck on the right and draw 1,
+/// right beside it); between the rails the foundations in one column on the other side and the
 /// seven columns using the full height. The fan always steps right. The columns keep their
 /// order. A column too long for the board squeezes its face-down steps first.
 ///
@@ -156,13 +158,21 @@ KlondikeLayout layout(
   double rail = railWidth,
 }) {
   assert(size.isFinite);
-  final (:cardWidth, :slots, :columnBottom, :rails) = _geometry(
+  final (:cardWidth, slots: placed, :columnBottom, :rails) = _geometry(
     size,
     top,
     bottom,
     deck,
     rail,
   );
+  // Draw 1 has no fan: with the deck on the right the waste lies a card gap from the stock, as
+  // it does with the deck on the left, rather than across the fan's empty room (PO).
+  final slots = state.draw == DrawCount.one && deck == DeckSide.right
+      ? ([...placed]
+          ..[wastePile] = placed[stockPile].shift(
+            Offset(-cardWidth * (1 + gapRatio), 0),
+          ))
+      : placed;
   final cardHeight = cardWidth * cardAspect;
   final point = cardWidth / 48;
   final columnY = slots[firstColumnPile].top;

@@ -467,7 +467,7 @@ section only says how it looks.
 | Title | "SOLITAIRE" centred in the top bar, move count under it (5 pt gap) |
 | Settings chip | 44 × 44 icon chip (a small gear or three sliders), right 14, level with the home chip; opens the settings menu (§8.6) |
 | Board | starts at y 78 |
-| Top row | y 14 on the board, by the Deck setting (§8.6). **Right** (the default): the four foundations in columns 1–4, waste (column 5), column 6 kept for its fan, stock (column 7). **Left**: stock (column 1), waste (column 2), column 3 kept for its fan, the foundations in columns 4–7. Either way the foundations read ♣ ♦ ♥ ♠ from left to right and the draw-3 fan steps **right**, half a card at a time (§8.3) |
+| Top row | y 14 on the board, by the Deck setting (§8.6). **Right** (the default): the four foundations in columns 1–4, waste (column 5), column 6 kept for its fan, stock (column 7); with draw 1 there is no fan, so the waste lies in column 6, next to the stock. **Left**: stock (column 1), waste (column 2), column 3 kept for its fan, the foundations in columns 4–7. Either way the foundations read ♣ ♦ ♥ ♠ from left to right and the draw-3 fan steps **right**, half a card at a time (§8.3) |
 | Columns | y = 14 + card height + 22 |
 | Bottom buttons | chips sitting **on the table**, 30 from the bottom: Undo on the left (18 in), Deal again on the right (18 in); Undo is faded while there is nothing to undo (§10.6) |
 
@@ -492,7 +492,8 @@ left to right, with the deck on the right (the default, §8.6):
   below its face (clear of its shadow). At the **bottom**, side by side on one line: the
   **stock** in the corner, 12 pt from the edges, level with Undo across the screen, and the
   **waste** inward of it, leaving room for the draw-3 fan, which steps right toward the stock
-  and ends a card gap short of it.
+  and ends a card gap short of it. With draw 1 there is no fan: the waste lies a card gap
+  from the stock, as with the deck on the left; the rail and the cards keep their size.
 
 In the rails all five chips carry their labels, icon and label as in §5 (PO, December 2026),
 and are as wide as the widest, so they line up; icon and label start at the chip's left
