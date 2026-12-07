@@ -9,6 +9,7 @@ import 'package:plainsimplegames_core/games/mines/state.dart';
 import '../../l10n/app_localizations.dart';
 import '../../retro/colors.dart';
 import '../../retro/type.dart';
+import 'input.dart';
 import 'layout.dart';
 
 /// What a cell shows (docs/games/mines.md §9, look.md §13.2). The names are also the keywords of
@@ -79,6 +80,8 @@ class MinesBoardPainter extends CustomPainter {
     required this.l10n,
     required this.textDirection,
     required this.onTap,
+    this.onLongPress = _ignore,
+    this.flagMode = false,
   });
 
   final MinesState state;
@@ -91,6 +94,13 @@ class MinesBoardPainter extends CustomPainter {
 
   /// Called with the core index of a cell a screen reader activates.
   final void Function(int cell) onTap;
+
+  /// Called with the core index of a cell a screen reader long-presses; offered only on cells
+  /// where a long-press plays a move with [flagMode].
+  final void Function(int cell) onLongPress;
+  final bool flagMode;
+
+  static void _ignore(int cell) {}
 
   static const _rules = MinesRules();
 
@@ -303,6 +313,9 @@ class MinesBoardPainter extends CustomPainter {
             label: minesCellLabel(l10n, state, layout, outcome, i),
             textDirection: textDirection,
             onTap: () => onTap(i),
+            onLongPress: longPressMove(state, i, flagMode: flagMode) == null
+                ? null
+                : () => onLongPress(i),
           ),
         ),
     ];
@@ -319,7 +332,9 @@ class MinesBoardPainter extends CustomPainter {
       shouldRepaint(oldDelegate) ||
       !identical(oldDelegate.l10n, l10n) ||
       oldDelegate.textDirection != textDirection ||
-      oldDelegate.onTap != onTap;
+      oldDelegate.onTap != onTap ||
+      oldDelegate.onLongPress != onLongPress ||
+      oldDelegate.flagMode != flagMode;
 }
 
 // Painting is single-threaded, so these serve every cell (docs/ARCHITECTURE.md §9: reuse Paint).
