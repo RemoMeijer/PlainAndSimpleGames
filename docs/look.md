@@ -482,24 +482,30 @@ upright). Held sideways in both hands, the thumbs rest at the lower corners: the
 most, lies under one thumb and Undo under the other; the chips used rarely sit at the top. From
 left to right, with the deck on the right (the default, §8.6):
 
-- **Left rail**, 68 pt wide: Home, settings and Statistics stacked at the top (the menu opens
-  under the settings chip), Undo at the bottom.
+- **Left rail**: Home, settings and Statistics stacked at the top (the menu opens under the
+  settings chip), Undo at the bottom.
 - **The four foundations** in one column, ♣ ♦ ♥ ♠ from the top, a card gap (0.118 w) apart.
 - **The seven columns**, from the top down to 10 pt above the bottom. There is no top bar
   and no reserved bottom strip.
 - **Stock and waste** in one column at the **bottom**: the stock in the bottom corner, the waste
   a card gap above it. The draw-3 waste fans sideways, **toward the columns**, into room kept
-  free between this column and the columns. The title and move count sit above them.
-- **Right rail**, 68 pt wide: Deal again at the top.
+  free between this column and the columns. The title and move count sit above them, under
+  Deal again, over this column and the right rail.
+- **Right rail**: Deal again at the top.
 
-In the rails Undo and Deal again are square icon chips like Home; screen readers still say their
-names. The foundations stand as far from the columns as stock and waste do, and the piles and
+In the rails all five chips carry their labels, icon and label as in §5 (PO, December 2026),
+and are as wide as the widest, so they line up. Each rail is that wide plus 12 pt either side
+(about 175 pt in English), measured at 1× text: larger text shrinks the chips rather than the
+cards. The labels cost card width: on a phone the cards are about 45 pt wide at 844 × 390 and
+37 pt with an iPhone's 47 pt side insets. Where the upright arrangement then gives bigger cards,
+as on a 4:3 tablet, the board lies upright. The foundations stand as far from the columns as stock and waste do, and the piles and
 columns sit centred between the rails. The foundations and the columns start 10 pt from the top,
 the stock ends 10 pt above the bottom. The chips and the title shrink rather than run onto the
 cards.
 
 - **Deck: Left** mirrors the piles: stock and waste at the bottom left (fanning right, toward the
-  columns) with the title above them, the foundations right of the columns. **Undo moves to the
+  columns) with the title above them, under Home, settings and Statistics, over this column
+  and the left rail; the foundations right of the columns. **Undo moves to the
   bottom of the right rail**, so the thumb busy with the stock has no chip beside it. Home,
   settings, Statistics and Deal again keep their places; the columns keep their order.
 - A column that would run past the bottom squeezes its **face-down** steps first, down to
@@ -507,8 +513,7 @@ cards.
   readable.
 - The card size is the largest that fits the width (both rails, both pile columns with their
   room, the seven columns) and, in the height, the foundations (four cards and the margins) and
-  the worst-case column (six face-down cards at 0.05 h under thirteen face-up ones at 0.29 h):
-  about 55 × 77 pt at 844 × 390.
+  the worst-case column (six face-down cards at 0.05 h under thirteen face-up ones at 0.29 h).
 
 ### 8.2 Empty places
 

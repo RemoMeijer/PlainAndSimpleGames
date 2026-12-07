@@ -234,6 +234,7 @@ final class Cascade extends ChangeNotifier {
       deck: deck,
       top: f.boardTop,
       bottom: f.boardBottom,
+      rail: f.rail,
     );
     _flight = CascadeFlight(won, placed, board, seed);
     final colors = RetroColors.of(context);

@@ -261,8 +261,12 @@ class _KlondikeScreenState extends State<KlondikeScreen>
     final l10n = AppLocalizations.of(context);
     final colors = RetroColors.of(context);
     final f = TableFrame.of(context, deck: _deck);
+    // Upright Home, settings and Statistics are square icon chips in the top bar; sideways all
+    // five chips carry their labels in the rails (look.md §8.1).
+    String? railLabel(String label) => f.sideways ? label : null;
     final home = RetroChipButton(
       semanticLabel: l10n.klondikeHome,
+      label: railLabel(l10n.klondikeHome),
       icon: const Icon(Icons.home_outlined),
       onPressed: _home,
     );
@@ -270,9 +274,11 @@ class _KlondikeScreenState extends State<KlondikeScreen>
       settings: widget.settings,
       gameRows: _settingsRows,
       alignRight: !f.sideways,
+      label: railLabel(l10n.sessionSettings),
     );
     final stats = RetroChipButton(
       semanticLabel: l10n.sessionStatistics,
+      label: railLabel(l10n.sessionStatistics),
       icon: const StatsIcon(),
       onPressed: () => unawaited(
         showStatsPanel(
@@ -286,16 +292,15 @@ class _KlondikeScreenState extends State<KlondikeScreen>
         ),
       ),
     );
-    // Sideways Undo and Deal again are square icon chips in the narrow rails (§8.1).
     final undo = RetroChipButton(
       semanticLabel: l10n.klondikeUndo,
-      label: f.sideways ? null : l10n.klondikeUndo,
+      label: l10n.klondikeUndo,
       icon: const Icon(Icons.undo),
       onPressed: _game.canUndo ? _undo : null,
     );
     final dealAgain = RetroChipButton(
       semanticLabel: l10n.klondikeDealAgain,
-      label: f.sideways ? null : l10n.klondikeDealAgain,
+      label: l10n.klondikeDealAgain,
       icon: const Icon(Icons.copy_outlined),
       onPressed: () => unawaited(_newGame()),
     );
@@ -326,6 +331,7 @@ class _KlondikeScreenState extends State<KlondikeScreen>
                   deck: _deck,
                   top: f.boardTop,
                   bottom: f.boardBottom,
+                  rail: f.rail,
                 ),
                 builder: (context, board) {
                   final won = _won;

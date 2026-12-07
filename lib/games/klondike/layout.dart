@@ -24,7 +24,7 @@ const double rowGap = 22;
 const double bottomReserve = 86;
 
 /// How far the next card sits below a face-down one, as a fraction of the card height (10 pt
-/// at a 68 pt card). It never shrinks (§8.4).
+/// at a 68 pt card). Upright it never shrinks (§8.4); sideways see [downOffsetMin].
 const double downOffset = 0.147;
 
 /// Sideways only: how far the face-down steps of a column too long for the board may shrink
@@ -46,8 +46,8 @@ const double fanOffset = 0.25;
 const int stockRise = 6;
 const int foundationRise = 4;
 
-/// Sideways only: the width of the rail at each edge (look.md §8.1, Landscape), room for a
-/// 44 pt chip with its edge strip and shadow.
+/// Sideways only: the narrowest rail at each edge (look.md §8.1, Landscape), room for a square
+/// 44 pt chip with its edge strip and shadow. The screen widens the rails for labelled chips.
 const double railWidth = 68;
 
 /// The tallest column the card size must allow for: this many face-down cards...
@@ -80,7 +80,7 @@ final class CardPlacement {
 }
 
 /// The side of the top row the stock and the waste lie on; the foundations take the other
-/// (docs/look.md §8.1). Sideways, the side column's side.
+/// (docs/look.md §8.1). Sideways, the side of the stock and waste column.
 ///
 /// If another game needs handedness, this becomes an app-wide "Hand" setting (decided
 /// 2026-12-06).
@@ -108,14 +108,16 @@ final class KlondikeLayout {
 }
 
 /// Where a sideways board (look.md §8.1, Landscape) keeps room for the screen's chips and
-/// title: a rail at each edge and, above the deck's stock and waste, the strip between the
-/// columns and the rail; null on an upright board. Pure, like [layout].
+/// title: a rail at each edge, [rail] wide, and above the deck's stock and waste the strip
+/// from the columns to the board's edge, rail included; null on an upright board. Pure, like
+/// [layout].
 Rails? sidewaysRails(
   Size size, {
   required DeckSide deck,
   double top = 0,
   double bottom = bottomReserve,
-}) => _geometry(size, top, bottom, deck).rails;
+  double rail = railWidth,
+}) => _geometry(size, top, bottom, deck, rail).rails;
 
 /// The rails at the left and right edge of a sideways board and the title's strip, in board
 /// coordinates.
@@ -123,7 +125,7 @@ typedef Rails = ({Rect left, Rect right, Rect title});
 
 /// Places every card of [state] on a board of [size], with the stock and the waste on the
 /// [deck] side and the foundations on the other. Upright, [top] at its top is kept free for the
-/// screen's title bar and [bottom] at its bottom for the chips.
+/// screen's title bar and [bottom] at its bottom for the chips; sideways a [rail] at each edge.
 ///
 /// The board lies whichever way gives the bigger cards. Upright: the rows of look.md §8.1,
 /// a top row of seven cells over the seven columns. With the deck on the right, the stock is in
@@ -146,6 +148,7 @@ KlondikeLayout layout(
   required DeckSide deck,
   double top = 0,
   double bottom = bottomReserve,
+  double rail = railWidth,
 }) {
   assert(size.isFinite);
   final (:cardWidth, :slots, :columnBottom, :fan, :rails) = _geometry(
@@ -153,6 +156,7 @@ KlondikeLayout layout(
     top,
     bottom,
     deck,
+    rail,
   );
   final cardHeight = cardWidth * cardAspect;
   final point = cardWidth / 48;
@@ -235,7 +239,13 @@ typedef _Geometry = ({
   Rails? rails,
 });
 
-_Geometry _geometry(Size size, double top, double bottom, DeckSide deck) {
+_Geometry _geometry(
+  Size size,
+  double top,
+  double bottom,
+  DeckSide deck,
+  double rail,
+) {
   // The card is as wide as the width allows (look.md §6.1), unless the worst-case column,
   // squeezed to its minimum, or the foundations sideways would then not fit: then it shrinks.
   final upright = math.max(
@@ -250,7 +260,7 @@ _Geometry _geometry(Size size, double top, double bottom, DeckSide deck) {
   final side = math.max(
     0.0,
     math.min(
-      (size.width - 2 * railWidth) /
+      (size.width - 2 * rail) /
           (columnCount + (columnCount - 1) * gapRatio + 2 * (1 + _pileRoom)),
       math.min(
         (size.height - 2 * sideMargin) / (4 * cardAspect + 3 * gapRatio),
@@ -296,8 +306,7 @@ _Geometry _geometry(Size size, double top, double bottom, DeckSide deck) {
   // the bottom, under the thumb; the other the foundations from the top.
   final room = _pileRoom * w;
   final start =
-      railWidth +
-      (size.width - 2 * railWidth - (columnsWidth + 2 * (w + room))) / 2;
+      rail + (size.width - 2 * rail - (columnsWidth + 2 * (w + room))) / 2;
   final columnsLeft = start + w + room;
   final columnsRight = columnsLeft + columnsWidth;
   final (deckX, foundationX) = right
@@ -318,12 +327,13 @@ _Geometry _geometry(Size size, double top, double bottom, DeckSide deck) {
     columnBottom: size.height - sideMargin,
     fan: fan,
     rails: (
-      left: Rect.fromLTWH(0, 0, railWidth, size.height),
-      right: Rect.fromLTWH(size.width - railWidth, 0, railWidth, size.height),
-      // Above stock and waste, from the columns to the deck's rail.
+      left: Rect.fromLTWH(0, 0, rail, size.height),
+      right: Rect.fromLTWH(size.width - rail, 0, rail, size.height),
+      // Above stock and waste, from the columns to the board's edge: the screen keeps the
+      // rail's chips out of it.
       title: right
-          ? Rect.fromLTRB(columnsRight, 0, size.width - railWidth, wasteY)
-          : Rect.fromLTRB(railWidth, 0, columnsLeft, wasteY),
+          ? Rect.fromLTRB(columnsRight, 0, size.width, wasteY)
+          : Rect.fromLTRB(0, 0, columnsLeft, wasteY),
     ),
   );
 }

@@ -38,6 +38,7 @@ class KlondikeBoard extends StatefulWidget {
     required this.deck,
     this.top = 0,
     this.bottom = bottomReserve,
+    this.rail = railWidth,
     this.cascade,
   });
 
@@ -54,6 +55,9 @@ class KlondikeBoard extends StatefulWidget {
   final double top;
   final double bottom;
 
+  /// Sideways, the width of the rail at each edge for the chips (see [layout]).
+  final double rail;
+
   /// The win's cascade, flying over the table: the cards it has taken off aren't drawn.
   final Cascade? cascade;
 
@@ -67,8 +71,8 @@ class _KlondikeBoardState extends State<KlondikeBoard> {
   Size _layoutSize = Size.zero;
 
   /// What the layouts in [_layouts] were made for besides the size: the deck's side and the
-  /// room kept at the top and bottom. A change of any of them clears them.
-  (DeckSide, double, double)? _layoutFor;
+  /// room kept at the top, bottom and in the rails. A change of any of them clears them.
+  (DeckSide, double, double, double)? _layoutFor;
 
   /// Every card's legs through the group on screen, and what they were worked out for.
   Map<int, List<Leg>> _legs = const {};
@@ -208,7 +212,7 @@ class _KlondikeBoardState extends State<KlondikeBoard> {
   }
 
   KlondikeLayout _layoutOf(KlondikeState state, Size size) {
-    final made = (widget.deck, widget.top, widget.bottom);
+    final made = (widget.deck, widget.top, widget.bottom, widget.rail);
     if (size != _layoutSize || made != _layoutFor) {
       _layouts.clear();
       _layoutSize = size;
@@ -220,6 +224,7 @@ class _KlondikeBoardState extends State<KlondikeBoard> {
       deck: widget.deck,
       top: widget.top,
       bottom: widget.bottom,
+      rail: widget.rail,
     );
   }
 
@@ -235,6 +240,7 @@ class _KlondikeBoardState extends State<KlondikeBoard> {
       widget.deck,
       widget.top,
       widget.bottom,
+      widget.rail,
     );
     if (key == _legsFor) return _legs;
     _layouts.removeWhere((s, _) => !states.any((k) => identical(k, s)));

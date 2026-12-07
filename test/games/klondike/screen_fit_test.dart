@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:plainsimplegames/games/klondike/board.dart';
 import 'package:plainsimplegames/games/klondike/hud.dart';
-import 'package:plainsimplegames/games/klondike/layout.dart';
 import 'package:plainsimplegames/games/klondike/prefs.dart';
 import 'package:plainsimplegames/session/win_card.dart';
 import 'package:plainsimplegames/retro/card_drawings.dart';
@@ -62,6 +62,18 @@ void main() {
       1.0,
     ),
     ('sideways phone, no insets', const Size(844, 390), EdgeInsets.zero, 1.0),
+    (
+      'sideways phone, 2× text',
+      const Size(844, 390),
+      const EdgeInsets.fromLTRB(47, 0, 47, 21),
+      2.0,
+    ),
+    (
+      'sideways small phone, insets all round',
+      const Size(780, 360),
+      const EdgeInsets.all(24),
+      1.0,
+    ),
     (
       'sideways tablet',
       const Size(1024, 768),
@@ -124,19 +136,48 @@ void main() {
     );
   }
 
-  testWidgets('sideways the cards are at least 51 pt wide on a phone', (
-    tester,
-  ) async {
-    await pumpScreen(
-      tester,
-      screen: const Size(844, 390),
-      padding: const EdgeInsets.fromLTRB(47, 0, 47, 21),
-    );
-    expect(
-      tester.getSize(find.byKey(const ValueKey(0))).width,
-      greaterThanOrEqualTo(51),
-    );
-  });
+  for (final (screen, padding) in const [
+    (Size(844, 390), EdgeInsets.fromLTRB(47, 0, 47, 21)),
+    (Size(780, 360), EdgeInsets.all(24)),
+  ]) {
+    for (final deck in DeckSide.values) {
+      testWidgets('sideways $screen, deck ${deck.name}: every chip shows its '
+          'label at full size, as wide as the others, in its rail; the title '
+          'keeps its size', (tester) async {
+        final settings = await loadSettings(tester, tempStorage());
+        settings.setPrefs(klondikePrefs, KlondikePrefs(deck: deck));
+        await pumpScreen(
+          tester,
+          settings: settings,
+          screen: screen,
+          padding: padding,
+        );
+        final board = tester.getRect(find.byType(KlondikeBoard));
+        final rail = tester
+            .widget<KlondikeBoard>(find.byType(KlondikeBoard))
+            .rail;
+        final names = ['Home', 'Settings', 'Statistics', 'Undo', 'Deal again'];
+        final width = tester.getSize(chip('Home')).width;
+        for (final name in names) {
+          expect(find.text(name.toUpperCase()), findsOneWidget, reason: name);
+          final rect = tester.getRect(chip(name));
+          // Not shrunk: the touch target's full height.
+          expect(rect.height, 44, reason: name);
+          expect(rect.width, closeTo(width, 1e-6), reason: name);
+          expect(
+            rect.right <= board.left + rail || rect.left >= board.right - rail,
+            isTrue,
+            reason: '$name in a rail',
+          );
+        }
+        expect(
+          tester.getSize(find.byType(KlondikeHud)).height,
+          // The test font rounds line heights to whole points; a shrunk title is far smaller.
+          closeTo(KlondikeHud.heightFor(TextScaler.noScaling), 0.5),
+        );
+      });
+    }
+  }
 
   for (final deck in DeckSide.values) {
     testWidgets('sideways, deck on the ${deck.name}: the rare chips at the '
@@ -145,6 +186,9 @@ void main() {
       final settings = await loadSettings(tester, tempStorage());
       settings.setPrefs(klondikePrefs, KlondikePrefs(deck: deck));
       final c = await pumpScreen(tester, settings: settings, screen: screen);
+      final railWidth = tester
+          .widget<KlondikeBoard>(find.byType(KlondikeBoard))
+          .rail;
       final home = tester.getRect(chip('Home'));
       final settingsChip = tester.getRect(chip('Settings'));
       final stats = tester.getRect(chip('Statistics'));
@@ -167,14 +211,27 @@ void main() {
       expect(stock.top, greaterThan(screen.height / 2));
       expect(undo.top, greaterThan(screen.height / 2));
       expect(undo.center.dx < screen.width / 2, !stockLeft);
-      // Square icon chips in the narrow rails; screen readers still name them.
-      expect(find.text('UNDO'), findsNothing);
-      expect(find.text('DEAL AGAIN'), findsNothing);
-      expect(undo.width, undo.height);
-
       final title = tester.getRect(find.byType(KlondikeHud));
       expect(title.bottom, lessThan(stock.top));
       expect(title.center.dx < screen.width / 2, stockLeft);
+    });
+  }
+
+  for (final deck in DeckSide.values) {
+    testWidgets('a short wide window, deck ${deck.name}: no room for the title '
+        'leaves it out rather than failing', (tester) async {
+      final settings = await loadSettings(tester, tempStorage());
+      settings.setPrefs(klondikePrefs, KlondikePrefs(deck: deck));
+      await pumpScreen(
+        tester,
+        settings: settings,
+        screen: const Size(1200, 200),
+      );
+      expect(tester.takeException(), isNull);
+      for (final hud in find.byType(KlondikeHud).evaluate()) {
+        final rect = tester.getRect(find.byWidget(hud.widget));
+        expect(rect.width.isFinite && rect.height.isFinite, isTrue);
+      }
     });
   }
 

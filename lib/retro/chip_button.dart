@@ -57,6 +57,20 @@ class RetroChipButton extends StatefulWidget {
   static const padding = 16.0;
   static const _gap = 8.0;
 
+  /// How wide a chip with an icon and [label] is at 1× text, as [build] lays it out: for a
+  /// screen that sizes room for its chips before building them.
+  static double widthWithLabel(String label) {
+    const style = RetroType.chipLabel;
+    final text = TextPainter(
+      text: TextSpan(text: label.toUpperCase(), style: style),
+      textDirection: TextDirection.ltr,
+      maxLines: 1,
+    )..layout();
+    final width = text.width;
+    text.dispose();
+    return 2 * padding + _iconSize + _gap + style.letterSpacing! + width;
+  }
+
   @override
   State<RetroChipButton> createState() => _RetroChipButtonState();
 }

@@ -2,15 +2,18 @@ import 'dart:math' as math;
 
 import 'package:flutter/widgets.dart';
 
+import '../../l10n/app_localizations.dart';
 import '../../retro/background.dart';
+import '../../retro/chip_button.dart';
 import '../../retro/shape.dart';
 import 'hud.dart';
 import 'layout.dart';
 
 /// Where the board, the chips and the title lie on the Solitaire screen (docs/look.md §8.1),
 /// for the screen's size, insets and text scale and the deck's side. Upright the chips keep
-/// their places whichever side the deck is on; sideways they lie in the rails at the edges,
-/// where only Undo changes side with the deck and the title sits above stock and waste.
+/// their places whichever side the deck is on; sideways they lie, labelled, in the rails at
+/// the edges, where only Undo changes side with the deck and the title sits above stock and
+/// waste.
 final class TableFrame {
   TableFrame._({
     required this.left,
@@ -23,6 +26,7 @@ final class TableFrame {
     required this.boardTop,
     required this.boardBottom,
     required this.rails,
+    required this.rail,
     required this.deck,
     required this.halfWidth,
     required this.screenHeight,
@@ -58,6 +62,7 @@ final class TableFrame {
     // its bottom for the chips, as far up from its own bottom as the sheet's 86 pt allow.
     final boardTop = uprightTop - top;
     final boardBottom = bottomReserve - _bottomGap + chipsBottom - bottom;
+    final rail = railFor(AppLocalizations.of(context));
     return TableFrame._(
       left: left,
       right: right,
@@ -74,7 +79,9 @@ final class TableFrame {
         deck: deck,
         top: boardTop,
         bottom: boardBottom,
+        rail: rail,
       ),
+      rail: rail,
       deck: deck,
       halfWidth: area.width / 2 - bottomInset - chipGap / 2,
       screenHeight: screen.height,
@@ -100,6 +107,9 @@ final class TableFrame {
   /// upright.
   final Rails? rails;
 
+  /// Sideways: each rail's width, room for the widest labelled chip.
+  final double rail;
+
   final DeckSide deck;
 
   /// Upright: the width each bottom chip keeps to.
@@ -121,18 +131,34 @@ final class TableFrame {
   /// The win card's top: 190 pt down the sheet's 766 pt board (§9), scaled with the board.
   double get winTop => 190 / 766 * (screenHeight - topBar - bottom);
 
-  /// Sideways, [child] at [align] in the top or bottom half of the board's [strip], shrinking
-  /// rather than running onto the cards.
-  Widget inRail(Rect strip, bool upper, Alignment align, Widget child) =>
-      Positioned.fromRect(
-        rect: Rect.fromLTRB(
-          strip.left,
-          upper ? strip.top : strip.center.dy,
-          strip.right,
-          upper ? strip.center.dy : strip.bottom,
-        ).shift(Offset(left, top)).deflate(_railPad),
-        child: fitted(align, child),
-      );
+  /// Sideways: how wide a rail is for chips labelled in [l10n]'s language (look.md §8.1), at
+  /// 1× text: larger text shrinks the chips rather than the cards. Measured once per language.
+  static double railFor(AppLocalizations l10n) => _rails[l10n] ??= math.max(
+    railWidth,
+    [
+          l10n.klondikeHome,
+          l10n.sessionSettings,
+          l10n.sessionStatistics,
+          l10n.klondikeUndo,
+          l10n.klondikeDealAgain,
+        ].map(RetroChipButton.widthWithLabel).reduce(math.max) +
+        2 * _railPad,
+  );
+  static final _rails = Expando<double>();
+
+  /// Sideways, [child] at [align] in [box], a rect on the board, kept [_railPad] from its
+  /// edges and shrinking rather than running onto the cards.
+  Widget onBoard(Rect box, Alignment align, Widget child) {
+    final b = box.shift(Offset(left, top));
+    // On a tiny board a box can be empty or inside out: then it shows nothing, as scaling
+    // to no size would place the child at NaN.
+    final w = b.width - 2 * _railPad, h = b.height - 2 * _railPad;
+    if (w <= 0 || h <= 0) return const SizedBox.shrink();
+    return Positioned.fromRect(
+      rect: Rect.fromLTWH(b.left + _railPad, b.top + _railPad, w, h),
+      child: fitted(align, child),
+    );
+  }
 
   /// The Home, statistics and settings chips, the title ([hud]) and, unless null, the Undo and Deal again
   /// chips, each placed on the screen's [Stack].
@@ -146,33 +172,55 @@ final class TableFrame {
   }) {
     const inset = homeInset;
     // Sideways the chips lie in the rails: the rare ones at the top, Undo at the bottom under
-    // the thumb that is not busy with the stock, and the title above stock and waste.
+    // the thumb that is not busy with the stock, and the title above stock and waste, below
+    // the chips on that side. Every rail chip is as wide as the widest, so they line up.
     if (rails case (:final left, :final right, :final title)) {
+      Widget wide(Widget chip) => ConstrainedBox(
+        constraints: BoxConstraints(minWidth: rail - 2 * _railPad),
+        child: chip,
+      );
+      // The top group takes the rail down to Undo's place, so it never shrinks for it.
+      Rect upper(Rect r) =>
+          Rect.fromLTRB(r.left, r.top, r.right, r.bottom - chip - chipGap);
+      Rect lower(Rect r) => Rect.fromLTRB(
+        r.left,
+        r.bottom - chip - 2 * _railPad,
+        r.right,
+        r.bottom,
+      );
+      final above = deck == DeckSide.right ? chip : _groupHeight;
       return [
-        inRail(
-          left,
-          true,
+        onBoard(
+          upper(left),
           Alignment.topCenter,
           Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              home,
+              wide(home),
               const SizedBox(height: chipGap),
-              settings,
+              wide(settings),
               const SizedBox(height: chipGap),
-              stats,
+              wide(stats),
             ],
           ),
         ),
         if (dealAgain != null)
-          inRail(right, true, Alignment.topCenter, dealAgain),
-        inRail(title, true, Alignment.topCenter, hud),
+          onBoard(upper(right), Alignment.topCenter, wide(dealAgain)),
+        onBoard(
+          Rect.fromLTRB(
+            title.left,
+            title.top + _railPad + above,
+            title.right,
+            title.bottom,
+          ),
+          Alignment.topCenter,
+          hud,
+        ),
         if (undo != null)
-          inRail(
-            deck == DeckSide.right ? left : right,
-            false,
+          onBoard(
+            lower(deck == DeckSide.right ? left : right),
             Alignment.bottomCenter,
-            undo,
+            wide(undo),
           ),
       ];
     }
@@ -230,6 +278,9 @@ final class TableFrame {
   static const _hudTop = 44.0;
 
   /// Sideways: how far chips and title keep from the edges of their rail half, room for a
-  /// chip's edge strip and shadow too: a 44 pt chip in the 68 pt rail.
+  /// chip's edge strip and shadow too: a square 44 pt chip in the narrowest rail.
   static const _railPad = 12.0;
+
+  /// Sideways: Home, settings and Statistics stacked.
+  static const _groupHeight = 3 * chip + 2 * chipGap;
 }

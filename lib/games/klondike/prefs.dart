@@ -12,7 +12,7 @@ export 'layout.dart' show DeckSide;
 final class KlondikePrefs {
   const KlondikePrefs({this.deck = DeckSide.right});
 
-  /// Right by default, where the sideways side column always stood.
+  /// Right by default, where stock and waste always stood.
   final DeckSide deck;
 }
 

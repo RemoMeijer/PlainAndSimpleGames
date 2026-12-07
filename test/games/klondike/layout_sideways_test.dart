@@ -79,6 +79,27 @@ void main() {
     );
   });
 
+  test('wider rails for labelled chips take their width from the cards', () {
+    final narrow = layout(_tall, _phone, deck: _right);
+    final wide = layout(_tall, _phone, deck: _right, rail: 150);
+    final rails = sidewaysRails(_phone, deck: _right, rail: 150)!;
+    expect(rails.left.width, 150);
+    expect(rails.right.left, _phone.width - 150);
+    expect(wide.cardSize.width, lessThan(narrow.cardSize.width));
+    for (final p in wide.cards.values) {
+      expect(p.rect.left, greaterThanOrEqualTo(150 - 1e-6));
+      expect(p.rect.right, lessThanOrEqualTo(_phone.width - 150 + 1e-6));
+    }
+  });
+
+  test(
+    'a 4:3 tablet with wide rails lies upright: its cards are bigger so',
+    () {
+      expect(sidewaysRails(_tablet, deck: _right), isNotNull);
+      expect(sidewaysRails(_tablet, deck: _right, rail: 170), isNull);
+    },
+  );
+
   for (final size in [_phone, _phoneInset, _tablet]) {
     group('$size', () {
       final l = layout(_tall, size, deck: _right);
@@ -175,14 +196,15 @@ void main() {
         },
       );
 
-      test('a rail at each edge, the title strip above stock and waste', () {
+      test('a rail at each edge, the title strip above stock and waste out '
+          'to the edge', () {
         expect(rails.left, Rect.fromLTWH(0, 0, railWidth, size.height));
         expect(
           rails.right,
           Rect.fromLTWH(size.width - railWidth, 0, railWidth, size.height),
         );
         expect(rails.title.left, closeTo(columns.last.right, 1e-6));
-        expect(rails.title.right, closeTo(rails.right.left, 1e-6));
+        expect(rails.title.right, size.width);
         expect(rails.title.top, 0);
         expect(rails.title.bottom, closeTo(waste.top, 1e-6));
       });

@@ -233,7 +233,7 @@ Rect shownRect(WidgetTester tester, int card) =>
     tester.getRect(find.byKey(ValueKey(card)));
 
 /// Where `layout()` puts the cards and slots of [state] on the board as shown, in screen
-/// coordinates, with the board's deck side and the top it keeps for the title bar.
+/// coordinates, with the board's deck side, the top it keeps for the title bar and its rails.
 ({Map<int, Rect> cards, List<Rect> slots}) boardLayout(
   WidgetTester tester,
   KlondikeState state,
@@ -247,6 +247,7 @@ Rect shownRect(WidgetTester tester, int card) =>
     deck: widget.deck,
     top: widget.top,
     bottom: widget.bottom,
+    rail: widget.rail,
   );
   final origin = board.topLeft;
   return (
