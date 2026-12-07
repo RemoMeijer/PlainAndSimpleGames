@@ -45,7 +45,7 @@ depends on is.
   ints in the ranges above and a bool; anything else is a `FormatException`. An option added
   later treats its missing key as today's behaviour.
 - Options belong to a game: changing them in settings takes effect from the next game.
-  "Play without check" (§4.4) starts *this* game with `noGuess: false`; the default in settings
+  "Skip check" (§4.4) starts *this* game with `noGuess: false`; the default in settings
   stays as it is.
 - The 25 % cap is provisional until #109 measures the generator. It may only go down before
   Minesweeper is released; after that, never (old saves must keep decoding).
@@ -123,10 +123,10 @@ tested against fixed boards.
 - The first tap on the empty board starts the deal in its own isolate (`Isolate.spawn`, killable;
   Dart's own, no package). Taps are ignored meanwhile.
 - If it takes more than ~0.5 s, a popup shows that a fair board is being made, with **Cancel**
-  and **Play without check**. After ~15 s it adds: big boards with many mines take longer, fewer
+  and **Skip check**. After ~15 s it adds: big boards with many mines take longer, fewer
   mines are faster. It never gives up on its own (D64).
 - **Cancel** kills the isolate and leaves the empty board with a **new seed**, so the next tap
-  doesn't repeat the same search. **Play without check** kills it and deals the same tap with
+  doesn't repeat the same search. **Skip check** kills it and deals the same tap with
   `noGuess: false` (§2). Leaving the screen kills it too.
 - The clock starts at the first group, so the wait is not play time.
 
@@ -272,7 +272,7 @@ Soft target: ≤ 150 KB for logic + UI. No assets beyond the existing sounds.
 | # | Choice | Decided |
 |---|--------|---------|
 | C1 | Custom limits | 5–40 per side, ≤ 25 % mines; the cap may still go down in #109 (D64) |
-| C2 | Boards that never need a guess | In: a setting, on by default; "Play without check" per game (D64) |
+| C2 | Boards that never need a guess | In: a setting, on by default; "Skip check" per game (D64) |
 | C3 | Question marks | Out (D64) |
 | C4 | First tap | Always opens an area (a free 3 × 3) |
 | C5 | Undo | None |
