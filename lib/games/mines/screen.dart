@@ -159,6 +159,32 @@ class _MinesScreenState extends State<MinesScreen> {
     _game.newGame();
   }
 
+  /// Saves [options] and uses them at once: a game not being played is dealt again; one being
+  /// played asks first (it would count as lost), and keeps going if the player says no, the
+  /// options waiting for the next game. [menu] is the settings menu's context when it is open,
+  /// so it closes before the question (one card at a time).
+  Future<void> _applyOptions(MinesOptions options, {BuildContext? menu}) async {
+    final rules = _game.rules;
+    final was = widget.settings.optionsFor(rules);
+    if ((was.width, was.height, was.mines, was.noGuess) ==
+        (options.width, options.height, options.mines, options.noGuess)) {
+      return;
+    }
+    widget.settings.setOptions(rules, options);
+    if (_playing) {
+      if (menu != null) SettingsButton.close(menu);
+      final l10n = AppLocalizations.of(context);
+      final now = await confirmOptionsNow(
+        context,
+        title: l10n.minesTitle,
+        action: l10n.minesNewGame,
+        onPress: _pressSound,
+      );
+      if (!now || !mounted) return;
+    }
+    _game.newGame();
+  }
+
   void _home() => unawaited(Navigator.maybePop(context));
 
   @override
@@ -419,7 +445,7 @@ class _MinesScreenState extends State<MinesScreen> {
             now,
             onPress: _pressSound,
           );
-          if (picked != null) settings.setOptions(rules, picked);
+          if (picked != null) await _applyOptions(picked);
         },
       ),
       SettingsRow<bool>(
@@ -437,13 +463,15 @@ class _MinesScreenState extends State<MinesScreen> {
             semanticLabel: l10n.minesNoGuessOff,
           ),
         ],
-        onChanged: (noGuess) => settings.setOptions(
-          rules,
-          MinesOptions(
-            width: now.width,
-            height: now.height,
-            mines: now.mines,
-            noGuess: noGuess,
+        onChanged: (noGuess) => unawaited(
+          _applyOptions(
+            MinesOptions(
+              width: now.width,
+              height: now.height,
+              mines: now.mines,
+              noGuess: noGuess,
+            ),
+            menu: context,
           ),
         ),
       ),

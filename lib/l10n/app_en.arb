@@ -234,12 +234,12 @@
     "description": "Choice on the settings menu's Draw switch: three cards at a time."
   },
 
-  "klondikeDrawOneCard": "Draw 1 card, from the next game",
+  "klondikeDrawOneCard": "Draw 1 card",
   "@klondikeDrawOneCard": {
     "description": "Screen-reader label of the Draw switch's choice klondikeDrawOne."
   },
 
-  "klondikeDrawThreeCards": "Draw 3 cards, from the next game",
+  "klondikeDrawThreeCards": "Draw 3 cards",
   "@klondikeDrawThreeCards": {
     "description": "Screen-reader label of the Draw switch's choice klondikeDrawThree."
   },
@@ -475,7 +475,7 @@
     }
   },
 
-  "minesBoardLabel": "Board: {name}. Choose another, from the next game",
+  "minesBoardLabel": "Board: {name}. Choose another",
   "@minesBoardLabel": {
     "description": "Screen-reader label of the chip in the settings that shows the board of new games and opens the board card; name is minesEasy, minesMedium, minesHard, minesExpert or minesCustom.",
     "placeholders": {
@@ -490,12 +490,12 @@
     "description": "Label of the settings row that turns the fair-board check on or off (shown in capitals): with it on, every board can be solved without guessing."
   },
 
-  "minesNoGuessOn": "No guessing on, from the next game",
+  "minesNoGuessOn": "No guessing on",
   "@minesNoGuessOn": {
     "description": "Screen-reader label of the No guessing switch's On choice."
   },
 
-  "minesNoGuessOff": "No guessing off, from the next game",
+  "minesNoGuessOff": "No guessing off",
   "@minesNoGuessOff": {
     "description": "Screen-reader label of the No guessing switch's Off choice."
   },
@@ -646,6 +646,16 @@
   "sessionLookNightLabel": "Look: night",
   "@sessionLookNightLabel": {
     "description": "Screen-reader label of the Look switch's choice sessionLookNight."
+  },
+
+  "sessionOptionsTitle": "Start a new game with these settings?",
+  "@sessionOptionsTitle": {
+    "description": "Question on the card shown when the player changes a game's settings (board, draw count) while a game is being played."
+  },
+
+  "sessionOptionsMessage": "This game isn't finished. It will count as lost. Or keep playing: the new settings start with your next game.",
+  "@sessionOptionsMessage": {
+    "description": "Message under sessionOptionsTitle: what starting now costs, and what happens if the player cancels."
   },
 
   "sessionAbandonTitle": "Start a new game?",

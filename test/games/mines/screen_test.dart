@@ -174,62 +174,76 @@ void main() {
     expect(lit(), isTrue);
   });
 
-  testWidgets('the settings rows set the options of the next game', (
+  testWidgets(
+    'the settings rows set the options; a board not played yet takes them at once',
+    (tester) async {
+      final (game, settings) = await _pump(tester);
+      MinesOptions now() => settings.optionsFor(game.rules);
+      Future<void> openBoardCard(String name) async {
+        await tester.tap(_chip('Board: $name. Choose another'));
+        await tester.pumpAndSettle();
+      }
+
+      await tester.tap(_chip('Settings'));
+      await tester.pumpAndSettle();
+
+      await openBoardCard('Easy');
+      // One card at a time: the menu closes as the board card opens.
+      expect(_chip('No guessing off'), findsNothing);
+      await tester.tap(_chip('Medium: 16 by 16, 40 mines'));
+      await tester.pump();
+      await tester.tap(_chip('Use this board'));
+      await tester.pumpAndSettle();
+      expect((now().width, now().height, now().mines), (16, 16, 40));
+      await tester.tap(_chip('Settings'));
+      await tester.pumpAndSettle();
+      await tester.tap(_chip('No guessing off'));
+      await tester.pump();
+      expect(now().noGuess, isFalse);
+      // Nothing was played: the board on the table took the new size at once.
+      expect(game.state.width, 16);
+
+      await openBoardCard('Medium');
+      _slide(tester, 'width', 17);
+      _slide(tester, 'height', 15);
+      await tester.pump();
+      await tester.tap(_chip('Use this board'));
+      await tester.pumpAndSettle();
+      expect(
+        (now().width, now().height, now().mines, now().noGuess),
+        (17, 15, 40, false),
+      );
+      expect(game.rules.statsKey(now()), 'custom');
+
+      // Cancel changes nothing.
+      await tester.tap(_chip('Settings'));
+      await tester.pumpAndSettle();
+      await openBoardCard('Custom');
+      await tester.tap(_chip('Easy: 9 by 9, 10 mines'));
+      await tester.tap(_chip('Cancel'));
+      await tester.pumpAndSettle();
+      expect(now().width, 17);
+
+      expect((game.state.width, game.state.height), (17, 15));
+    },
+  );
+
+  testWidgets('mid-game a new setting asks first; Cancel keeps the game', (
     tester,
   ) async {
     final (game, settings) = await _pump(tester);
-    MinesOptions now() => settings.optionsFor(game.rules);
-    Future<void> openBoardCard(String name) async {
-      await tester.tap(
-        _chip('Board: $name. Choose another, from the next game'),
-      );
-      await tester.pumpAndSettle();
-    }
-
+    _flag(game, [0]);
+    await tester.pump();
+    expect(game.started, isTrue);
     await tester.tap(_chip('Settings'));
     await tester.pumpAndSettle();
-
-    await openBoardCard('Easy');
-    // One card at a time: the menu closes as the board card opens.
-    expect(_chip('No guessing off, from the next game'), findsNothing);
-    await tester.tap(_chip('Medium: 16 by 16, 40 mines'));
-    await tester.pump();
-    await tester.tap(_chip('Use this board'));
+    await tester.tap(_chip('No guessing off'));
     await tester.pumpAndSettle();
-    expect((now().width, now().height, now().mines), (16, 16, 40));
-    await tester.tap(_chip('Settings'));
-    await tester.pumpAndSettle();
-    await tester.tap(_chip('No guessing off, from the next game'));
-    await tester.pump();
-    expect(now().noGuess, isFalse);
-    // The game on the table keeps its options.
-    expect(game.state.width, 9);
-
-    await openBoardCard('Medium');
-    _slide(tester, 'width', 17);
-    _slide(tester, 'height', 15);
-    await tester.pump();
-    await tester.tap(_chip('Use this board'));
-    await tester.pumpAndSettle();
-    expect(
-      (now().width, now().height, now().mines, now().noGuess),
-      (17, 15, 40, false),
-    );
-    expect(game.rules.statsKey(now()), 'custom');
-
-    // Cancel changes nothing.
-    await tester.tap(_chip('Settings'));
-    await tester.pumpAndSettle();
-    await openBoardCard('Custom');
-    await tester.tap(_chip('Easy: 9 by 9, 10 mines'));
+    expect(find.text('Start a new game with these settings?'), findsOneWidget);
     await tester.tap(_chip('Cancel'));
     await tester.pumpAndSettle();
-    expect(now().width, 17);
-
-    // The next game is dealt with the new options.
-    await tester.tap(_chip('New game'));
-    await tester.pumpAndSettle();
-    expect((game.state.width, game.state.height), (17, 15));
+    expect(game.started, isTrue);
+    expect(settings.optionsFor(game.rules).noGuess, isFalse);
   });
 
   testWidgets('the board card keeps mines within 25 % of the board', (
@@ -241,9 +255,7 @@ void main() {
     );
     await tester.tap(_chip('Settings'));
     await tester.pumpAndSettle();
-    await tester.tap(
-      _chip('Board: Custom. Choose another, from the next game'),
-    );
+    await tester.tap(_chip('Board: Custom. Choose another'));
     await tester.pumpAndSettle();
     Slider slider(String key) =>
         tester.widget<Slider>(find.byKey(ValueKey('mines-slider-$key')));
@@ -291,9 +303,7 @@ void main() {
         await tester.tap(_chip('Settings'));
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
-        await tester.tap(
-          _chip('Board: Expert. Choose another, from the next game'),
-        );
+        await tester.tap(_chip('Board: Expert. Choose another'));
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
         expect(_chip('Use this board').hitTestable(), findsOneWidget);

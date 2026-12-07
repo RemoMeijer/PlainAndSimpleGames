@@ -151,10 +151,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get klondikeDrawThree => '3';
 
   @override
-  String get klondikeDrawOneCard => 'Draw 1 card, from the next game';
+  String get klondikeDrawOneCard => 'Draw 1 card';
 
   @override
-  String get klondikeDrawThreeCards => 'Draw 3 cards, from the next game';
+  String get klondikeDrawThreeCards => 'Draw 3 cards';
 
   @override
   String get klondikeSettingDeck => 'Deck';
@@ -335,17 +335,17 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String minesBoardLabel(String name) {
-    return 'Board: $name. Choose another, from the next game';
+    return 'Board: $name. Choose another';
   }
 
   @override
   String get minesSettingNoGuess => 'No guessing';
 
   @override
-  String get minesNoGuessOn => 'No guessing on, from the next game';
+  String get minesNoGuessOn => 'No guessing on';
 
   @override
-  String get minesNoGuessOff => 'No guessing off, from the next game';
+  String get minesNoGuessOff => 'No guessing off';
 
   @override
   String get minesWidth => 'Width';
@@ -440,6 +440,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get sessionLookNightLabel => 'Look: night';
+
+  @override
+  String get sessionOptionsTitle => 'Start a new game with these settings?';
+
+  @override
+  String get sessionOptionsMessage =>
+      'This game isn\'t finished. It will count as lost. Or keep playing: the new settings start with your next game.';
 
   @override
   String get sessionAbandonTitle => 'Start a new game?';

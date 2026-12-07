@@ -337,13 +337,13 @@ abstract class AppLocalizations {
   /// Screen-reader label of the Draw switch's choice klondikeDrawOne.
   ///
   /// In en, this message translates to:
-  /// **'Draw 1 card, from the next game'**
+  /// **'Draw 1 card'**
   String get klondikeDrawOneCard;
 
   /// Screen-reader label of the Draw switch's choice klondikeDrawThree.
   ///
   /// In en, this message translates to:
-  /// **'Draw 3 cards, from the next game'**
+  /// **'Draw 3 cards'**
   String get klondikeDrawThreeCards;
 
   /// Row label in the settings menu, shown in capitals: on which side of the top row the stock and the turned-up cards lie; the four foundations take the other side. Applies at once.
@@ -541,7 +541,7 @@ abstract class AppLocalizations {
   /// Screen-reader label of the chip in the settings that shows the board of new games and opens the board card; name is minesEasy, minesMedium, minesHard, minesExpert or minesCustom.
   ///
   /// In en, this message translates to:
-  /// **'Board: {name}. Choose another, from the next game'**
+  /// **'Board: {name}. Choose another'**
   String minesBoardLabel(String name);
 
   /// Label of the settings row that turns the fair-board check on or off (shown in capitals): with it on, every board can be solved without guessing.
@@ -553,13 +553,13 @@ abstract class AppLocalizations {
   /// Screen-reader label of the No guessing switch's On choice.
   ///
   /// In en, this message translates to:
-  /// **'No guessing on, from the next game'**
+  /// **'No guessing on'**
   String get minesNoGuessOn;
 
   /// Screen-reader label of the No guessing switch's Off choice.
   ///
   /// In en, this message translates to:
-  /// **'No guessing off, from the next game'**
+  /// **'No guessing off'**
   String get minesNoGuessOff;
 
   /// A row of the custom board picker (shown in capitals): how many cells across.
@@ -723,6 +723,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Look: night'**
   String get sessionLookNightLabel;
+
+  /// Question on the card shown when the player changes a game's settings (board, draw count) while a game is being played.
+  ///
+  /// In en, this message translates to:
+  /// **'Start a new game with these settings?'**
+  String get sessionOptionsTitle;
+
+  /// Message under sessionOptionsTitle: what starting now costs, and what happens if the player cancels.
+  ///
+  /// In en, this message translates to:
+  /// **'This game isn\'t finished. It will count as lost. Or keep playing: the new settings start with your next game.'**
+  String get sessionOptionsMessage;
 
   /// Title of the question asked before a started, unfinished game is left for a new one.
   ///

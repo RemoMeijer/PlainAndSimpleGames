@@ -28,6 +28,26 @@ Future<bool> confirmAbandon(
   );
 }
 
+/// Asks whether the options the player just changed should start a new game now, while a game is
+/// being played (it would count as lost). No keeps the game; the options still apply from the
+/// next one.
+Future<bool> confirmOptionsNow(
+  BuildContext context, {
+  required String title,
+  required String action,
+  VoidCallback? onPress,
+}) {
+  final l10n = AppLocalizations.of(context);
+  return _confirm(
+    context,
+    onPress: onPress,
+    title: title,
+    question: l10n.sessionOptionsTitle,
+    message: l10n.sessionOptionsMessage,
+    action: action,
+  );
+}
+
 /// Shows [ConfirmCard] over the screen, as the stats panel shows itself; system back and a tap
 /// outside answer no.
 Future<bool> _confirm(

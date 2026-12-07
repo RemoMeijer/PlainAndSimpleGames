@@ -102,8 +102,8 @@ void main() {
       expect(r.left, switches.first.left);
     }
     for (final (label, selected) in [
-      ('Draw 1 card, from the next game', true),
-      ('Draw 3 cards, from the next game', false),
+      ('Draw 1 card', true),
+      ('Draw 3 cards', false),
       ('Deck on the left', false),
       ('Deck on the right', true),
     ]) {
@@ -143,16 +143,17 @@ void main() {
   });
 
   testWidgets(
-    'Draw is saved at once and survives a reload; it counts from the next deal',
+    'Draw is saved at once and survives a reload; a deal not yet played takes it at once',
     (tester) async {
       final storage = tempStorage();
       final settings = await loadSettings(tester, storage);
       final c = await pumpScreen(tester, settings: settings);
       await _openMenu(tester);
-      await _tapChoice(tester, 'Draw 3 cards, from the next game');
+      await _tapChoice(tester, 'Draw 3 cards');
+      await tester.pumpAndSettle();
 
       expect(settings.optionsFor(rules).draw, DrawCount.three);
-      expect(c.state.draw, DrawCount.one, reason: 'the running game keeps it');
+      expect(c.state.draw, DrawCount.three, reason: 'nothing played yet');
       final selected = tester
           .widget<RetroChipSwitch<DrawCount>>(
             find.byType(RetroChipSwitch<DrawCount>),
@@ -166,12 +167,37 @@ void main() {
         AppStorage(storage.directory),
       );
       expect(reloaded.optionsFor(rules).draw, DrawCount.three);
+    },
+  );
 
-      // Outside the menu, then Deal again: the game has not started, so it deals at once.
-      await _closeMenu(tester);
-      await tester.tap(chip('Deal again'));
+  testWidgets(
+    'mid-game, Draw asks first: Cancel keeps the game, Deal again deals with it',
+    (tester) async {
+      final settings = await loadSettings(tester, tempStorage());
+      final c = await pumpScreen(tester, settings: settings);
+      await tapSlot(tester, c.state, stockPile);
       await tester.pumpAndSettle();
-      expect(c.state.draw, DrawCount.three);
+      expect(c.started, isTrue);
+
+      await _openMenu(tester);
+      await _tapChoice(tester, 'Draw 3 cards');
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Start a new game with these settings?'),
+        findsOneWidget,
+      );
+      await tester.tap(chip('Cancel'));
+      await tester.pumpAndSettle();
+      expect((c.started, c.state.draw), (true, DrawCount.one));
+      expect(settings.optionsFor(rules).draw, DrawCount.three);
+
+      await _openMenu(tester);
+      await _tapChoice(tester, 'Draw 1 card');
+      await tester.pumpAndSettle();
+      // The card's chip, over the toolbar's chip of the same name.
+      await tester.tap(chip('Deal again').last);
+      await tester.pumpAndSettle();
+      expect((c.started, c.state.draw), (false, DrawCount.one));
     },
   );
 

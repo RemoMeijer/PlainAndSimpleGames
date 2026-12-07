@@ -238,11 +238,36 @@ class _KlondikeScreenState extends State<KlondikeScreen>
 
   void _pressSound() => widget.sound.play(SoundEffect.press);
 
-  Future<void> _newGame() async {
+  /// Saves [options] and uses them at once: a game not being played is dealt again; one being
+  /// played asks first (it would count as lost), and keeps going if the player says no, the
+  /// options waiting for the next deal. [menu] is the settings menu's context, closed before
+  /// the question (one card at a time).
+  Future<void> _applyOptions(
+    KlondikeOptions options, {
+    required BuildContext menu,
+  }) async {
+    final rules = _game.rules;
+    if (widget.settings.optionsFor(rules).draw == options.draw) return;
+    widget.settings.setOptions(rules, options);
+    if (_game.started && _game.outcome == Outcome.playing) {
+      SettingsButton.close(menu);
+      final l10n = AppLocalizations.of(context);
+      final now = await confirmOptionsNow(
+        context,
+        title: l10n.klondikeTitle,
+        action: l10n.klondikeDealAgain,
+        onPress: _pressSound,
+      );
+      if (!now || !mounted) return;
+    }
+    await _newGame(asked: true);
+  }
+
+  Future<void> _newGame({bool asked = false}) async {
     if (_motion.isDealing) return;
     final before = _settle();
     // Leaving a started game that isn't over abandons it (docs/ARCHITECTURE.md §6): ask first.
-    if (_game.started && _game.outcome == Outcome.playing) {
+    if (!asked && _game.started && _game.outcome == Outcome.playing) {
       final l10n = AppLocalizations.of(context);
       final confirmed = await confirmAbandon(
         context,
@@ -449,8 +474,9 @@ class _KlondikeScreenState extends State<KlondikeScreen>
             semanticLabel: l10n.klondikeDrawThreeCards,
           ),
         ],
-        onChanged: (draw) =>
-            settings.setOptions(rules, KlondikeOptions(draw: draw)),
+        onChanged: (draw) => unawaited(
+          _applyOptions(KlondikeOptions(draw: draw), menu: context),
+        ),
       ),
       SettingsRow<DeckSide>(
         label: l10n.klondikeSettingDeck,
