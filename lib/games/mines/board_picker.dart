@@ -94,12 +94,16 @@ class _BoardCardState extends State<BoardCard> {
     ) {
       return GestureDetector(
         onLongPressStart: enabled
-            ? (_) => _repeat = Timer.periodic(
-                const Duration(milliseconds: 70),
-                (_) => change(by),
-              )
+            ? (_) {
+                _repeat?.cancel();
+                _repeat = Timer.periodic(
+                  const Duration(milliseconds: 70),
+                  (_) => change(by),
+                );
+              }
             : null,
         onLongPressEnd: (_) => _repeat?.cancel(),
+        onLongPressCancel: () => _repeat?.cancel(),
         child: RetroChipButton(
           semanticLabel: semantic,
           icon: Icon(icon),

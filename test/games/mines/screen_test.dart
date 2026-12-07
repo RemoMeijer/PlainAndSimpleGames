@@ -403,6 +403,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(game.outcome, Outcome.won);
     expect(find.text('Well played'), findsOneWidget);
+    expect(find.textContaining(RegExp(r'^0 MINES LEFT')), findsOneWidget);
     expect(find.text('9 × 9'), findsOneWidget);
     expect(find.text('10 MINES'), findsOneWidget);
     expect(find.text('TIME'), findsOneWidget);

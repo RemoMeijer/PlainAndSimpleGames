@@ -222,7 +222,8 @@ class _MinesScreenState extends State<MinesScreen> {
     final state = _game.state;
     final hud = _MinesHud(
       status: l10n.minesStatus(
-        state.mines - state.flags,
+        // After a win every mine shows flagged (§9), so none are left.
+        _game.outcome == Outcome.won ? 0 : state.mines - state.flags,
         clockText(l10n, _game.elapsedMs),
       ),
       color: colors.msHud,
