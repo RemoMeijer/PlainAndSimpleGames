@@ -265,7 +265,7 @@ class MinesBoardPainter extends CustomPainter {
     return _numerals[(count, color)] ??= TextPainter(
       text: TextSpan(
         // A digit is the same in every language we ship; it is not UI text.
-        text: '$count',
+        text: count.toString(),
         style: TextStyle(
           fontFamily: RetroType.fontFamily,
           fontSize: cell * 0.58,
