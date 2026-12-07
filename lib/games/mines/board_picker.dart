@@ -145,7 +145,7 @@ class _BoardCardState extends State<BoardCard> {
                   SizedBox(
                     width: 52,
                     child: Text(
-                      '$value',
+                      value.toString(),
                       style: number,
                       textAlign: TextAlign.center,
                     ),
