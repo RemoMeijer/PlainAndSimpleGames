@@ -324,7 +324,10 @@ final class SessionController<O, D, S, M> extends ChangeNotifier {
     _generating.value = true;
     port.listen((message) {
       _stopDeal();
-      // The isolate's exit, with no deal before it, means the deal threw; it was reported there.
+      // An uncaught error arrives as [error, stack] (strings) before the exit; the game stays fresh.
+      if (message case [final Object error, final String stack]) {
+        _reportDealError(error, StackTrace.fromString(stack));
+      }
       if (message is! (D,)) return;
       final session = Session(
         rules: rules,
@@ -337,27 +340,35 @@ final class SessionController<O, D, S, M> extends ChangeNotifier {
       _changed();
     });
     unawaited(
-      Isolate.spawn(_dealIn<D>, (
-        port.sendPort,
-        _dealOnFirstMove(_dealsOnFirstMove!, options, seed, group.first),
-      ), onExit: port.sendPort).then(
+      Isolate.spawn(
+        _dealIn<D>,
+        (
+          port.sendPort,
+          _dealOnFirstMove(_dealsOnFirstMove!, options, seed, group.first),
+        ),
+        onExit: port.sendPort,
+        onError: port.sendPort,
+      ).then(
         (isolate) => _port == port
             ? _isolate = isolate
             : isolate.kill(priority: Isolate.immediate),
         onError: (Object error, StackTrace stack) {
           if (_port == port) _stopDeal();
-          FlutterError.reportError(
-            FlutterErrorDetails(
-              exception: error,
-              stack: stack,
-              library: 'session',
-              context: ErrorDescription('while dealing the ${rules.id} game'),
-            ),
-          );
+          _reportDealError(error, stack);
         },
       ),
     );
   }
+
+  void _reportDealError(Object error, StackTrace stack) =>
+      FlutterError.reportError(
+        FlutterErrorDetails(
+          exception: error,
+          stack: stack,
+          library: 'session',
+          context: ErrorDescription('while dealing the ${rules.id} game'),
+        ),
+      );
 
   /// Kills the deal being made, if any, and returns whether there was one.
   bool _stopDeal() {

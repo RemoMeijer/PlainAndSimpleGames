@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:plainsimplegames/platform/storage.dart';
 import 'package:plainsimplegames/session/session_controller.dart';
@@ -17,10 +18,13 @@ typedef _State = ({int mine, int opened});
 /// [slowMs] and then touches [marker], so a test can tell a killed isolate from a finished one.
 final class _FirstTap
     implements Rules<int, int, _State, int>, DealsOnFirstMove<int, int, int> {
-  const _FirstTap({this.slowMs = 0, this.marker});
+  const _FirstTap({this.slowMs = 0, this.marker, this.fails = false});
 
   final int slowMs;
   final String? marker;
+
+  /// The deal throws, as a bug in a game's generator would.
+  final bool fails;
 
   @override
   String get id => 'firsttap';
@@ -40,6 +44,7 @@ final class _FirstTap
   int deal(int o, int seed) => -1;
   @override
   int dealOnFirstMove(int o, int seed, int first) {
+    if (fails) throw StateError('deal broke');
     if (o == 0 && slowMs > 0) {
       final watch = Stopwatch()..start();
       while (watch.elapsedMilliseconds < slowMs) {}
@@ -250,5 +255,17 @@ void main() {
       won: 0,
       bestMs: null,
     ));
+  });
+
+  test('a deal that throws is reported and leaves the game fresh', () async {
+    final reported = <FlutterErrorDetails>[];
+    final previous = FlutterError.onError;
+    FlutterError.onError = reported.add;
+    addTearDown(() => FlutterError.onError = previous);
+    final c = await _load(const _FirstTap(fails: true));
+    c.play([0]);
+    await _dealt(c);
+    expect(c.started, isFalse);
+    expect(reported.single.exception.toString(), contains('deal broke'));
   });
 }
