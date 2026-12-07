@@ -496,53 +496,53 @@ abstract class AppLocalizations {
   /// **'Played, won and best times of every board go back to zero.'**
   String get minesResetMessage;
 
-  /// Label of the settings row that picks the board size of new games (shown in capitals).
+  /// Label of the settings row that shows the board of new games, and the title of the card that picks it (shown in capitals).
   ///
   /// In en, this message translates to:
   /// **'Board'**
   String get minesSettingBoard;
 
-  /// The 9 × 9 board with 10 mines: a choice in the settings (shown in capitals) and a heading in the statistics.
+  /// The 9 × 9 board with 10 mines: a chip on the board card and the settings (shown in capitals), and a heading in the statistics.
   ///
   /// In en, this message translates to:
   /// **'Easy'**
   String get minesEasy;
 
-  /// The 16 × 16 board with 40 mines: a choice in the settings (shown in capitals) and a heading in the statistics.
+  /// The 16 × 16 board with 40 mines: a chip on the board card and the settings (shown in capitals), and a heading in the statistics.
   ///
   /// In en, this message translates to:
   /// **'Medium'**
   String get minesMedium;
 
-  /// The 30 × 16 board with 99 mines: a choice in the settings (shown in capitals) and a heading in the statistics.
+  /// The 30 × 16 board with 99 mines: a chip on the board card and the settings (shown in capitals), and a heading in the statistics.
   ///
   /// In en, this message translates to:
   /// **'Hard'**
   String get minesHard;
 
-  /// The 30 × 24 board with 150 mines: a choice in the settings (shown in capitals) and a heading in the statistics.
+  /// The 30 × 24 board with 150 mines: a chip on the board card and the settings (shown in capitals), and a heading in the statistics.
   ///
   /// In en, this message translates to:
   /// **'Expert'**
   String get minesExpert;
 
-  /// A board of the player's own size: a choice in the settings that opens the size picker (shown in capitals), the picker's title, and a heading in the statistics.
+  /// A board of the player's own size: its name in the settings (shown in capitals) and a heading in the statistics.
   ///
   /// In en, this message translates to:
   /// **'Custom'**
   String get minesCustom;
 
-  /// Screen-reader label of a board choice in the settings; name is minesEasy, minesMedium, minesHard or minesExpert.
+  /// Screen-reader label of a preset chip on the board card; name is minesEasy, minesMedium, minesHard or minesExpert.
   ///
   /// In en, this message translates to:
-  /// **'{name}: {width} by {height}, {mines} mines, from the next game'**
+  /// **'{name}: {width} by {height}, {mines} mines'**
   String minesPresetLabel(String name, int width, int height, int mines);
 
-  /// Screen-reader label of the minesCustom choice in the settings.
+  /// Screen-reader label of the chip in the settings that shows the board of new games and opens the board card; name is minesEasy, minesMedium, minesHard, minesExpert or minesCustom.
   ///
   /// In en, this message translates to:
-  /// **'Custom board: choose the size, from the next game'**
-  String get minesCustomLabel;
+  /// **'Board: {name}. Choose another, from the next game'**
+  String minesBoardLabel(String name);
 
   /// Label of the settings row that turns the fair-board check on or off (shown in capitals): with it on, every board can be solved without guessing.
   ///

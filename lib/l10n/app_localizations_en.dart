@@ -330,12 +330,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String minesPresetLabel(String name, int width, int height, int mines) {
-    return '$name: $width by $height, $mines mines, from the next game';
+    return '$name: $width by $height, $mines mines';
   }
 
   @override
-  String get minesCustomLabel =>
-      'Custom board: choose the size, from the next game';
+  String minesBoardLabel(String name) {
+    return 'Board: $name. Choose another, from the next game';
+  }
 
   @override
   String get minesSettingNoGuess => 'No guessing';

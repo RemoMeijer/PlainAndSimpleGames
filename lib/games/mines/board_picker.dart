@@ -12,11 +12,23 @@ import '../../retro/shape.dart';
 import '../../retro/type.dart';
 import '../../session/confirm_card.dart';
 
-/// Asks for a custom board, starting from [start]: width, height and mines within the limits of
-/// docs/games/mines.md §2, on a printed card like a confirmation (look.md §8.8). Returns the
-/// board chosen (its `noGuess` is [start]'s), or null when the player cancels. [onPress] is the
-/// screen's press sound.
-Future<MinesOptions?> pickCustomBoard(
+/// The name of a board in the app's words: the preset its stats key names, or Custom.
+String boardName(AppLocalizations l10n, String statsKey) => switch (statsKey) {
+  'easy' => l10n.minesEasy,
+  'medium' => l10n.minesMedium,
+  'hard' => l10n.minesHard,
+  'expert' => l10n.minesExpert,
+  _ => l10n.minesCustom,
+};
+
+/// Asks for the board of new games, starting from [start], on a printed card like a
+/// confirmation (look.md §8.8): the four presets, and width, height and mines within the limits
+/// of docs/games/mines.md §2 for a custom size. Returns the board chosen (its `noGuess` is
+/// [start]'s), or null when the player cancels. [onPress] is the screen's press sound.
+///
+/// A card rather than a switch in the settings menu: five choices don't fit a switch at a
+/// readable size in the menu's width.
+Future<MinesOptions?> pickBoard(
   BuildContext context,
   MinesOptions start, {
   VoidCallback? onPress,
@@ -31,22 +43,23 @@ Future<MinesOptions?> pickCustomBoard(
     transitionDuration: const Duration(milliseconds: 160),
     transitionBuilder: (context, animation, _, child) =>
         FadeTransition(opacity: animation, child: child),
-    pageBuilder: (context, _, _) => over(CustomBoardCard(start: start)),
+    pageBuilder: (context, _, _) => over(BoardCard(start: start)),
   );
 }
 
-/// The card of [pickCustomBoard]: a row of − and + chips per number, Cancel and the action.
-/// Holding a chip repeats it, so a big board needs no hundred taps.
-class CustomBoardCard extends StatefulWidget {
-  const CustomBoardCard({required this.start, super.key});
+/// The card of [pickBoard]: a chip per preset, lit when the size is that preset's, a row of −
+/// and + chips per number, Cancel and the action. Holding − or + repeats it, so a big board
+/// needs no hundred taps.
+class BoardCard extends StatefulWidget {
+  const BoardCard({required this.start, super.key});
 
   final MinesOptions start;
 
   @override
-  State<CustomBoardCard> createState() => _CustomBoardCardState();
+  State<BoardCard> createState() => _BoardCardState();
 }
 
-class _CustomBoardCardState extends State<CustomBoardCard> {
+class _BoardCardState extends State<BoardCard> {
   late int _width = widget.start.width;
   late int _height = widget.start.height;
   late int _mines = widget.start.mines;
@@ -103,15 +116,45 @@ class _CustomBoardCardState extends State<CustomBoardCard> {
       void Function(int by) change,
     ) => Padding(
       padding: const EdgeInsets.symmetric(vertical: 4),
+      // Label and steppers each shrink at large text rather than overflow.
       child: Row(
         children: [
-          Expanded(child: Text(what.toUpperCase(), style: label)),
-          step(Icons.remove, l10n.minesLess(what), -1, change, value > min),
-          SizedBox(
-            width: 52,
-            child: Text('$value', style: number, textAlign: TextAlign.center),
+          Expanded(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(what.toUpperCase(), style: label),
+            ),
           ),
-          step(Icons.add, l10n.minesMore(what), 1, change, value < max),
+          const SizedBox(width: 8),
+          Expanded(
+            flex: 2,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerRight,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  step(
+                    Icons.remove,
+                    l10n.minesLess(what),
+                    -1,
+                    change,
+                    value > min,
+                  ),
+                  SizedBox(
+                    width: 52,
+                    child: Text(
+                      '$value',
+                      style: number,
+                      textAlign: TextAlign.center,
+                    ),
+                  ),
+                  step(Icons.add, l10n.minesMore(what), 1, change, value < max),
+                ],
+              ),
+            ),
+          ),
         ],
       ),
     );
@@ -120,7 +163,7 @@ class _CustomBoardCardState extends State<CustomBoardCard> {
       scopesRoute: true,
       namesRoute: true,
       explicitChildNodes: true,
-      label: l10n.minesCustom,
+      label: l10n.minesSettingBoard,
       child: CustomPaint(
         painter: PrintedCardPainter(colors, radius: RetroShape.radiusLid + 2),
         child: SizedBox(
@@ -135,10 +178,36 @@ class _CustomBoardCardState extends State<CustomBoardCard> {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Text(
-                      l10n.minesCustom.toUpperCase(),
+                      l10n.minesSettingBoard.toUpperCase(),
                       style: RetroType.winCaption.copyWith(
                         color: colors.ink.withValues(alpha: 0.55),
                       ),
+                    ),
+                    const SizedBox(height: 12),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      alignment: WrapAlignment.center,
+                      children: [
+                        for (final (key, width, height, mines) in presets)
+                          RetroChipButton(
+                            semanticLabel: l10n.minesPresetLabel(
+                              boardName(l10n, key),
+                              width,
+                              height,
+                              mines,
+                            ),
+                            label: boardName(l10n, key),
+                            accent:
+                                (_width, _height, _mines) ==
+                                (width, height, mines),
+                            onPressed: () => _set(
+                              width: width,
+                              height: height,
+                              mines: mines,
+                            ),
+                          ),
+                      ],
                     ),
                     const SizedBox(height: 12),
                     row(
@@ -173,17 +242,21 @@ class _CustomBoardCardState extends State<CustomBoardCard> {
                           label: l10n.sessionCancel,
                           onPressed: () => Navigator.pop(context),
                         ),
-                        RetroChipButton(
-                          semanticLabel: l10n.minesCustomDone,
-                          label: l10n.minesCustomDone,
-                          accent: true,
-                          onPressed: () => Navigator.pop(
-                            context,
-                            MinesOptions(
-                              width: _width,
-                              height: _height,
-                              mines: _mines,
-                              noGuess: widget.start.noGuess,
+                        // Shrinks at large text rather than overflow the card.
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: RetroChipButton(
+                            semanticLabel: l10n.minesCustomDone,
+                            label: l10n.minesCustomDone,
+                            accent: true,
+                            onPressed: () => Navigator.pop(
+                              context,
+                              MinesOptions(
+                                width: _width,
+                                height: _height,
+                                mines: _mines,
+                                noGuess: widget.start.noGuess,
+                              ),
                             ),
                           ),
                         ),

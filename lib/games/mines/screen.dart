@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 import 'package:plainsimplegames_core/engine/rules.dart';
@@ -22,7 +23,7 @@ import '../../session/sound_effects.dart';
 import '../../session/stats_panel.dart';
 import '../../session/win_card.dart';
 import 'board.dart';
-import 'custom_picker.dart';
+import 'board_picker.dart';
 
 typedef MinesController =
     SessionController<MinesOptions, MinesDeal, MinesState, MinesMove>;
@@ -188,7 +189,19 @@ class _MinesScreenState extends State<MinesScreen> {
       alignment: align,
       child: FittedBox(fit: BoxFit.scaleDown, child: child),
     );
-    Widget rail(List<Widget> top, List<Widget> bottom) => Padding(
+    // As wide as the widest labelled chip at 1× text: larger text shrinks the chips, not the
+    // board (as Solitaire's rails, look.md §8.1).
+    final railWidth =
+        [
+          l10n.sessionHome,
+          l10n.sessionSettings,
+          l10n.sessionStatistics,
+          l10n.minesNewGame,
+          l10n.minesFlagMode,
+        ].map(RetroChipButton.widthWithLabel).reduce(math.max) +
+        2 * _inset;
+    Widget rail(List<Widget> top, List<Widget> bottom) => Container(
+      width: railWidth,
       padding: const EdgeInsets.all(_inset),
       child: fitted(
         IntrinsicWidth(
@@ -280,59 +293,26 @@ class _MinesScreenState extends State<MinesScreen> {
     final settings = widget.settings;
     final rules = _game.rules;
     final now = settings.optionsFor(rules);
-    final names = {
-      'easy': l10n.minesEasy,
-      'medium': l10n.minesMedium,
-      'hard': l10n.minesHard,
-      'expert': l10n.minesExpert,
-    };
-    MinesOptions sized(int width, int height, int mines) => MinesOptions(
-      width: width,
-      height: height,
-      mines: mines,
-      noGuess: now.noGuess,
-    );
+    final key = rules.statsKey(now);
     return [
+      // One lit chip naming the board; it opens the board card (see pickBoard).
       SettingsRow<String>(
         label: l10n.minesSettingBoard,
-        value: rules.statsKey(now),
+        value: key,
         choices: [
-          for (final (key, width, height, mines) in presets)
-            (
-              value: key,
-              label: names[key]!,
-              semanticLabel: l10n.minesPresetLabel(
-                names[key]!,
-                width,
-                height,
-                mines,
-              ),
-            ),
           (
-            value: 'custom',
-            label: l10n.minesCustom,
-            semanticLabel: l10n.minesCustomLabel,
+            value: key,
+            label: boardName(l10n, key),
+            semanticLabel: l10n.minesBoardLabel(boardName(l10n, key)),
           ),
         ],
-        onChanged: (key) async {
-          if (key != 'custom') {
-            final (_, width, height, mines) = presets.firstWhere(
-              (p) => p.$1 == key,
-            );
-            settings.setOptions(rules, sized(width, height, mines));
-            return;
-          }
-          final picked = await pickCustomBoard(
+        onChanged: (_) async {
+          final picked = await pickBoard(
             this.context,
             now,
             onPress: _pressSound,
           );
-          if (picked != null) {
-            settings.setOptions(
-              rules,
-              sized(picked.width, picked.height, picked.mines),
-            );
-          }
+          if (picked != null) settings.setOptions(rules, picked);
         },
       ),
       SettingsRow<bool>(

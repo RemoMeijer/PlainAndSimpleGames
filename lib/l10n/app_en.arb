@@ -428,37 +428,37 @@
 
   "minesSettingBoard": "Board",
   "@minesSettingBoard": {
-    "description": "Label of the settings row that picks the board size of new games (shown in capitals)."
+    "description": "Label of the settings row that shows the board of new games, and the title of the card that picks it (shown in capitals)."
   },
 
   "minesEasy": "Easy",
   "@minesEasy": {
-    "description": "The 9 × 9 board with 10 mines: a choice in the settings (shown in capitals) and a heading in the statistics."
+    "description": "The 9 × 9 board with 10 mines: a chip on the board card and the settings (shown in capitals), and a heading in the statistics."
   },
 
   "minesMedium": "Medium",
   "@minesMedium": {
-    "description": "The 16 × 16 board with 40 mines: a choice in the settings (shown in capitals) and a heading in the statistics."
+    "description": "The 16 × 16 board with 40 mines: a chip on the board card and the settings (shown in capitals), and a heading in the statistics."
   },
 
   "minesHard": "Hard",
   "@minesHard": {
-    "description": "The 30 × 16 board with 99 mines: a choice in the settings (shown in capitals) and a heading in the statistics."
+    "description": "The 30 × 16 board with 99 mines: a chip on the board card and the settings (shown in capitals), and a heading in the statistics."
   },
 
   "minesExpert": "Expert",
   "@minesExpert": {
-    "description": "The 30 × 24 board with 150 mines: a choice in the settings (shown in capitals) and a heading in the statistics."
+    "description": "The 30 × 24 board with 150 mines: a chip on the board card and the settings (shown in capitals), and a heading in the statistics."
   },
 
   "minesCustom": "Custom",
   "@minesCustom": {
-    "description": "A board of the player's own size: a choice in the settings that opens the size picker (shown in capitals), the picker's title, and a heading in the statistics."
+    "description": "A board of the player's own size: its name in the settings (shown in capitals) and a heading in the statistics."
   },
 
-  "minesPresetLabel": "{name}: {width} by {height}, {mines} mines, from the next game",
+  "minesPresetLabel": "{name}: {width} by {height}, {mines} mines",
   "@minesPresetLabel": {
-    "description": "Screen-reader label of a board choice in the settings; name is minesEasy, minesMedium, minesHard or minesExpert.",
+    "description": "Screen-reader label of a preset chip on the board card; name is minesEasy, minesMedium, minesHard or minesExpert.",
     "placeholders": {
       "name": {
         "type": "String"
@@ -475,9 +475,14 @@
     }
   },
 
-  "minesCustomLabel": "Custom board: choose the size, from the next game",
-  "@minesCustomLabel": {
-    "description": "Screen-reader label of the minesCustom choice in the settings."
+  "minesBoardLabel": "Board: {name}. Choose another, from the next game",
+  "@minesBoardLabel": {
+    "description": "Screen-reader label of the chip in the settings that shows the board of new games and opens the board card; name is minesEasy, minesMedium, minesHard, minesExpert or minesCustom.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
   },
 
   "minesSettingNoGuess": "No guessing",
