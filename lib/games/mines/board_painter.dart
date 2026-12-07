@@ -216,20 +216,25 @@ class MinesBoardPainter extends CustomPainter {
       ..drawLine(const Offset(.8, .2), const Offset(.2, .8), _line);
   }
 
-  /// A ring with eight short spokes, in the unit square.
+  /// A solid ball with eight short spikes and a small highlight, in the unit square: a filled
+  /// shape stays readable on small cells, where a thin ring fades (PO, 2026-12-07).
   static void _mine(Canvas canvas, double stroke, Color color) {
     _line
       ..color = color
       ..strokeWidth = stroke;
-    _ring
-      ..color = color
-      ..strokeWidth = stroke;
+    _solid.color = color;
     const centre = Offset(.5, .5);
-    canvas.drawCircle(centre, .17, _ring);
     for (var k = 0; k < 8; k++) {
       final d = Offset.fromDirection(k * math.pi / 4);
-      canvas.drawLine(centre + d * .17, centre + d * .31, _line);
+      canvas.drawLine(centre + d * .18, centre + d * .34, _line);
     }
+    canvas.drawCircle(centre, .21, _solid);
+    // The highlight: lighter on a dark ball, darker on a light one (the night mine, the one that
+    // went off).
+    _solid.color = color.computeLuminance() < .5
+        ? Color.lerp(color, const Color(0xFFFFFFFF), .55)!
+        : Color.lerp(color, const Color(0xFF000000), .3)!;
+    canvas.drawCircle(const Offset(.43, .43), .055, _solid);
   }
 
   /// The light (top, left) and dark (bottom, right) bevel of a tile in the unit square, [b] wide,
@@ -340,7 +345,7 @@ final _fill = Paint();
 final _line = Paint()
   ..style = PaintingStyle.stroke
   ..strokeCap = StrokeCap.round;
-final _ring = Paint()..style = PaintingStyle.stroke;
+final _solid = Paint();
 final _cloth = Path()
   ..moveTo(.42, .2)
   ..lineTo(.76, .35)

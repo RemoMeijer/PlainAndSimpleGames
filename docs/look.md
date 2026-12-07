@@ -868,8 +868,8 @@ so the field is quiet and the numbers carry the colour. Sudoku's cover has its o
 - **Flag:** a line-drawn pennant (pole `ms-flag-pole`, cloth `ms-flag`) straight on the closed
   tile, no disc; it lifts and settles like a card, with `place`. At night the cloth is lighter so
   it reads on the dark tile.
-- **Mine:** a small line drawing in `ms-mine` (a ring with eight short spokes, 2 pt strokes),
-  shown on open cells after a loss. **The mine that went off:** the same drawing in `#FFFCF6` on
+- **Mine:** a solid ball in `ms-mine` with eight short spikes and a small highlight (top left,
+  lighter on a dark ball, darker on a light one), shown on open cells after a loss. **The mine that went off:** the same ball in `#FFFCF6` on
   an `ms-exploded` cell. **A wrong flag** (after a loss): the flag with an `ms-flag-pole` cross.
 - **Win:** the same win card with time and board size, no cascade; the remaining mines show as
   flags (display only).
