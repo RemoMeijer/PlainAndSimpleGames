@@ -209,8 +209,8 @@ the clips are the existing ones (docs/look.md §11) until the PO asks for a new 
 - **Tap** = reveal. **Long-press** = flag on/off (short vibration). **Tap on an open number** =
   chord, when legal; otherwise nothing.
 - A **flag-mode chip** swaps tap and long-press.
-- Before the deal (`dealt` false) only a tap that would reveal does anything: it starts the deal
-  (§4.4). Long-press does nothing yet.
+- Before the deal (`dealt` false) a tap reveals and starts the deal (§4.4), also in flag mode
+  (nothing can be flagged yet). Long-press does nothing yet.
 - **No double-tap** (docs/ARCHITECTURE.md §8). **Pinch-zoom and pan** (Flutter's
   `InteractiveViewer`); a finger that pans or pinches never also taps.
 - The board is **one `CustomPainter`** with one gesture detector; a tap position maps to a cell

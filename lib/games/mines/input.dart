@@ -6,10 +6,11 @@ import 'package:plainsimplegames_core/games/mines/state.dart';
 const _rules = MinesRules();
 
 /// The move a tap on [cell] plays in [state] (docs/games/mines.md §7): reveal, or chord on an
-/// open number; with [flagMode] on, the flag instead. Before the deal only the reveal, which the
-/// session deals around (§4.4). Null when the tap means nothing.
+/// open number; with [flagMode] on, the flag instead. Before the deal a tap always reveals, flag
+/// mode or not (nothing can be flagged yet), and the session deals around it (§4.4). Null when the
+/// tap means nothing.
 MinesMove? tapMove(MinesState state, int cell, {bool flagMode = false}) {
-  if (!state.dealt) return flagMode ? null : MinesMove.reveal(cell);
+  if (!state.dealt) return MinesMove.reveal(cell);
   return flagMode ? _flag(state, cell) : _open(state, cell);
 }
 

@@ -144,7 +144,9 @@ void main() {
     await pump(tester, fresh, flagMode: true);
     await tester.tapAt(at(tester, 10));
     await tester.longPressAt(at(tester, 10));
-    expect(played, isEmpty);
+    expect(played, [
+      [const MinesMove.reveal(10)],
+    ]);
   });
 
   testWidgets('a pan or a pinch never taps or long-presses', (tester) async {
