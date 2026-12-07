@@ -100,9 +100,9 @@ is used. Values for light and for the night edition (§12):
 | Blush | `#F2C2BB` | `#F3B6AE` | circles on covers and backs, the win circle |
 | Teal mist (black-suit disc) | `#D5E8E2` | `#C9E0DA` | the disc behind black pips |
 | Rose mist (red-suit disc) | `#F9DCD6` | `#F2CDC6` | the disc behind red pips |
-| Sky | `#CADDF0` (edge `#97B3CF`) | `#22324A` (edge `#0F1826`) | Minesweeper cover |
+| Sky | `#CADDF0` (edge `#97B3CF`) | `#22324A` (edge `#0F1826`) | Minesweeper cover and table |
 | Butter | `#F5E4B0` | `#EAD79C` | Minesweeper circle |
-| Sage (reserve) | `#CDDFBD` | about 10 % lighter | later games |
+| Sage | `#CDDFBD` | about 10 % lighter | Sudoku cover, from Minesweeper's look task on (D64); until then a reserve |
 | Lilac (reserve) | `#DDD1EE` | about 10 % lighter | later games |
 
 ### 3.2 Every token, light and night
@@ -808,7 +808,9 @@ same lightness, the covers next to each other on the home screen still look like
 ### 13.2 Minesweeper on the same system
 
 The `ms-*` tokens (cover only, for now) are also Sudoku's, whose coming-soon cover is on the home
-screen (§7.2).
+screen (§7.2). When Minesweeper's look is built, Sudoku's cover moves to sage, so each game has
+its own colour (D64); Minesweeper keeps sky and butter. The rest of this section is a sketch:
+that task fills it in with the PO.
 
 Planned colours: table sky `#CADDF0`, cover sky with a butter circle, ink accent. On the board:
 

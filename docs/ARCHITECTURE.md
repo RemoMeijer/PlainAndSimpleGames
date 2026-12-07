@@ -117,7 +117,7 @@ abstract interface class Rules<O, D, S, M> {
   D deal(O o, int seed);          // the ONLY random step; returns plain data
   Object? encodeDeal(D d);
   D decodeDeal(Object? json);     // throws FormatException on bad input
-  S start(O o, D deal);           // deterministic
+  S start(O o, D deal);           // deterministic; FormatException if deal doesn't fit o
 
   int encodeMove(M m);
   M? decodeMove(int code);        // null = not a valid move code
@@ -138,12 +138,23 @@ Principles:
 - **Moves are small values.** An extension type over `int`, with typed getters. Encoding is the
   int itself; every code is non-negative and below 2^32.
 - **Options vs preferences.** `start` copies into the state everything `apply` needs. Settings
-  the player can change mid-game (question marks, sound) never change what a saved
+  the player can change mid-game (flag mode, sound) never change what a saved
   move means: a move states its result, and the app decides which move a tap means.
 - **Total functions on untrusted input.** Saved data can be garbage. `decodeMove` returns null,
-  `isLegal` returns false, decoders throw `FormatException`; nothing else may throw.
+  `isLegal` returns false, decoders throw `FormatException`, and so does `start` for a decoded
+  deal that doesn't fit the decoded options (`SaveCodec` refuses that save); nothing else may
+  throw.
+- **A deal that waits for the first move.** Some games can only deal once they know the first
+  move (Minesweeper: the first tap must open an area, and a no-guess board depends on where it
+  starts). Such a game's rules also implement the optional interface
+  `DealsOnFirstMove<O, D, M>` with `D dealOnFirstMove(O o, int seed, M first)`. Its `deal`
+  returns an *empty* deal whose start state refuses every move: it can be shown and saved,
+  never played. On the first move the app makes the real deal with `dealOnFirstMove` (off the
+  UI thread; it may take a while), starts a new `Session` from it and plays that move as the
+  first group, so live play is exactly deal → start → apply(first) and a save replays the same.
+  `Rules` and `Session` don't change, and games that don't wait don't implement it.
 - Things that exist only when a second game needs them (rule of two, §9): hint and auto-play
-  interfaces, a deal that waits for the first move (Minesweeper), shared event types.
+  interfaces, shared event types.
 
 ## 5. The engine (`core/lib/engine/`)
 
@@ -160,7 +171,7 @@ Principles:
 
 | State | Meaning | Stats |
 |-------|---------|-------|
-| Fresh | Dealt, not started | Not counted. "New game" re-deals. |
+| Fresh | Dealt (or an empty deal, for a game that deals on its first move, §4), not started | Not counted. "New game" re-deals. |
 | Playing | Started, `outcome` is playing | Not recorded yet; the clock runs while on screen. |
 | Won / Lost | `outcome` says so | Played + result recorded; the save holds the finished game until the next deal is saved over it. |
 | Abandoned | New game or Give up while Playing | Recorded as played + lost, after a confirmation. |
