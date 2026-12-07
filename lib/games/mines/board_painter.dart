@@ -77,6 +77,7 @@ class MinesBoardPainter extends CustomPainter {
     required this.layout,
     required this.colors,
     required this.l10n,
+    required this.textDirection,
     required this.onTap,
   });
 
@@ -84,6 +85,9 @@ class MinesBoardPainter extends CustomPainter {
   final MinesLayout layout;
   final RetroColors colors;
   final AppLocalizations l10n;
+
+  /// The labels' reading direction.
+  final TextDirection textDirection;
 
   /// Called with the core index of a cell a screen reader activates.
   final void Function(int cell) onTap;
@@ -297,6 +301,7 @@ class MinesBoardPainter extends CustomPainter {
           rect: layout.cellRect(i),
           properties: SemanticsProperties(
             label: minesCellLabel(l10n, state, layout, outcome, i),
+            textDirection: textDirection,
             onTap: () => onTap(i),
           ),
         ),
@@ -313,6 +318,7 @@ class MinesBoardPainter extends CustomPainter {
   bool shouldRebuildSemantics(MinesBoardPainter oldDelegate) =>
       shouldRepaint(oldDelegate) ||
       !identical(oldDelegate.l10n, l10n) ||
+      oldDelegate.textDirection != textDirection ||
       oldDelegate.onTap != onTap;
 }
 

@@ -44,6 +44,7 @@ class MinesBoard extends StatelessWidget {
                 layout: layout,
                 colors: RetroColors.of(context),
                 l10n: AppLocalizations.of(context),
+                textDirection: Directionality.of(context),
                 onTap: onTap,
               ),
             ),
