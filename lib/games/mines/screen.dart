@@ -240,8 +240,14 @@ class _MinesScreenState extends State<MinesScreen> {
             duration: MediaQuery.disableAnimationsOf(context)
                 ? Duration.zero
                 : winRise,
-            builder: (context, progress, card) =>
-                WinEntrance(progress: progress, top: _winTop, child: card!),
+            builder: (context, progress, card) => LayoutBuilder(
+              // Centred over the board on a tall screen, never higher than on Solitaire.
+              builder: (context, box) => WinEntrance(
+                progress: progress,
+                top: math.max(_winTop, box.maxHeight / 2 - _winHalfHeight),
+                child: card!,
+              ),
+            ),
             child: WinCard(
               title: l10n.minesTitle,
               headline: l10n.minesWon,
@@ -344,7 +350,12 @@ class _MinesScreenState extends State<MinesScreen> {
               ),
               Expanded(child: board),
               Padding(
-                padding: const EdgeInsets.fromLTRB(_inset, 0, _inset, _gap),
+                padding: const EdgeInsets.fromLTRB(
+                  _inset,
+                  0,
+                  _inset,
+                  _bottomGap,
+                ),
                 child: Row(
                   children: [
                     Expanded(child: fitted(flag, Alignment.centerLeft)),
@@ -445,8 +456,15 @@ class _MinesScreenState extends State<MinesScreen> {
   /// How far down the screen the win card lies: over the board, as on Solitaire (look.md §9).
   static const _winTop = 130.0;
 
+  /// About half the win card's height, to centre it.
+  static const _winHalfHeight = 190.0;
+
   static const _inset = 14.0;
   static const _gap = 8.0;
+
+  /// Upright, the bottom chips sit this far above the safe area, clear of the gesture bar (as on
+  /// Solitaire).
+  static const _bottomGap = 26.0;
 }
 
 /// The title and, under it, mines left and the clock (look.md §5), centred.

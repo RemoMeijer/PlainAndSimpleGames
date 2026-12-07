@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:plainsimplegames_core/games/mines/move.dart';
@@ -44,6 +45,10 @@ class MinesBoard extends StatelessWidget {
     onMove([move]);
   }
 
+  /// How long a press must last to place a flag: Flutter's 500 ms default made flagging slow, and
+  /// a press let go just short of it opened the cell instead (PO, 2026-12-07).
+  static const flagHold = Duration(milliseconds: 300);
+
   /// Room around the board for its shadow (look.md §4.2: `1 3 5`).
   static const margin = 2 * RetroShape.spacing;
 
@@ -55,33 +60,48 @@ class MinesBoard extends StatelessWidget {
         state.height,
         const EdgeInsets.all(margin).deflateSize(constraints.biggest),
       );
-      return InteractiveViewer(
-        maxScale: layout.maxScale,
-        child: Center(
-          child: GestureDetector(
-            // Single tap and long-press only: InteractiveViewer's pan and pinch win the gesture
-            // arena once a finger moves past the slop, and then neither of these fires.
-            onTapUp: (details) {
-              final cell = layout.cellAt(details.localPosition);
-              if (cell != null) _tap(cell);
-            },
-            onLongPressStart: (details) {
-              final cell = layout.cellAt(details.localPosition);
-              if (cell != null) _longPress(cell);
-            },
-            // Its own layer, so the clock ticking above, a pinch or the win card don't repaint the cells.
-            child: RepaintBoundary(
-              child: CustomPaint(
-                size: layout.size,
-                painter: MinesBoardPainter(
-                  state: state,
-                  layout: layout,
-                  colors: RetroColors.of(context),
-                  l10n: AppLocalizations.of(context),
-                  textDirection: Directionality.of(context),
-                  onTap: _tap,
-                  onLongPress: _longPress,
-                  flagMode: flagMode,
+      return _CountFingers(
+        builder: (fingers) => InteractiveViewer(
+          maxScale: layout.maxScale,
+          child: Center(
+            child: RawGestureDetector(
+              // Single tap and long-press only: InteractiveViewer's pan and pinch win the gesture
+              // arena once a finger moves past the slop, and then neither of these fires.
+              gestures: {
+                TapGestureRecognizer:
+                    GestureRecognizerFactoryWithHandlers<TapGestureRecognizer>(
+                      TapGestureRecognizer.new,
+                      (t) => t.onTapUp = (details) {
+                        final cell = layout.cellAt(details.localPosition);
+                        if (cell != null) _tap(cell);
+                      },
+                    ),
+                LongPressGestureRecognizer:
+                    GestureRecognizerFactoryWithHandlers<
+                      LongPressGestureRecognizer
+                    >(
+                      () => LongPressGestureRecognizer(duration: flagHold),
+                      (l) => l.onLongPressStart = (details) {
+                        final cell = layout.cellAt(details.localPosition);
+                        // A finger held still while another starts a pinch is no flag.
+                        if (cell != null && fingers.down < 2) _longPress(cell);
+                      },
+                    ),
+              },
+              // Its own layer, so the clock ticking above, a pinch or the win card don't repaint the cells.
+              child: RepaintBoundary(
+                child: CustomPaint(
+                  size: layout.size,
+                  painter: MinesBoardPainter(
+                    state: state,
+                    layout: layout,
+                    colors: RetroColors.of(context),
+                    l10n: AppLocalizations.of(context),
+                    textDirection: Directionality.of(context),
+                    onTap: _tap,
+                    onLongPress: _longPress,
+                    flagMode: flagMode,
+                  ),
                 ),
               ),
             ),
@@ -89,5 +109,32 @@ class MinesBoard extends StatelessWidget {
         ),
       );
     },
+  );
+}
+
+/// How many fingers are on the board right now.
+final class _Fingers {
+  int down = 0;
+}
+
+/// Counts the fingers on its child, kept across rebuilds (the clock rebuilds the board each second).
+class _CountFingers extends StatefulWidget {
+  const _CountFingers({required this.builder});
+
+  final Widget Function(_Fingers fingers) builder;
+
+  @override
+  State<_CountFingers> createState() => _CountFingersState();
+}
+
+class _CountFingersState extends State<_CountFingers> {
+  final _fingers = _Fingers();
+
+  @override
+  Widget build(BuildContext context) => Listener(
+    onPointerDown: (_) => _fingers.down++,
+    onPointerUp: (_) => _fingers.down--,
+    onPointerCancel: (_) => _fingers.down--,
+    child: widget.builder(_fingers),
   );
 }

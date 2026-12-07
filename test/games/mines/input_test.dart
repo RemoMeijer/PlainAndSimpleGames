@@ -149,6 +149,20 @@ void main() {
     ]);
   });
 
+  testWidgets('a 350 ms hold is enough for a flag (not Flutter\'s 500 ms)', (
+    tester,
+  ) async {
+    await pump(tester, _dealt());
+    final finger = await tester.startGesture(at(tester, 40));
+    await tester.pump(const Duration(milliseconds: 350));
+    await finger.up();
+    await tester.pump();
+    expect(played, [
+      [const MinesMove.flag(40, on: true)],
+    ]);
+    expect(haptics, isNotEmpty);
+  });
+
   testWidgets('a pan or a pinch never taps or long-presses', (tester) async {
     await pump(tester, _dealt());
     await tester.dragFrom(at(tester, 40), const Offset(60, 0));
