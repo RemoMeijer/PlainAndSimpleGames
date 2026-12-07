@@ -448,6 +448,156 @@ abstract class AppLocalizations {
   /// **'{count, plural, =1{1 mine next to it} other{{count} mines next to it}}'**
   String minesCellCount(int count);
 
+  /// The name of the game Minesweeper: shown on the home screen and in the game's title bar.
+  ///
+  /// In en, this message translates to:
+  /// **'Minesweeper'**
+  String get minesTitle;
+
+  /// Subtitle on Minesweeper's cover on the home screen, shown in spaced capitals.
+  ///
+  /// In en, this message translates to:
+  /// **'Classic · No guessing'**
+  String get minesCoverSubtitle;
+
+  /// Tag at the top right of Minesweeper's cover on the home screen, shown in spaced capitals: how many people play.
+  ///
+  /// In en, this message translates to:
+  /// **'1 player'**
+  String get minesCoverPlayers;
+
+  /// Under the title of the Minesweeper screen: the mines not yet flagged (mines minus flags; may be below zero when too many flags are placed) and the play time, a sessionClock.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 mine left} other{{count} mines left}} · {time}'**
+  String minesStatus(int count, String time);
+
+  /// The chip that deals a new Minesweeper game (shown in capitals), and its screen-reader label. Asks first when a game is being played.
+  ///
+  /// In en, this message translates to:
+  /// **'New game'**
+  String get minesNewGame;
+
+  /// The chip that switches taps between opening cells and placing flags (shown in capitals).
+  ///
+  /// In en, this message translates to:
+  /// **'Flag'**
+  String get minesFlagMode;
+
+  /// Screen-reader label of the minesFlagMode chip; the screen reader adds whether it is on.
+  ///
+  /// In en, this message translates to:
+  /// **'Flag mode'**
+  String get minesFlagModeLabel;
+
+  /// Body of the Reset statistics question on Minesweeper's statistics panel: what the reset wipes.
+  ///
+  /// In en, this message translates to:
+  /// **'Played, won and best times of every board go back to zero.'**
+  String get minesResetMessage;
+
+  /// Label of the settings row that picks the board size of new games (shown in capitals).
+  ///
+  /// In en, this message translates to:
+  /// **'Board'**
+  String get minesSettingBoard;
+
+  /// The 9 × 9 board with 10 mines: a choice in the settings (shown in capitals) and a heading in the statistics.
+  ///
+  /// In en, this message translates to:
+  /// **'Easy'**
+  String get minesEasy;
+
+  /// The 16 × 16 board with 40 mines: a choice in the settings (shown in capitals) and a heading in the statistics.
+  ///
+  /// In en, this message translates to:
+  /// **'Medium'**
+  String get minesMedium;
+
+  /// The 30 × 16 board with 99 mines: a choice in the settings (shown in capitals) and a heading in the statistics.
+  ///
+  /// In en, this message translates to:
+  /// **'Hard'**
+  String get minesHard;
+
+  /// The 30 × 24 board with 150 mines: a choice in the settings (shown in capitals) and a heading in the statistics.
+  ///
+  /// In en, this message translates to:
+  /// **'Expert'**
+  String get minesExpert;
+
+  /// A board of the player's own size: a choice in the settings that opens the size picker (shown in capitals), the picker's title, and a heading in the statistics.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom'**
+  String get minesCustom;
+
+  /// Screen-reader label of a board choice in the settings; name is minesEasy, minesMedium, minesHard or minesExpert.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}: {width} by {height}, {mines} mines, from the next game'**
+  String minesPresetLabel(String name, int width, int height, int mines);
+
+  /// Screen-reader label of the minesCustom choice in the settings.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom board: choose the size, from the next game'**
+  String get minesCustomLabel;
+
+  /// Label of the settings row that turns the fair-board check on or off (shown in capitals): with it on, every board can be solved without guessing.
+  ///
+  /// In en, this message translates to:
+  /// **'No guessing'**
+  String get minesSettingNoGuess;
+
+  /// Screen-reader label of the No guessing switch's On choice.
+  ///
+  /// In en, this message translates to:
+  /// **'No guessing on, from the next game'**
+  String get minesNoGuessOn;
+
+  /// Screen-reader label of the No guessing switch's Off choice.
+  ///
+  /// In en, this message translates to:
+  /// **'No guessing off, from the next game'**
+  String get minesNoGuessOff;
+
+  /// A row of the custom board picker (shown in capitals): how many cells across.
+  ///
+  /// In en, this message translates to:
+  /// **'Width'**
+  String get minesWidth;
+
+  /// A row of the custom board picker (shown in capitals): how many cells down.
+  ///
+  /// In en, this message translates to:
+  /// **'Height'**
+  String get minesHeight;
+
+  /// A row of the custom board picker (shown in capitals): how many mines.
+  ///
+  /// In en, this message translates to:
+  /// **'Mines'**
+  String get minesMines;
+
+  /// Screen-reader label of the minus chip of a custom board picker row; what is minesWidth, minesHeight or minesMines.
+  ///
+  /// In en, this message translates to:
+  /// **'Less: {what}'**
+  String minesLess(String what);
+
+  /// Screen-reader label of the plus chip of a custom board picker row; what is minesWidth, minesHeight or minesMines.
+  ///
+  /// In en, this message translates to:
+  /// **'More: {what}'**
+  String minesMore(String what);
+
+  /// The custom board picker's action chip (shown in capitals): new games get this size.
+  ///
+  /// In en, this message translates to:
+  /// **'Use this board'**
+  String get minesCustomDone;
+
   /// Shown instead of a game when its save is there but cannot be read (for example a disk error). The save is not changed.
   ///
   /// In en, this message translates to:

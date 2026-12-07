@@ -5,10 +5,17 @@ import 'package:plainsimplegames_core/games/klondike/move.dart';
 import 'package:plainsimplegames_core/games/klondike/options.dart';
 import 'package:plainsimplegames_core/games/klondike/rules.dart';
 import 'package:plainsimplegames_core/games/klondike/state.dart';
+import 'package:plainsimplegames_core/games/mines/deal.dart';
+import 'package:plainsimplegames_core/games/mines/move.dart';
+import 'package:plainsimplegames_core/games/mines/options.dart';
+import 'package:plainsimplegames_core/games/mines/rules.dart';
+import 'package:plainsimplegames_core/games/mines/state.dart';
 
 import 'games/klondike/cover.dart';
 import 'games/klondike/deals.dart';
 import 'games/klondike/screen.dart';
+import 'games/mines/cover.dart';
+import 'games/mines/screen.dart';
 import 'games/sudoku/cover.dart';
 import 'l10n/app_localizations.dart';
 import 'platform/storage.dart';
@@ -33,7 +40,20 @@ final games = <GameEntry<Object?, Object?, Object?, Object?>>[
 
 /// Games still being built, shown only in debug builds. A game's line moves to [games] when the
 /// game is done.
-final debugGames = <GameEntry<Object?, Object?, Object?, Object?>>[];
+final debugGames = <GameEntry<Object?, Object?, Object?, Object?>>[
+  GameEntry<MinesOptions, MinesDeal, MinesState, MinesMove>(
+    const MinesRules(),
+    MinesScreen.new,
+    title: (l10n) => l10n.minesTitle,
+    cover: minesCover,
+    withoutCheck: (o) => MinesOptions(
+      width: o.width,
+      height: o.height,
+      mines: o.mines,
+      noGuess: false,
+    ),
+  ),
+];
 
 /// Games that are not out yet, shown after the real ones in every build as covers that open
 /// nothing (docs/look.md §7.4). A line moves to [games] or [debugGames] when its game exists.
@@ -68,6 +88,7 @@ final class GameEntry<O, D, S, M> {
     required this._title,
     required this._cover,
     this._newSeed = randomSeed,
+    this._withoutCheck,
   });
 
   final Rules<O, D, S, M> _rules;
@@ -86,6 +107,10 @@ final class GameEntry<O, D, S, M> {
   /// Picks each new game's deal number from its options and the previous deal's (see
   /// [SessionController.load]); by default any random one.
   final int Function(O options, int? previous) _newSeed;
+
+  /// The options of a quick deal for "Play without check" (see [SessionController]); null for
+  /// a game that deals at once.
+  final O Function(O options)? _withoutCheck;
 
   /// The game's id ([Rules.id]), stable forever: saves and stats are keyed by it.
   String get id => _rules.id;
@@ -117,5 +142,6 @@ final class GameEntry<O, D, S, M> {
     sound: sound,
     screen: _screen,
     newSeed: _newSeed,
+    withoutCheck: _withoutCheck,
   );
 }

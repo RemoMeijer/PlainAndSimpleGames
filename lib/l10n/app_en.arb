@@ -378,6 +378,163 @@
     }
   },
 
+  "minesTitle": "Minesweeper",
+  "@minesTitle": {
+    "description": "The name of the game Minesweeper: shown on the home screen and in the game's title bar."
+  },
+
+  "minesCoverSubtitle": "Classic · No guessing",
+  "@minesCoverSubtitle": {
+    "description": "Subtitle on Minesweeper's cover on the home screen, shown in spaced capitals."
+  },
+
+  "minesCoverPlayers": "1 player",
+  "@minesCoverPlayers": {
+    "description": "Tag at the top right of Minesweeper's cover on the home screen, shown in spaced capitals: how many people play."
+  },
+
+  "minesStatus": "{count, plural, =1{1 mine left} other{{count} mines left}} · {time}",
+  "@minesStatus": {
+    "description": "Under the title of the Minesweeper screen: the mines not yet flagged (mines minus flags; may be below zero when too many flags are placed) and the play time, a sessionClock.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+
+  "minesNewGame": "New game",
+  "@minesNewGame": {
+    "description": "The chip that deals a new Minesweeper game (shown in capitals), and its screen-reader label. Asks first when a game is being played."
+  },
+
+  "minesFlagMode": "Flag",
+  "@minesFlagMode": {
+    "description": "The chip that switches taps between opening cells and placing flags (shown in capitals)."
+  },
+
+  "minesFlagModeLabel": "Flag mode",
+  "@minesFlagModeLabel": {
+    "description": "Screen-reader label of the minesFlagMode chip; the screen reader adds whether it is on."
+  },
+
+  "minesResetMessage": "Played, won and best times of every board go back to zero.",
+  "@minesResetMessage": {
+    "description": "Body of the Reset statistics question on Minesweeper's statistics panel: what the reset wipes."
+  },
+
+  "minesSettingBoard": "Board",
+  "@minesSettingBoard": {
+    "description": "Label of the settings row that picks the board size of new games (shown in capitals)."
+  },
+
+  "minesEasy": "Easy",
+  "@minesEasy": {
+    "description": "The 9 × 9 board with 10 mines: a choice in the settings (shown in capitals) and a heading in the statistics."
+  },
+
+  "minesMedium": "Medium",
+  "@minesMedium": {
+    "description": "The 16 × 16 board with 40 mines: a choice in the settings (shown in capitals) and a heading in the statistics."
+  },
+
+  "minesHard": "Hard",
+  "@minesHard": {
+    "description": "The 30 × 16 board with 99 mines: a choice in the settings (shown in capitals) and a heading in the statistics."
+  },
+
+  "minesExpert": "Expert",
+  "@minesExpert": {
+    "description": "The 30 × 24 board with 150 mines: a choice in the settings (shown in capitals) and a heading in the statistics."
+  },
+
+  "minesCustom": "Custom",
+  "@minesCustom": {
+    "description": "A board of the player's own size: a choice in the settings that opens the size picker (shown in capitals), the picker's title, and a heading in the statistics."
+  },
+
+  "minesPresetLabel": "{name}: {width} by {height}, {mines} mines, from the next game",
+  "@minesPresetLabel": {
+    "description": "Screen-reader label of a board choice in the settings; name is minesEasy, minesMedium, minesHard or minesExpert.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "width": {
+        "type": "int"
+      },
+      "height": {
+        "type": "int"
+      },
+      "mines": {
+        "type": "int"
+      }
+    }
+  },
+
+  "minesCustomLabel": "Custom board: choose the size, from the next game",
+  "@minesCustomLabel": {
+    "description": "Screen-reader label of the minesCustom choice in the settings."
+  },
+
+  "minesSettingNoGuess": "No guessing",
+  "@minesSettingNoGuess": {
+    "description": "Label of the settings row that turns the fair-board check on or off (shown in capitals): with it on, every board can be solved without guessing."
+  },
+
+  "minesNoGuessOn": "No guessing on, from the next game",
+  "@minesNoGuessOn": {
+    "description": "Screen-reader label of the No guessing switch's On choice."
+  },
+
+  "minesNoGuessOff": "No guessing off, from the next game",
+  "@minesNoGuessOff": {
+    "description": "Screen-reader label of the No guessing switch's Off choice."
+  },
+
+  "minesWidth": "Width",
+  "@minesWidth": {
+    "description": "A row of the custom board picker (shown in capitals): how many cells across."
+  },
+
+  "minesHeight": "Height",
+  "@minesHeight": {
+    "description": "A row of the custom board picker (shown in capitals): how many cells down."
+  },
+
+  "minesMines": "Mines",
+  "@minesMines": {
+    "description": "A row of the custom board picker (shown in capitals): how many mines."
+  },
+
+  "minesLess": "Less: {what}",
+  "@minesLess": {
+    "description": "Screen-reader label of the minus chip of a custom board picker row; what is minesWidth, minesHeight or minesMines.",
+    "placeholders": {
+      "what": {
+        "type": "String"
+      }
+    }
+  },
+
+  "minesMore": "More: {what}",
+  "@minesMore": {
+    "description": "Screen-reader label of the plus chip of a custom board picker row; what is minesWidth, minesHeight or minesMines.",
+    "placeholders": {
+      "what": {
+        "type": "String"
+      }
+    }
+  },
+
+  "minesCustomDone": "Use this board",
+  "@minesCustomDone": {
+    "description": "The custom board picker's action chip (shown in capitals): new games get this size."
+  },
+
   "sessionLoadFailed": "This game could not be opened. Its save is kept.",
   "@sessionLoadFailed": {
     "description": "Shown instead of a game when its save is there but cannot be read (for example a disk error). The save is not changed."

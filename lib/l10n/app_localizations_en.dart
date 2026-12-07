@@ -278,6 +278,97 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get minesTitle => 'Minesweeper';
+
+  @override
+  String get minesCoverSubtitle => 'Classic · No guessing';
+
+  @override
+  String get minesCoverPlayers => '1 player';
+
+  @override
+  String minesStatus(int count, String time) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count mines left',
+      one: '1 mine left',
+    );
+    return '$_temp0 · $time';
+  }
+
+  @override
+  String get minesNewGame => 'New game';
+
+  @override
+  String get minesFlagMode => 'Flag';
+
+  @override
+  String get minesFlagModeLabel => 'Flag mode';
+
+  @override
+  String get minesResetMessage =>
+      'Played, won and best times of every board go back to zero.';
+
+  @override
+  String get minesSettingBoard => 'Board';
+
+  @override
+  String get minesEasy => 'Easy';
+
+  @override
+  String get minesMedium => 'Medium';
+
+  @override
+  String get minesHard => 'Hard';
+
+  @override
+  String get minesExpert => 'Expert';
+
+  @override
+  String get minesCustom => 'Custom';
+
+  @override
+  String minesPresetLabel(String name, int width, int height, int mines) {
+    return '$name: $width by $height, $mines mines, from the next game';
+  }
+
+  @override
+  String get minesCustomLabel =>
+      'Custom board: choose the size, from the next game';
+
+  @override
+  String get minesSettingNoGuess => 'No guessing';
+
+  @override
+  String get minesNoGuessOn => 'No guessing on, from the next game';
+
+  @override
+  String get minesNoGuessOff => 'No guessing off, from the next game';
+
+  @override
+  String get minesWidth => 'Width';
+
+  @override
+  String get minesHeight => 'Height';
+
+  @override
+  String get minesMines => 'Mines';
+
+  @override
+  String minesLess(String what) {
+    return 'Less: $what';
+  }
+
+  @override
+  String minesMore(String what) {
+    return 'More: $what';
+  }
+
+  @override
+  String get minesCustomDone => 'Use this board';
+
+  @override
   String get sessionLoadFailed =>
       'This game could not be opened. Its save is kept.';
 
