@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:plainsimplegames_core/games/mines/move.dart';
@@ -43,7 +45,7 @@ class MinesBoard extends StatelessWidget {
   void _longPress(int cell) {
     final move = longPressMove(state, cell, flagMode: flagMode);
     if (move == null) return;
-    HapticFeedback.vibrate();
+    unawaited(HapticFeedback.vibrate());
     onMove([move]);
   }
 
