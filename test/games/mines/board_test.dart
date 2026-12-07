@@ -65,15 +65,15 @@ MinesState _won() {
 Widget _host(
   MinesState state, {
   Brightness brightness = Brightness.light,
-  void Function(int)? onTap,
+  void Function(List<MinesMove>)? onMove,
 }) => MediaQuery(
   data: MediaQueryData(platformBrightness: brightness),
   child: Localizations(
     locale: const Locale('en'),
     delegates: AppLocalizations.localizationsDelegates,
-    child: onTap == null
+    child: onMove == null
         ? MinesBoard(state: state)
-        : MinesBoard(state: state, onTap: onTap),
+        : MinesBoard(state: state, onMove: onMove),
   ),
 );
 
@@ -239,7 +239,8 @@ void main() {
               noGuess: false,
             ),
           ),
-          onTap: tapped.add,
+          // Before the deal a tap reveals its cell.
+          onMove: (group) => tapped.add(group.single.cell),
         ),
       );
       // Shown at row 1, column 2: core x 0, y 1.

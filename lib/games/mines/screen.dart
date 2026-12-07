@@ -52,8 +52,8 @@ class MinesScreen extends StatefulWidget {
 class _MinesScreenState extends State<MinesScreen> {
   MinesController get _game => widget.controller;
 
-  /// Whether a tap places a flag rather than opening a cell; the board's input (#115) reads it.
-  bool flagMode = false;
+  /// Whether a tap places a flag rather than opening a cell (sheet §7).
+  bool _flagMode = false;
 
   /// Ticks the clock on screen once a second while the game is being played.
   Timer? _clock;
@@ -93,7 +93,8 @@ class _MinesScreenState extends State<MinesScreen> {
 
   void _pressSound() => widget.sound.play(SoundEffect.press);
 
-  void _onTap(int cell) => _game.play([MinesMove.reveal(cell)]);
+  /// The board gives only legal groups; the controller makes the deal on the first one.
+  void _onMove(List<MinesMove> group) => _game.play(group);
 
   Future<void> _newGame() async {
     // Leaving a game being played abandons it and counts as lost (sheet §9): ask first.
@@ -152,14 +153,14 @@ class _MinesScreenState extends State<MinesScreen> {
       ),
     );
     final flag = Semantics(
-      toggled: flagMode,
+      toggled: _flagMode,
       child: RetroChipButton(
         semanticLabel: l10n.minesFlagModeLabel,
         label: l10n.minesFlagMode,
         alignStart: sideways,
-        accent: flagMode,
+        accent: _flagMode,
         icon: const Icon(Icons.flag_outlined),
-        onPressed: () => setState(() => flagMode = !flagMode),
+        onPressed: () => setState(() => _flagMode = !_flagMode),
       ),
     );
     final newGame = RetroChipButton(
@@ -179,7 +180,7 @@ class _MinesScreenState extends State<MinesScreen> {
     );
     final board = Padding(
       padding: const EdgeInsets.all(_inset),
-      child: MinesBoard(state: state, onTap: _onTap),
+      child: MinesBoard(state: state, onMove: _onMove, flagMode: _flagMode),
     );
 
     // Each group shrinks rather than overflow at large text or on a small screen.

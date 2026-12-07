@@ -16,28 +16,23 @@ import 'layout.dart';
 /// gets in the orientation with the biggest cells, pinch-zoomable until a cell is about 44 dp.
 /// A tap or long-press on a cell, or a screen reader's tap or long-press action, plays the move
 /// of `input.dart` through [onMove], as a group of one; one that means nothing calls nothing.
-/// A tap also calls [onTap] with the cell's core index.
 class MinesBoard extends StatelessWidget {
   const MinesBoard({
     required this.state,
-    this.onTap = _ignore,
     this.onMove = _ignoreMove,
     this.flagMode = false,
     super.key,
   });
 
   final MinesState state;
-  final void Function(int cell) onTap;
   final void Function(List<MinesMove> group) onMove;
 
   /// The flag-mode chip is on: tap and long-press swap (docs/games/mines.md §7).
   final bool flagMode;
 
-  static void _ignore(int cell) {}
   static void _ignoreMove(List<MinesMove> group) {}
 
   void _tap(int cell) {
-    onTap(cell);
     final move = tapMove(state, cell, flagMode: flagMode);
     if (move != null) onMove([move]);
   }
