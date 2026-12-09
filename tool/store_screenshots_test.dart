@@ -24,10 +24,12 @@ const _images = 'fastlane/metadata/android/en-US/images';
 
 /// Play's device types: pixels, pixels per dp, folder. A 9:16 phone at a common width (411 dp;
 /// Play wants at most 2:1), and tablets at the widths Android calls 7" (600 dp) and 10" (800 dp).
+/// The 7" stands upright, the 10" lies sideways, the way most people hold one: Play shows the
+/// tablet shots to people browsing on a tablet or Chromebook, so both ways get seen.
 const _devices = [
   (size: Size(1080, 1920), ratio: 2.625, folder: 'phoneScreenshots'),
   (size: Size(1200, 1920), ratio: 2.0, folder: 'sevenInchScreenshots'),
-  (size: Size(1600, 2560), ratio: 2.0, folder: 'tenInchScreenshots'),
+  (size: Size(2560, 1600), ratio: 2.0, folder: 'tenInchScreenshots'),
 ];
 
 /// What the Statistics shot shows: a player who has been at it for a while.
