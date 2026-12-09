@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:ui' show ImageByteFormat;
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -172,6 +173,37 @@ void main() {
           reason: '$size',
         );
       }
+    });
+
+    testWidgets('a dragged cover never shows under the right half', (
+      tester,
+    ) async {
+      await pumpSideways(tester);
+      // Left of the wordmark, where the next cover lies 60 pt into a drag unless the pager clips.
+      const spot = Offset(480, 70);
+      // The whole screen as painted, read at [spot].
+      Future<int?> pixel() => tester.runAsync(() async {
+        final image = await captureImage(tester.binding.rootElement!);
+        final bytes = await image.toByteData(format: ImageByteFormat.rawRgba);
+        return bytes!.getUint32(
+          (spot.dy.round() * image.width + spot.dx.round()) * 4,
+        );
+      });
+
+      final before = await pixel();
+      final drag = await tester.startGesture(const Offset(200, 180));
+      for (var i = 0; i < 10; i++) {
+        await drag.moveBy(const Offset(-10, 0));
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      expect(
+        tester.getRect(find.byType(RetroCover).last).left,
+        lessThan(spot.dx - 40),
+        reason: 'the next cover has slid over the spot',
+      );
+      expect(await pixel(), before);
+      await drag.up();
+      await tester.pumpAndSettle();
     });
 
     testWidgets('a camera cutout on the side stays clear', (tester) async {

@@ -257,7 +257,15 @@ class _HomeScreenState extends State<HomeScreen> {
                     padding: padding,
                     child: Row(
                       children: [
-                        Expanded(child: pager),
+                        // The pager paints unclipped (the cover's shadow reaches below its
+                        // page), so side by side a dragged neighbour would slide in under
+                        // the right half: clip its sides only.
+                        Expanded(
+                          child: ClipRect(
+                            clipper: const _SidesOnly(),
+                            child: pager,
+                          ),
+                        ),
                         Expanded(
                           child: _sideColumn(
                             wordmark: wordmark,
@@ -637,4 +645,16 @@ class _SmallCaps extends StatelessWidget {
     padding: EdgeInsets.only(left: style.letterSpacing!),
     child: Text(text.toUpperCase(), style: style, textAlign: TextAlign.center),
   );
+}
+
+/// Clips at the left and right edges only, leaving room above and below for shadows.
+class _SidesOnly extends CustomClipper<Rect> {
+  const _SidesOnly();
+
+  @override
+  Rect getClip(Size size) =>
+      Rect.fromLTRB(0, -size.height, size.width, 2 * size.height);
+
+  @override
+  bool shouldReclip(_SidesOnly oldClipper) => false;
 }
