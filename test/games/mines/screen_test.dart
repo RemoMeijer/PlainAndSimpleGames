@@ -261,6 +261,15 @@ void main() {
     await tester.pumpAndSettle();
     expect(game.started, isTrue);
     expect(settings.optionsFor(game.rules).noGuess, isFalse);
+
+    // Back to the game's own setting: saved, no question, the game goes on.
+    await tester.tap(_chip('Settings'));
+    await tester.pumpAndSettle();
+    await tester.tap(_chip('No guessing on'));
+    await tester.pumpAndSettle();
+    expect(find.text('Start a new game with these settings?'), findsNothing);
+    expect(game.started, isTrue);
+    expect(settings.optionsFor(game.rules).noGuess, isTrue);
   });
 
   testWidgets('the board card keeps mines within 25 % of the board', (

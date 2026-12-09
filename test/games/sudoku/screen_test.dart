@@ -263,6 +263,15 @@ void main() {
     expect(h.game.options.level, BankLevel.medium);
     expect(h.settings.optionsFor(h.game.rules).level, BankLevel.hard);
     expect(_status('MEDIUM'), findsOneWidget);
+
+    // Back to the game's own level: saved, no question, the game goes on.
+    await tester.tap(chip('Settings'));
+    await tester.pumpAndSettle();
+    await tester.tap(chip('Level: Medium'));
+    await tester.pumpAndSettle();
+    expect(find.text('Start a new game with these settings?'), findsNothing);
+    expect(h.game.started, isTrue);
+    expect(h.settings.optionsFor(h.game.rules).level, BankLevel.medium);
   });
 
   testWidgets('the statistics have a block per level', (tester) async {

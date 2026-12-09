@@ -171,7 +171,8 @@ void main() {
   );
 
   testWidgets(
-    'mid-game, Draw asks first: Cancel keeps the game, Deal again deals with it',
+    'mid-game, Draw asks first: Cancel keeps the game, the game\'s own Draw '
+    'back asks nothing, Deal again deals with it',
     (tester) async {
       final settings = await loadSettings(tester, tempStorage());
       final c = await pumpScreen(tester, settings: settings);
@@ -191,13 +192,20 @@ void main() {
       expect((c.started, c.state.draw), (true, DrawCount.one));
       expect(settings.optionsFor(rules).draw, DrawCount.three);
 
+      // Back to the deal's own Draw: saved, no question, the game goes on.
       await _openMenu(tester);
       await _tapChoice(tester, 'Draw 1 card');
+      await tester.pumpAndSettle();
+      expect(find.text('Start a new game with these settings?'), findsNothing);
+      expect((c.started, c.state.draw), (true, DrawCount.one));
+      expect(settings.optionsFor(rules).draw, DrawCount.one);
+
+      await _tapChoice(tester, 'Draw 3 cards');
       await tester.pumpAndSettle();
       // The card's chip, over the toolbar's chip of the same name.
       await tester.tap(chip('Deal again').last);
       await tester.pumpAndSettle();
-      expect((c.started, c.state.draw), (false, DrawCount.one));
+      expect((c.started, c.state.draw), (false, DrawCount.three));
     },
   );
 

@@ -174,6 +174,12 @@ class _MinesScreenState extends State<MinesScreen> {
       return;
     }
     widget.settings.setOptions(rules, options);
+    // Back to the game on the table's own options (after a Cancel): nothing to ask or deal.
+    final table = _game.options;
+    if ((table.width, table.height, table.mines, table.noGuess) ==
+        (options.width, options.height, options.mines, options.noGuess)) {
+      return;
+    }
     if (_playing) {
       if (menu != null) SettingsButton.close(menu);
       final l10n = AppLocalizations.of(context);

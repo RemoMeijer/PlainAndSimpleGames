@@ -248,6 +248,8 @@ class _KlondikeScreenState extends State<KlondikeScreen>
     final rules = _game.rules;
     if (widget.settings.optionsFor(rules).draw == options.draw) return;
     widget.settings.setOptions(rules, options);
+    // Back to the deal on the table's own draw (after a Cancel): nothing to ask or deal.
+    if (_game.options.draw == options.draw) return;
     if (_game.started && _game.outcome == Outcome.playing) {
       SettingsButton.close(menu);
       final l10n = AppLocalizations.of(context);

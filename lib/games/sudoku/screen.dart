@@ -188,6 +188,8 @@ class _SudokuScreenState extends State<SudokuScreen>
     final rules = _game.rules;
     if (widget.settings.optionsFor(rules).level == level) return;
     widget.settings.setOptions(rules, SudokuOptions(level: level));
+    // Back to the game on the table's own level (after a Cancel): nothing to ask or deal.
+    if (_game.options.level == level) return;
     if (_playing) {
       SettingsButton.close(menu);
       final l10n = AppLocalizations.of(context);
