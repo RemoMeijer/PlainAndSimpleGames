@@ -49,8 +49,9 @@ depends on is.
   settings?": it would count as lost), and Cancel keeps it, the change waiting for the next game.
   "Skip check" (§4.4) starts *this* game with `noGuess: false`; the default in settings
   stays as it is.
-- The 25 % cap is provisional until #109 measures the generator. It may only go down before
-  Minesweeper is released; after that, never (old saves must keep decoding).
+- The 25 % cap is final (PO, 2026-12-09): at the cap, a 40 × 40 board with 400 mines, a
+  no-guess board takes a median of 210 ms and at most 540 ms on a desktop (the `TIMING=1` budget
+  test). It may never go up or down once Minesweeper is released (old saves must keep decoding).
 
 ## 3. State layout (`core`)
 
@@ -273,7 +274,7 @@ Soft target: ≤ 150 KB for logic + UI. No assets beyond the existing sounds.
 
 | # | Choice | Decided |
 |---|--------|---------|
-| C1 | Custom limits | 5–40 per side, ≤ 25 % mines; the cap may still go down in #109 (D64) |
+| C1 | Custom limits | 5–40 per side, ≤ 25 % mines (D64; final 2026-12-09, measured) |
 | C2 | Boards that never need a guess | In: a setting, on by default; "Skip check" per game (D64) |
 | C3 | Question marks | Out (D64) |
 | C4 | First tap | Always opens an area (a free 3 × 3) |
