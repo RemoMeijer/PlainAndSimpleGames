@@ -91,16 +91,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get sudokuNewGame => 'New game';
 
   @override
-  String get sudokuPen => 'Pen';
+  String get sudokuPen => 'Write';
 
   @override
-  String get sudokuPencil => 'Pencil';
+  String get sudokuPencil => 'Note';
 
   @override
-  String get sudokuPenLabel => 'Pen: write numbers';
+  String get sudokuPenLabel => 'Write numbers';
 
   @override
-  String get sudokuPencilLabel => 'Pencil: notes';
+  String get sudokuPencilLabel => 'Write notes';
 
   @override
   String get sudokuCellFirst => 'Cell';

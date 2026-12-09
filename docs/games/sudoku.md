@@ -201,7 +201,8 @@ a note on a filled cell) never reaches `Session.play`: the cell gives the small 
 - **Number pad:** keys 1–9 and Erase. A key whose number is on the board nine times goes faint
   (it still works: the count is of what is on the board, right or wrong).
 - **Pen | Pencil** chip on the screen: Pen writes numbers, Pencil toggles notes. Starts as Pen
-  each time the screen opens.
+  each time the screen opens. On screen it reads WRITE | NOTE (PEN | PENCIL read alike; PO,
+  2026-12-09).
 - **Cell first | Number first** chip on the screen, next to Pen | Pencil **[C3]**, so a player
   can switch in the middle of a game. Remembered between games (§2); Cell first the first time.
   Switching clears the selection. The words or drawings on both chips come with the look (#82).

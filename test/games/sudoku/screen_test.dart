@@ -15,7 +15,7 @@ import 'package:plainsimplegames_core/games/sudoku/move.dart';
 import 'harness.dart';
 
 // Seed 0 of Easy: cell 0 holds a given 8, cell 1 is empty, cell 2 holds a given 3.
-const _pen = 'Pen: write numbers', _pencil = 'Pencil: notes';
+const _pen = 'Write numbers', _pencil = 'Write notes';
 const _cellFirst = 'Cell first', _numberFirst = 'Number first';
 
 /// The level under the title.

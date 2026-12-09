@@ -960,7 +960,7 @@ board, with light ink (the PO rejected a light board on the dark table).
   rail under the title, the toggles in the left rail above Undo (PO, 2026-12-09).
 - **Toggles** (Pen | Pencil, Cell first | Number first): two chips in a hollow, as the settings
   menu's switches; the chosen one raised in paper, the other flat, so the table keeps one loud
-  element. Labels PEN | PENCIL and CELL | NUMBER. In Number first the picked key is the accent
+  element. Labels WRITE | NOTE (PO 2026-12-09: PEN | PENCIL read alike) and CELL | NUMBER. In Number first the picked key is the accent
   chip.
 - **Contrast** (night, on `sd-board`): `sd-given` 11.0 : 1, `sd-player` 7.0, `sd-clash` 5.9,
   `sd-note` 6.1, box lines 7.4. On `sd-select`, `sd-player` is 4.0 : 1 in both editions (large

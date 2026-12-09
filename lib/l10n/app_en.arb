@@ -142,21 +142,21 @@
   },
   "sudokuNewGame": "New game",
   "@sudokuNewGame": {
-    "description": "Sudoku's chip that starts a new game: its screen-reader label, its visible label sideways (in capitals), and the action on the win card and the question cards."
+    "description": "Sudoku's chip that starts a new game: its screen-reader label, its visible label (in capitals), and the action on the win card and the question cards."
   },
-  "sudokuPen": "Pen",
+  "sudokuPen": "Write",
   "@sudokuPen": {
     "description": "Visible half of Sudoku's Pen | Pencil chip (shown in capitals, kept short): a number key writes the number."
   },
-  "sudokuPencil": "Pencil",
+  "sudokuPencil": "Note",
   "@sudokuPencil": {
     "description": "Visible half of Sudoku's Pen | Pencil chip (shown in capitals, kept short): a number key toggles a pencil mark (a note)."
   },
-  "sudokuPenLabel": "Pen: write numbers",
+  "sudokuPenLabel": "Write numbers",
   "@sudokuPenLabel": {
     "description": "Screen-reader label of the Pen half of Sudoku's Pen | Pencil chip."
   },
-  "sudokuPencilLabel": "Pencil: notes",
+  "sudokuPencilLabel": "Write notes",
   "@sudokuPencilLabel": {
     "description": "Screen-reader label of the Pencil half of Sudoku's Pen | Pencil chip."
   },

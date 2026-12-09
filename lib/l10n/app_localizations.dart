@@ -226,7 +226,7 @@ abstract class AppLocalizations {
   /// **'Undo'**
   String get sudokuUndo;
 
-  /// Sudoku's chip that starts a new game: its screen-reader label, its visible label sideways (in capitals), and the action on the win card and the question cards.
+  /// Sudoku's chip that starts a new game: its screen-reader label, its visible label (in capitals), and the action on the win card and the question cards.
   ///
   /// In en, this message translates to:
   /// **'New game'**
@@ -235,25 +235,25 @@ abstract class AppLocalizations {
   /// Visible half of Sudoku's Pen | Pencil chip (shown in capitals, kept short): a number key writes the number.
   ///
   /// In en, this message translates to:
-  /// **'Pen'**
+  /// **'Write'**
   String get sudokuPen;
 
   /// Visible half of Sudoku's Pen | Pencil chip (shown in capitals, kept short): a number key toggles a pencil mark (a note).
   ///
   /// In en, this message translates to:
-  /// **'Pencil'**
+  /// **'Note'**
   String get sudokuPencil;
 
   /// Screen-reader label of the Pen half of Sudoku's Pen | Pencil chip.
   ///
   /// In en, this message translates to:
-  /// **'Pen: write numbers'**
+  /// **'Write numbers'**
   String get sudokuPenLabel;
 
   /// Screen-reader label of the Pencil half of Sudoku's Pen | Pencil chip.
   ///
   /// In en, this message translates to:
-  /// **'Pencil: notes'**
+  /// **'Write notes'**
   String get sudokuPencilLabel;
 
   /// Visible half of Sudoku's input chip (shown in capitals, kept short): Cell first, tap a cell, then a number.
