@@ -12,14 +12,12 @@ void main() {
   final a = empties.first;
 
   test('one event per move kind', () {
-    expect(_events(fresh, put(a, 4)), [const SudokuEvent.placed(0, 4)]);
+    expect(_events(fresh, put(a, 4)), [SudokuEvent.placed(a, 4)]);
     final filled = play(fresh, put(a, 4));
-    expect(_events(filled, erase(a)), [const SudokuEvent.erased(0)]);
-    expect(_events(fresh, noteOn(a, 7)), [
-      const SudokuEvent.noted(0, 7, on: true),
-    ]);
+    expect(_events(filled, erase(a)), [SudokuEvent.erased(a)]);
+    expect(_events(fresh, noteOn(a, 7)), [SudokuEvent.noted(a, 7, on: true)]);
     expect(_events(play(fresh, noteOn(a, 7)), noteOff(a, 7)), [
-      const SudokuEvent.noted(0, 7, on: false),
+      SudokuEvent.noted(a, 7, on: false),
     ]);
   });
 
