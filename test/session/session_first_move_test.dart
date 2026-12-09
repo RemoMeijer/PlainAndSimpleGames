@@ -129,7 +129,12 @@ void main() {
     _now = 1000;
   });
 
-  tearDown(() => _dir.deleteSync(recursive: true));
+  tearDown(() async {
+    // A stats save may still be queued (they are not awaited); a read waits for every write
+    // requested before it, so none lands in a deleted folder and fails in the next test.
+    await _storage.readJson('stats.json');
+    _dir.deleteSync(recursive: true);
+  });
 
   test('a fresh game holds the empty deal, saved, and resumes fresh', () async {
     final c = await _load(const _FirstTap(), true);
