@@ -106,7 +106,7 @@ const _graded = [
 ];
 
 // Puzzles with one solution that need more than the Hard tier: HoDoKu's examples for an
-// alternating inference chain and a death blossom. The second gets stuck after Hard steps.
+// alternating inference chain and a death blossom.
 const _rejected = [
   (
     'aic101',
