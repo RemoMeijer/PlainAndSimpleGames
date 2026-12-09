@@ -206,6 +206,44 @@ void main() {
       await tester.pumpAndSettle();
     });
 
+    testWidgets(
+      'a cover slides off the screen through a cutout, not cut at it',
+      (tester) async {
+        await pumpSideways(tester, left: 48);
+        // The whole screen as painted, read at [at].
+        Future<int?> pixel(Offset at) => tester.runAsync(() async {
+          final image = await captureImage(tester.binding.rootElement!);
+          final bytes = await image.toByteData(format: ImageByteFormat.rawRgba);
+          return bytes!.getUint32(
+            (at.dy.round() * image.width + at.dx.round()) * 4,
+          );
+        });
+
+        final drag = await tester.startGesture(const Offset(236, 180));
+        for (var i = 0; i < 16; i++) {
+          await drag.moveBy(const Offset(-10, 0));
+          await tester.pump(const Duration(milliseconds: 16));
+        }
+        expect(
+          tester.getRect(find.byType(RetroCover).first).left,
+          lessThan(20),
+          reason: 'the first cover reaches into the cutout strip',
+        );
+        // Inside the cutout's strip (x < 48) the cover looks as it does just outside it, give
+        // or take the paper grain.
+        final inside = (await pixel(const Offset(30, 60)))!;
+        final outside = (await pixel(const Offset(55, 60)))!;
+        for (final shift in [8, 16, 24]) {
+          expect(
+            ((inside >> shift) & 0xFF) - ((outside >> shift) & 0xFF),
+            inInclusiveRange(-12, 12),
+            reason: 'channel at bit $shift',
+          );
+        }
+        await drag.up();
+        await tester.pumpAndSettle();
+      },
+    );
     testWidgets('a camera cutout on the side stays clear', (tester) async {
       await pumpSideways(tester, left: 48);
       expect(

@@ -259,10 +259,11 @@ class _HomeScreenState extends State<HomeScreen> {
                       children: [
                         // The pager paints unclipped (the cover's shadow reaches below its
                         // page), so side by side a dragged neighbour would slide in under
-                        // the right half: clip its sides only.
+                        // the other half: clip that edge only. At the outer edge a cover
+                        // slides on off the screen, through a camera cutout too.
                         Expanded(
                           child: ClipRect(
-                            clipper: const _SidesOnly(),
+                            clipper: _InnerEdgeOnly(Directionality.of(context)),
                             child: pager,
                           ),
                         ),
@@ -647,14 +648,19 @@ class _SmallCaps extends StatelessWidget {
   );
 }
 
-/// Clips at the left and right edges only, leaving room above and below for shadows.
-class _SidesOnly extends CustomClipper<Rect> {
-  const _SidesOnly();
+/// Clips only at the pager's inner edge, the one it shares with the other half (the right
+/// one, left to right), leaving the outer edge and room above and below open.
+class _InnerEdgeOnly extends CustomClipper<Rect> {
+  const _InnerEdgeOnly(this.direction);
+
+  final TextDirection direction;
 
   @override
-  Rect getClip(Size size) =>
-      Rect.fromLTRB(0, -size.height, size.width, 2 * size.height);
+  Rect getClip(Size size) => direction == TextDirection.ltr
+      ? Rect.fromLTRB(-size.width, -size.height, size.width, 2 * size.height)
+      : Rect.fromLTRB(0, -size.height, 2 * size.width, 2 * size.height);
 
   @override
-  bool shouldReclip(_SidesOnly oldClipper) => false;
+  bool shouldReclip(_InnerEdgeOnly oldClipper) =>
+      oldClipper.direction != direction;
 }
