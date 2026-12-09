@@ -252,8 +252,8 @@ own section before the UI is built; this is only what is where.
   notes are cached `TextPainter`s (the nine numbers, large and small, in a few inks).
 - **No clock on screen**, as in Solitaire: the time shows on the win card and in the stats, so
   nothing ticks while the player thinks.
-- **Win:** the win card (time and level), with a short ink wash over the board (about 1 s, off
-  with reduced motion; look.md sets it).
+- **Win:** the win card (time and level), after the nine boxes lift and settle one after
+  another (about 1 s, off with reduced motion; docs/look.md §13.3).
 - Settings menu, game row: Level (Easy | Medium | Hard); then the app rows (Sound, Look).
 - Board numbers and notes scale with the cell, not with the system text size (like card
   indices); every other text follows it.

@@ -104,6 +104,7 @@ is used. Values for light and for the night edition (§12):
 | Stone | `#E4DDD3` | `#2A2724` | Minesweeper table (D66: no sky inside the game) |
 | Butter | `#F5E4B0` | `#EAD79C` | Minesweeper circle |
 | Sage | `#CDDFBD` (edge `#A3BC8F`) | `#2B4130` (edge `#14221A`) | Sudoku cover (D64) |
+| Pale sage | `#E3EADB` | `#1A221C` | Sudoku table (D74) |
 | Lilac (reserve) | `#DDD1EE` | about 10 % lighter | later games |
 
 ### 3.2 Every token, light and night
@@ -867,7 +868,7 @@ then looked at again on a device. **A classic gapless grid on a modern board, on
 The grid reads as Minesweeper (square cells, raised tiles, one sunken field); the app shows in the
 board as one rounded card, the warm colours and the soft bevel. Sky and butter stay Minesweeper's
 on the home cover; inside the game the table is **stone**, a warm greige from the paper family,
-so the field is quiet and the numbers carry the colour. Sudoku's cover has its own sage tokens (`sd-*`, §3.2).
+so the field is quiet and the numbers carry the colour. Sudoku's cover has its own sage tokens (`sd-*`, §3.2); its table and board are in §13.3.
 
 - **Board:** the grid sits in one frame: an `ms-frame` border (3 pt at 36 pt cells), radius 8–10
   on the outer corners only, and the resting shadow. Inside it **no gaps** between cells.
@@ -911,6 +912,59 @@ so the field is quiet and the numbers carry the colour. Sudoku's cover has its o
 
 Minesweeper's own sheet (`docs/games/mines.md`) decides its rules and layout; this is only its
 look.
+
+### 13.3 Sudoku on the same system
+
+Chosen by the PO on 2026-12-09 (D74) from drawn options, Day and Night, on a live drawing of the
+screen. **A classic grid printed on one card, on a pale sage table.** The cover's sage becomes the
+table, paled; the board is one card like Solitaire's, and at night it is dark like Minesweeper's
+board, with light ink (the PO rejected a light board on the dark table).
+
+| Token | Light | Night | Use |
+|---|---|---|---|
+| `sd-table` | `#E3EADB` | `#1A221C` | the table |
+| `sd-table-print` | `#DAE3D0` | `#1F2922` | the faint printed circles |
+| `sd-board` | `#FFFCF6` | `#26312B` | the board card |
+| `sd-board-edge` | `#DCCCBE` | `#0E1410` | its edge strip |
+| `sd-line` | `#D9CCBF` | `#3A4840` | cell lines |
+| `sd-box-line` | `#4A3C39` | `#B4C4AE` | box lines |
+| `sd-given` | `#23252A` | `#EEE7DB` | printed numbers |
+| `sd-player` | `#2D6A66` | `#7CC8BD` | the player's numbers (the accent teal) |
+| `sd-note` | `#7A6A63` | `#A3B2A1` | pencil marks |
+| `sd-clash` | `#BC3240` | `#FF8A80` | a clashing number and its corner |
+| `sd-select` | `#B9D2EC` | `#36537D` | the selected cell |
+| `sd-peer` | `#EDF3FA` | `#2A3942` | its row, column and box |
+| `sd-same` | `#D3E3F3` | `#2D4567` | the same number elsewhere, and its pencil mark |
+
+- **Board:** one card, radius 10, its edge strip (4 pt at a 358 pt board) and the resting shadow.
+  The grid sits 5 pt inside it. Cell lines 1 pt `sd-line`; box lines 2.6 pt `sd-box-line` with
+  round ends, across the whole grid. Sizes scale with the board; lines never under 1 pt.
+- **Numbers:** Nunito, about 0.6 × the cell, centred. Printed numbers 800 in `sd-given`; the
+  player's 700 in `sd-player`. Neither scales with the system text size (§5, like card indices).
+- **Pencil marks:** Nunito 600, about 0.22 × the cell, mark `n` in its fixed place of a 3 × 3
+  inside the cell (1 top left, 9 bottom right), `sd-note`. The selected number's mark is 800
+  in `sd-given` on a small `sd-same` disc.
+- **Selection** (sky): the selected cell `sd-select`; its row, column and box `sd-peer`; every
+  other cell holding the selected number `sd-same`. The tints are flat fills under the lines.
+- **Clash (C1):** the number turns `sd-clash` **and** its cell gets a small right triangle in
+  the top right corner (0.3 × the cell a side) in `sd-clash`: a shape as well as a colour (§14).
+  Printed numbers that clash are marked the same way.
+- **Pad:** keys are chips (§8.6 chip tokens), numerals Nunito 800 at 22, Erase a chip label. A
+  number that is on the board nine times goes to 40 % (it still works).
+- **Win:** before the win card rises, the nine boxes lift about 7 pt and settle one after
+  another, 70 ms apart, 420 ms each (about 1 s in all), then the shared win card (§9). Off with
+  reduced motion. Sound: the shared `win`.
+- **Screen:** the shared game frame (§8.1). Upright: the board in the box, the pad in two rows
+  under it, then Undo, Pen | Pencil, Cell first | Number first and New game in the bottom row
+  (the frame gains a middle slot for the two toggles with the screen task). Sideways: the
+  board on the left, the pad and chips in the right rail.
+- **Contrast** (night, on `sd-board`): `sd-given` 11.0 : 1, `sd-player` 7.0, `sd-clash` 5.9,
+  `sd-note` 6.1, box lines 7.4. On `sd-select`, `sd-player` is 4.0 : 1 in both editions (large
+  bold numerals need 3 : 1). The board against the table is 1.2 : 1 at night: its edge strip
+  and shadow set it off, as with Minesweeper's.
+- The drawn options are on the design page linked from the board's #82 (not in the repo).
+
+Sudoku's own sheet (`docs/games/sudoku.md`) decides its rules and layout; this is only its look.
 
 ## 14. Accessibility
 
