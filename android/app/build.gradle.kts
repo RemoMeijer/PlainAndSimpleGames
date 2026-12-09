@@ -19,6 +19,13 @@ android {
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
 
+    // No dependency-info block: the Gradle plugin otherwise adds the app's library list to the
+    // APK's signing block, encrypted with a Google key, and the F-Droid scanner refuses that.
+    dependenciesInfo {
+        includeInApk = false
+        includeInBundle = false
+    }
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
