@@ -3,9 +3,9 @@
 The choices this game makes within [docs/ARCHITECTURE.md](../ARCHITECTURE.md). Agents
 implementing it follow this sheet; changing a choice needs the product owner's approval.
 
-Status: **approved** by the product owner on 2026-12-06. The next game, built before
-Solitaire's store release (decided 2026-12-06); its home cover is already shown as "coming
-soon".
+Status: **approved** by the product owner on 2026-12-06; updated 2026-12-09 (options apply at
+once, D67; the bank's rounds and the disguise order stated exactly, as built). Built after
+Minesweeper; its home cover is already shown as "coming soon".
 Records our implementation choices only; the rules of Sudoku are not repeated here, but
 everything a replay or a save depends on is.
 
@@ -32,8 +32,10 @@ only won or abandoned.
 |--------|--------|---------|
 | Level | Easy / Medium / Hard (§4) | Easy **[C4]** |
 
-- Options belong to a game: a new level takes effect from the next game, as Solitaire's Draw
-  does.
+- Options belong to a game, and a change of Level applies at once (D67), as Solitaire's Draw
+  does: a game not being played (fresh, or over) is dealt again with it; a game being played
+  asks first ("Start a new game with these settings?": it would count as lost), and Cancel keeps
+  it, the change waiting for the next game.
 - **Input** (Cell first / Number first, §7) is a chip on the screen, not an option: it changes
   what a tap means on screen, never what a move means, and is in neither the options JSON, the
   save nor the stats keys. Its last state is remembered as a screen preference (`prefs` in
@@ -97,13 +99,16 @@ or nothing applies. It never looks at a solution. A puzzle is:
 ### 4.2 The bank and the tool
 
 - **`tool/sudoku_bank.dart`** makes the bank, offline, from a fixed seed, so running it again
-  writes the same file. Per round: a full random grid (backtracking, the engine's `Rng`), then
-  givens are removed one by one in a random order, keeping one only when removing it would break
-  the rules below. For an **Easy** puzzle: the solution must stay unique and the Easy grader
+  writes the same file. Round `r` draws everything from `Rng(r)`, in this order: a full random
+  grid (backtracking), then an Easy dig of it, then a Medium/Hard dig of the same grid, the `Rng`
+  going on from where the Easy dig left it. A dig removes givens one by one in a random order,
+  keeping one only when removing it would break the rules below. For an **Easy** puzzle: the solution must stay unique and the Easy grader
   must still solve it, and digging stops at 36 givens. For **Medium/Hard**: the solution must
   stay unique, and digging goes on until no given can be removed (a minimal puzzle); then it is
   graded and kept if its level's list still has room. Puzzles that grade too easy or beyond Hard
-  are thrown away. Rounds go on until each level has **500** puzzles **[C6]**. Growing the bank
+  are thrown away. Each level takes the first puzzles that come in round order (rounds may run
+  in parallel; the order is by `r`, never by which finished first) until it has **500**
+  **[C6]**. Growing the bank
   later is a run of the tool with a bigger number; saves are not affected (§4.3).
 - **Uniqueness** is checked by a separate **exact solver** (`core`, pure): bitmask
   backtracking, most-constrained cell first, stopping at the second solution. It shares no code
@@ -121,8 +126,9 @@ or nothing applies. It never looks at a solution. A puzzle is:
 - **`deal(options, seed)`:** take puzzle `seed % 500` of the level's list (found by walking the
   list: microseconds), then disguise it with
   `Rng(seed)`, drawn in this order: a shuffle of the numbers 1–9 (relabelling); the order of the
-  three bands; the order of the rows inside each band, band by band; the order of the three
-  stacks; the order of the columns inside each stack, stack by stack; then `nextInt(2)` = 1
+  three bands; the order of the rows inside each band, one shuffle per band in the *new* band order
+  (top band first, as arranged); the order of the three stacks; the order of the columns inside
+  each stack, likewise in the new stack order (left stack first); then `nextInt(2)` = 1
   transposes (rows ↔ columns). These moves keep every row, column and box a row, column or box,
   so the solution stays unique and every technique step maps to the same step: the level is
   unchanged (§11 checks it). There are about 1.2 × 10¹² disguises per puzzle.
