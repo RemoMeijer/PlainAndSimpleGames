@@ -1,7 +1,7 @@
 # Plain & Simple Games
 
-Classic games, plain and simple: they open instantly and play by their classic rules.
-Solitaire comes first; more games follow, one per release.
+Classic games, plain and simple, played by their classic rules: Klondike Solitaire,
+Minesweeper and Sudoku.
 
 For Android and iOS, built with Flutter.
 

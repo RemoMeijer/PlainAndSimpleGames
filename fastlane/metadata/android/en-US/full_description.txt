@@ -1,18 +1,29 @@
-Plain & Simple Games is a quiet, growing collection of classic card and logic games, played by their traditional rules.
+Plain & Simple Games is a quiet collection of classic card and logic games, played by their traditional rules: Klondike Solitaire, Minesweeper and Sudoku.
 
 One calm box of classics instead of a dozen apps full of banners, streaks and coin shops. Every game shares the same warm, printed-paper look, saves your place automatically, and stays out of your way so you can simply play.
 
-<b>Included today: Klondike Solitaire</b>
+<b>Klondike Solitaire</b>
 • Every deal can be won: a solver won each one beforehand, seeing every card. You still have to find the way.
 • Play Draw 1 or Draw 3, with unlimited passes through the stock.
 • Tap a card to send it to its best spot, or drag stacks where you want them.
 • Step back as far as you like with unlimited undo.
 • Auto-complete finishes the deal once the stock is empty and all cards are face up.
-• Separate statistics for Draw 1 and Draw 3: games played, won, win rate and best time.
+• Keep the deck on the left or the right, whichever suits your hand.
 
-More classics will follow, each built with the same care and zero clutter.
+<b>Minesweeper</b>
+• Easy, Medium, Hard and Expert boards, or pick your own size.
+• Your first tap always opens a clear area.
+• No guessing: every board can be cleared by logic alone. Prefer the old gamble? Switch it off.
+• Tap to open, long-press to flag, tap a number to clear around it. The Flag button swaps tap and long-press.
+
+<b>Sudoku</b>
+• Easy, Medium and Hard, graded by the techniques a puzzle needs.
+• Every puzzle has exactly one solution.
+• Pencil in notes, and step back with unlimited undo.
+• A number that repeats in a row, column or box is marked. No hints, no mistake counter, no clock ticking on screen: just the puzzle.
 
 <b>One calm table for every game</b>
+• Statistics per game and level: games played, won, win rate and best time.
 • Printed-paper visuals in day and night colours, following your system theme or your own choice.
 • Comfortable upright or sideways, on phones and tablets.
 • Short, quiet sound effects that are easy to switch off.

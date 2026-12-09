@@ -1,1 +1,1 @@
-First release: Klondike solitaire, draw one or draw three.
+First release: Klondike Solitaire (draw one or three), Minesweeper (no guessing) and Sudoku.
