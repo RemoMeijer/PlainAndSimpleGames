@@ -162,8 +162,7 @@ class RetroColors {
   final Color sdBoard;
   final Color sdBoardEdge;
 
-  /// The thin lines between cells: look.md §13.3's `sd-line`, renamed here because the cover's
-  /// inset rule of §3.2 already has that name ([sdLine]).
+  /// The thin lines between cells: look.md §13.3's `sd-cell-line` (not the cover's [sdLine]).
   final Color sdCellLine;
   final Color sdBoxLine;
 

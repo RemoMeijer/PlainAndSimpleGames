@@ -926,7 +926,7 @@ board, with light ink (the PO rejected a light board on the dark table).
 | `sd-table-print` | `#DAE3D0` | `#1F2922` | the faint printed circles |
 | `sd-board` | `#FFFCF6` | `#26312B` | the board card |
 | `sd-board-edge` | `#DCCCBE` | `#0E1410` | its edge strip |
-| `sd-line` | `#D9CCBF` | `#3A4840` | cell lines |
+| `sd-cell-line` | `#D9CCBF` | `#3A4840` | cell lines (not the cover's `sd-line`, §3.2) |
 | `sd-box-line` | `#4A3C39` | `#B4C4AE` | box lines |
 | `sd-given` | `#23252A` | `#EEE7DB` | printed numbers |
 | `sd-player` | `#2D6A66` | `#7CC8BD` | the player's numbers (the accent teal) |
@@ -937,7 +937,7 @@ board, with light ink (the PO rejected a light board on the dark table).
 | `sd-same` | `#D3E3F3` | `#2D4567` | the same number elsewhere, and its pencil mark |
 
 - **Board:** one card, radius 10, its edge strip (4 pt at a 358 pt board) and the resting shadow.
-  The grid sits 5 pt inside it. Cell lines 1 pt `sd-line`; box lines 2.6 pt `sd-box-line` with
+  The grid sits 5 pt inside it. Cell lines 1 pt `sd-cell-line`; box lines 2.6 pt `sd-box-line` with
   round ends, across the whole grid. Sizes scale with the board; lines never under 1 pt.
 - **Numbers:** Nunito, about 0.6 × the cell, centred. Printed numbers 800 in `sd-given`; the
   player's 700 in `sd-player`. Neither scales with the system text size (§5, like card indices).
@@ -955,9 +955,13 @@ board, with light ink (the PO rejected a light board on the dark table).
   another, 70 ms apart, 420 ms each (about 1 s in all), then the shared win card (§9). Off with
   reduced motion. Sound: the shared `win`.
 - **Screen:** the shared game frame (§8.1). Upright: the board in the box, the pad in two rows
-  under it, then Undo, Pen | Pencil, Cell first | Number first and New game in the bottom row
-  (the frame gains a middle slot for the two toggles with the screen task). Sideways: the
-  board on the left, the pad and chips in the right rail.
+  under it, the two toggles in one row under the pad with the same edges, Undo and New game
+  (labelled) in the bottom corners. Sideways: the board between the rails, the pad in the right
+  rail under the title, the toggles in the left rail above Undo (PO, 2026-12-09).
+- **Toggles** (Pen | Pencil, Cell first | Number first): two chips in a hollow, as the settings
+  menu's switches; the chosen one raised in paper, the other flat, so the table keeps one loud
+  element. Labels PEN | PENCIL and CELL | NUMBER. In Number first the picked key is the accent
+  chip.
 - **Contrast** (night, on `sd-board`): `sd-given` 11.0 : 1, `sd-player` 7.0, `sd-clash` 5.9,
   `sd-note` 6.1, box lines 7.4. On `sd-select`, `sd-player` is 4.0 : 1 in both editions (large
   bold numerals need 3 : 1). The board against the table is 1.2 : 1 at night: its edge strip

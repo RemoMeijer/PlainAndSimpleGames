@@ -252,7 +252,7 @@ own section before the UI is built; this is only what is where.
   as in Solitaire (PO, 2026-12-09). Fits 360 × 640.
 - Landscape: the board between the rails at full height; the pad (3 × 3 and Erase) in the
   right rail under the title; the two toggles in the left rail above Undo (the right rail is
-  too short for both; PO's OK pending).
+  too short for both; approved by the PO 2026-12-09).
 - The board is **one `CustomPainter`** with one gesture detector; a tap maps to a cell by
   arithmetic. It repaints only when the state, the selection or the theme changes. Numbers and
   notes are cached `TextPainter`s (the nine numbers, large and small, in a few inks).
