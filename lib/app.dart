@@ -8,6 +8,7 @@ import 'session/settings.dart';
 import 'session/sound_effects.dart';
 import 'session/stats.dart';
 import 'shell/home_screen.dart';
+import 'shell/large_screen_scale.dart';
 
 /// The root widget. Everything the app needs from the outside world (for now:
 /// the storage folder, the settings and stats read from it, and the app's one sound player) is
@@ -65,7 +66,7 @@ class PlainSimpleGamesApp extends StatelessWidget {
               LookSetting.night => Brightness.dark,
             },
           ),
-          child: child!,
+          child: LargeScreenScale(child: child!),
         );
       },
       theme: retroTheme(RetroColors.light),

@@ -1024,6 +1024,10 @@ Notes for whoever implements this. They follow docs/ARCHITECTURE.md; when in dou
   looks (no `ElevatedButton` styling, no ripples).
 - No new packages: everything here is `CustomPainter`, `Canvas`, `Path`, `BoxDecoration`,
   `AnimationController` and `ui.Image`.
+- **Tablets** get no layouts of their own: `LargeScreenScale` (`lib/shell/`, applied once in
+  `lib/app.dart`) draws the whole app bigger, by the shortest side ÷ 460 dp, at most 1.3×, so a
+  tablet looks like a big phone (PO 2026-12-09: "a tad bigger"). Every screen lays out on the
+  smaller size it reports; sizes in this sheet are those logical points. Phones are untouched.
 
 ### 15.2 Painting
 

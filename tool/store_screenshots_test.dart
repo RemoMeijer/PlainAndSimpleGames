@@ -23,12 +23,11 @@ import 'package:plainsimplegames/shell/play_button.dart';
 const _images = 'fastlane/metadata/android/en-US/images';
 
 /// Play's device types: pixels, pixels per dp, folder. A 9:16 phone at a common width (411 dp;
-/// Play wants at most 2:1). Tablets are left out until the screens get a tablet layout (on 800 dp
-/// the chips keep their phone size and the boards float); their sizes would be Android's 7" and
-/// 10": (Size(1200, 1920), 2.0, 'sevenInchScreenshots'), (Size(1600, 2560), 2.0,
-/// 'tenInchScreenshots').
+/// Play wants at most 2:1), and tablets at the widths Android calls 7" (600 dp) and 10" (800 dp).
 const _devices = [
   (size: Size(1080, 1920), ratio: 2.625, folder: 'phoneScreenshots'),
+  (size: Size(1200, 1920), ratio: 2.0, folder: 'sevenInchScreenshots'),
+  (size: Size(1600, 2560), ratio: 2.0, folder: 'tenInchScreenshots'),
 ];
 
 /// What the Statistics shot shows: a player who has been at it for a while.
