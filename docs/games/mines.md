@@ -3,7 +3,8 @@
 The choices this game makes within [docs/ARCHITECTURE.md](../ARCHITECTURE.md). Agents
 implementing it follow this sheet; changing a choice needs the product owner's approval.
 
-Status: **approved for the engine and backend** (2026-12-07): §1–§9 and §11 lock what saves and
+Status: **approved for the engine and backend** (2026-12-07); played and approved by the product
+owner, in the app's game list since 2026-12-09 (#119). §1–§9 and §11 lock what saves and
 replays depend on. §10 (screen) is an outline; Phase C fills it in, together with
 [docs/look.md](../look.md) §13. Game Nº 3 of the collection. Records our implementation choices
 only; the general rules of Minesweeper are not repeated here, but everything a replay or a save

@@ -5,7 +5,7 @@ implementing it follow this sheet; changing a choice needs the product owner's a
 
 Status: **approved** by the product owner on 2026-12-06; updated 2026-12-09 (options apply at
 once, D67; the bank's rounds and the disguise order stated exactly, as built). Built after
-Minesweeper; its home cover is already shown as "coming soon".
+Minesweeper; in the app's game list since 2026-12-09 (#84).
 Records our implementation choices only; the rules of Sudoku are not repeated here, but
 everything a replay or a save depends on is.
 

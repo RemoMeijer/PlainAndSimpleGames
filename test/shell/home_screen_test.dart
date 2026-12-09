@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:plainsimplegames/app.dart';
+import 'package:plainsimplegames/games/sudoku/cover.dart';
 import 'package:plainsimplegames/platform/sound.dart';
 import 'package:plainsimplegames/platform/storage.dart';
 import 'package:plainsimplegames/session/session_host.dart';
@@ -118,12 +119,18 @@ void main() {
   });
 
   group('a game that is not out yet', () {
-    // Release builds pass no debug games; the registry's own list is used.
+    // No game is "coming soon" today; Sudoku's cover stands in for the next one.
+    final soon = [
+      registry.ComingSoonEntry(
+        title: (l10n) => l10n.sudokuTitle,
+        cover: sudokuCover,
+      ),
+    ];
     Future<void> pumpSudoku(WidgetTester tester, {Entries? debug}) => _pump(
       tester,
       games: [_entry('Solitaire')],
       debugGames: debug ?? const [],
-      comingSoon: registry.comingSoon,
+      comingSoon: soon,
     );
 
     Future<void> showSudoku(WidgetTester tester) async {

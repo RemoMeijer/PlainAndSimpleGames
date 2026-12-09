@@ -43,11 +43,6 @@ final games = <GameEntry<Object?, Object?, Object?, Object?>>[
     cover: klondikeCover,
     newSeed: klondikeNewSeed,
   ),
-];
-
-/// Games still being built, shown only in debug builds. A game's line moves to [games] when the
-/// game is done.
-final debugGames = <GameEntry<Object?, Object?, Object?, Object?>>[
   GameEntry<MinesOptions, MinesDeal, MinesState, MinesMove>(
     const MinesRules(),
     MinesScreen.new,
@@ -69,17 +64,15 @@ final debugGames = <GameEntry<Object?, Object?, Object?, Object?>>[
   ),
 ];
 
+/// Games still being built, shown only in debug builds. A game's line moves to [games] when the
+/// game is done.
+final debugGames = <GameEntry<Object?, Object?, Object?, Object?>>[];
+
 /// Games that are not out yet, shown after the real ones in every build as covers that open
 /// nothing (docs/look.md §7.4). A line goes when its game moves to [games]. While the game is
 /// in [debugGames] the line stays, so release builds keep its cover; a build that shows the
 /// game itself leaves its cover out (see [ComingSoonEntry.id]).
-final comingSoon = <ComingSoonEntry>[
-  ComingSoonEntry(
-    id: const SudokuRules().id,
-    title: (l10n) => l10n.sudokuTitle,
-    cover: sudokuCover,
-  ),
-];
+final comingSoon = <ComingSoonEntry>[];
 
 /// A game that is not out yet: a title and a cover, with no rules and no screen.
 final class ComingSoonEntry {
