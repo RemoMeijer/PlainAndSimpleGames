@@ -79,6 +79,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get shellAboutLicences => 'Licences';
 
   @override
+  String get shellLicencesPoweredBy => 'Powered by Flutter';
+
+  @override
   String get shellAboutClose => 'Close';
 
   @override

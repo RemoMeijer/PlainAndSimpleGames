@@ -127,6 +127,11 @@
     "description": "Chip on the about page that opens the list of the licences of the font and the packages the app uses."
   },
 
+  "shellLicencesPoweredBy": "Powered by Flutter",
+  "@shellLicencesPoweredBy": {
+    "description": "Under the app's name at the top of the licence list on wide screens, as Flutter's own licence page shows it. Flutter is the toolkit the app is built with; keep the name."
+  },
+
   "shellAboutClose": "Close",
   "@shellAboutClose": {
     "description": "Chip on the about page that closes it and returns to the home screen."

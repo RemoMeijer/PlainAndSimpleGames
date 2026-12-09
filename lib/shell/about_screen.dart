@@ -8,6 +8,7 @@ import '../retro/printed_card.dart';
 import '../retro/shape.dart';
 import '../retro/system_bars.dart';
 import '../retro/type.dart';
+import 'wide_licence_page.dart';
 
 /// The about page: what the app promises, its licence and where its source lives. A printed
 /// card on the home screen's background; it scrolls when the text is large. System back and the
@@ -105,9 +106,13 @@ class AboutScreen extends StatelessWidget {
                             RetroChipButton(
                               semanticLabel: l10n.shellAboutLicences,
                               label: l10n.shellAboutLicences,
-                              onPressed: () => showLicensePage(
-                                context: context,
-                                applicationName: l10n.shellAppTitle,
+                              onPressed: () => Navigator.push(
+                                context,
+                                MaterialPageRoute<void>(
+                                  builder: (_) => AppLicencePage(
+                                    applicationName: l10n.shellAppTitle,
+                                  ),
+                                ),
                               ),
                             ),
                             RetroChipButton(

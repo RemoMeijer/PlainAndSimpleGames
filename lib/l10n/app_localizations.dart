@@ -208,6 +208,12 @@ abstract class AppLocalizations {
   /// **'Licences'**
   String get shellAboutLicences;
 
+  /// Under the app's name at the top of the licence list on wide screens, as Flutter's own licence page shows it. Flutter is the toolkit the app is built with; keep the name.
+  ///
+  /// In en, this message translates to:
+  /// **'Powered by Flutter'**
+  String get shellLicencesPoweredBy;
+
   /// Chip on the about page that closes it and returns to the home screen.
   ///
   /// In en, this message translates to:
