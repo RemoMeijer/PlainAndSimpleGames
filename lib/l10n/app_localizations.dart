@@ -220,7 +220,7 @@ abstract class AppLocalizations {
   /// **'Sudoku'**
   String get sudokuTitle;
 
-  /// Sudoku's Undo chip: its screen-reader label, and its visible label (in capitals) when the screen lies sideways.
+  /// Sudoku's Undo chip: its screen-reader label, and its visible label (in capitals).
   ///
   /// In en, this message translates to:
   /// **'Undo'**

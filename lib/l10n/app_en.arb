@@ -138,7 +138,7 @@
   },
   "sudokuUndo": "Undo",
   "@sudokuUndo": {
-    "description": "Sudoku's Undo chip: its screen-reader label, and its visible label (in capitals) when the screen lies sideways."
+    "description": "Sudoku's Undo chip: its screen-reader label, and its visible label (in capitals)."
   },
   "sudokuNewGame": "New game",
   "@sudokuNewGame": {
