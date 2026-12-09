@@ -50,6 +50,7 @@ void main() {
 
     test('finds nothing with a third place in the box off that row', () {
       // r2c3 is in box 1 but not in row 1: the box's places no longer share a line.
+      // (Boxes with a single place never point: a base needs two places or more.)
       final r = _run(_only(5, '$box r2c3 $rest'), pointing);
       expect(r.found, isFalse);
       expect(r.changes, isEmpty);
@@ -107,7 +108,8 @@ void main() {
 
     test('finds nothing when one row uses a fourth column', () {
       // r1c4 makes the three rows span four columns. The columns as base lines don't form a
-      // swordfish either: columns 1-3 span rows 1-3 plus 5, 6, 8.
+      // swordfish either: columns 1-3 span rows 1-3 plus 5, 6, 8, and rows 5, 6 and 8 can't be
+      // base lines, having one place each (a base line needs two or more).
       final r = _run(_only(5, '$rows r1c4 $others'), swordfish);
       expect(r.found, isFalse);
       expect(r.changes, isEmpty);

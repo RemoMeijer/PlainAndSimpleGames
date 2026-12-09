@@ -20,7 +20,7 @@ Uint8List bankPuzzle(BankLevel level, int index) {
   for (var i = 0; i < index; i++) {
     at += _puzzleBytes(bytes, at);
   }
-  return decodePuzzle(bytes, at);
+  return _decodePuzzle(bytes, at);
 }
 
 /// Every puzzle of [level], by walking its whole string: the tests use it to see that the list
@@ -29,7 +29,7 @@ List<Uint8List> bankPuzzles(BankLevel level) {
   final bytes = _bytes[level.index];
   final puzzles = <Uint8List>[];
   for (var at = 0; at < bytes.length; at += _puzzleBytes(bytes, at)) {
-    puzzles.add(decodePuzzle(bytes, at));
+    puzzles.add(_decodePuzzle(bytes, at));
   }
   return puzzles;
 }
@@ -37,7 +37,7 @@ List<Uint8List> bankPuzzles(BankLevel level) {
 /// Decodes the puzzle that starts at byte [at] of [bytes]: an 81-bit mask of its givens (cell
 /// `c` at bit `c % 8` of byte `c ~/ 8`), then each given's number in cell order, 4 bits each,
 /// high half of a byte first.
-Uint8List decodePuzzle(Uint8List bytes, int at) {
+Uint8List _decodePuzzle(Uint8List bytes, int at) {
   final puzzle = Uint8List(81);
   var given = 0;
   for (var cell = 0; cell < 81; cell++) {
@@ -53,7 +53,10 @@ Uint8List decodePuzzle(Uint8List bytes, int at) {
 int _puzzleBytes(Uint8List bytes, int at) {
   var givens = 0;
   for (var i = 0; i < _maskBytes; i++) {
-    givens += _bitCount(bytes[at + i]);
+    // The mask's last byte holds only cell 80, in bit 0: count no more than the decoder reads.
+    givens += _bitCount(
+      i == _maskBytes - 1 ? bytes[at + i] & 1 : bytes[at + i],
+    );
   }
   return _maskBytes + (givens + 1) ~/ 2;
 }
