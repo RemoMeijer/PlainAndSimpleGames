@@ -231,6 +231,10 @@ final class SessionController<O, D, S, M> extends ChangeNotifier {
   /// The number the deal was made from; the next new game is picked from it.
   int get seed => _session.seed;
 
+  /// The options this game was dealt with: those of the next game may already differ, while
+  /// the player keeps playing this one (a screen shows this game's, as Sudoku's level).
+  O get options => _session.options;
+
   /// Whether a group was ever played in this game; undo keeps it (§6). While it is
   /// true and [outcome] is still [Outcome.playing], a new game abandons this one, so the screen
   /// asks the player first.

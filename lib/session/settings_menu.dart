@@ -118,6 +118,8 @@ class SettingsButton extends StatefulWidget {
   /// Opening, and closing the same way backwards (§8.6).
   static const openDuration = Duration(milliseconds: 160);
 
+  /// The card's width (§8.6); a switch of three or more choices may widen it (see
+  /// [SettingsMenu]).
   static const menuWidth = 270.0;
 
   /// How far below the chip's box the menu's top lies: past the chip's edge strip. Not given
@@ -281,17 +283,10 @@ class SettingsMenu extends StatelessWidget {
       RetroColors.of(context),
       radius: RetroShape.radiusLid,
     ),
-    child: SizedBox(
-      width: SettingsButton.menuWidth,
-      // Scrolls only when it is given less height than it needs (see SettingsButton).
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
-        child: ListenableBuilder(
-          listenable: settings,
-          builder: (context, _) =>
-              _rows(context, gameRows(context), _appRows(context)),
-        ),
-      ),
+    child: ListenableBuilder(
+      listenable: settings,
+      builder: (context, _) =>
+          _rows(context, gameRows(context), _appRows(context)),
     ),
   );
 
@@ -385,14 +380,32 @@ class SettingsMenu extends StatelessWidget {
     ].reduce(math.max);
     final labelWidth = [for (final row in all) textWidth(row.label)]
         .reduce(math.max);
-    const inside = SettingsButton.menuWidth - 32;
+    // A switch of three or more choices (Sudoku's Level) widens the card rather than shrinking
+    // below the touch target, up to the screen less 14 pt at each side and its insets.
+    final padding = MediaQuery.paddingOf(context);
+    final widest = [
+      0.0,
+      for (final row in all)
+        if (row.choices.length > 2)
+          row.choices.length * tile + 2 * RetroChipSwitch.inset + 32,
+    ].reduce(math.max);
+    final width = math.max(
+      SettingsButton.menuWidth,
+      math.min(
+        widest,
+        MediaQuery.sizeOf(context).width -
+            2 * 14 -
+            math.max(padding.left, padding.right),
+      ),
+    );
+    final inside = width - 32;
     // At large text the switches no longer fit beside their labels: all of them drop under
     // theirs together, so they stay aligned.
     final stacked = labelWidth + _gap + switchWidth > inside;
     Widget row(SettingsRow<Object?> row) {
       // Shrinks if even alone on its line it is too wide (at the largest text).
       final control = ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: inside),
+        constraints: BoxConstraints(maxWidth: inside),
         child: FittedBox(
           fit: BoxFit.scaleDown,
           alignment: Alignment.centerLeft,
@@ -426,7 +439,7 @@ class SettingsMenu extends StatelessWidget {
       ],
     ];
 
-    return Column(
+    final rows = Column(
       mainAxisSize: MainAxisSize.min,
       children: [
         ...spaced(game),
@@ -442,6 +455,14 @@ class SettingsMenu extends StatelessWidget {
         ],
         ...spaced(app),
       ],
+    );
+    return SizedBox(
+      width: width,
+      // Scrolls only when it is given less height than it needs (see SettingsButton).
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(16),
+        child: rows,
+      ),
     );
   }
 }

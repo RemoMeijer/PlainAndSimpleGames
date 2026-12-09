@@ -8,6 +8,7 @@ import '../retro/chip_button.dart';
 import '../retro/shape.dart';
 import '../retro/system_bars.dart';
 import 'game_frame.dart';
+import 'game_title.dart';
 import 'settings.dart';
 import 'settings_menu.dart';
 import 'stats_panel.dart';
@@ -37,8 +38,10 @@ typedef GameStats = ({
 /// [ended], [win] rises over the board ([winProgress], or by itself when null) and the game's
 /// chips fade out, its own chips taking over (§9).
 ///
-/// Expected additions, with the Sudoku screen (docs/games/sudoku.md §10): a middle slot in the
-/// upright bottom row, and sideways a content area in the right rail under the title.
+/// A game with more chips than two (Sudoku's toggles) gives them as [middle]: upright between
+/// [start] and [end] in the bottom row, sideways in the left rail above [start]. Sideways a game
+/// may also fill the right rail under the title with [railContent] (Sudoku's number pad). Both
+/// fade out with the game's chips once the game has [ended].
 class GameScreen extends StatelessWidget {
   const GameScreen({
     required this.frame,
@@ -59,9 +62,14 @@ class GameScreen extends StatelessWidget {
     this.win,
     this.winProgress,
     this.waiting,
+    this.middle,
+    this.railContent,
     this.extra = const [],
     super.key,
-  });
+  }) : assert(
+         middle == null || !startOnRight,
+         'the middle chips lie in the left rail, above start',
+       );
 
   final GameFrame frame;
 
@@ -99,6 +107,17 @@ class GameScreen extends StatelessWidget {
   /// A card asked from the table while the game waits (Minesweeper's slow deal): centred like
   /// a confirmation (§8.8).
   final Widget? waiting;
+
+  /// The game's own chips between [start] and [end]. Upright they lie in the bottom row in the
+  /// width the two leave, sideways in the left rail between the shared chips and [start]. They
+  /// are not scaled like [start] and [end]: they get the box as constraints and fit themselves
+  /// to it, so their chips keep their 44 pt (larger text shrinks the labels in them).
+  final Widget? middle;
+
+  /// Sideways: the game's own things in the right rail, from under the title to the rail's
+  /// bottom, in that box less [GameFrame.railPad] at the sides and bottom, as constraints.
+  /// Upright it isn't shown: the game places those things on its board.
+  final Widget? railContent;
 
   /// The game's own things, each a positioned child of the screen's stack.
   final List<Widget> extra;
@@ -175,6 +194,15 @@ class GameScreen extends StatelessWidget {
             stats: statsChip,
             shownStart: fading(start),
             shownEnd: fading(end),
+            titleHeight: GameTitle.heightFor(MediaQuery.textScalerOf(context)),
+            // The game's other chips keep their place while they fade, so nothing moves under
+            // the rising card.
+            kept: (chip) => chip == null
+                ? null
+                : IgnorePointer(
+                    ignoring: ended,
+                    child: Opacity(opacity: shown, child: chip),
+                  ),
           ),
           if (win case final card?)
             Positioned.fill(
@@ -230,6 +258,8 @@ class GameScreen extends StatelessWidget {
     required Widget stats,
     required Widget? shownStart,
     required Widget? shownEnd,
+    required double titleHeight,
+    required Widget? Function(Widget? chip) kept,
   }) {
     final f = frame;
     const chip = GameFrame.chip, gap = GameFrame.chipGap;
@@ -283,6 +313,34 @@ class GameScreen extends StatelessWidget {
             Alignment.bottomCenter,
             wide(startRail, shown),
           ),
+        if (kept(middle) case final chips?)
+          _inBox(
+            // Under Home, settings and Statistics, above [start]'s place.
+            Rect.fromLTRB(
+              left.left + pad,
+              left.top + 2 * pad + 3 * chip + 2 * gap,
+              left.right - pad,
+              left.bottom - (start == null ? pad : 2 * pad + chip),
+            ),
+            Alignment.bottomCenter,
+            chips,
+          ),
+        if (kept(railContent) case final content?)
+          _inBox(
+            Rect.fromLTRB(
+              right.left + pad,
+              // As the title lies: under the game's chip, then [railPad] down.
+              right.top +
+                  (end == null ? 0 : pad + chip + GameFrame.titleGap) +
+                  pad +
+                  titleHeight +
+                  GameFrame.titleGap,
+              right.right - pad,
+              (startOnRight ? lower(right).top : right.bottom - pad),
+            ),
+            Alignment.topCenter,
+            content,
+          ),
       ];
     }
     const inset = GameFrame.homeInset;
@@ -305,20 +363,69 @@ class GameScreen extends StatelessWidget {
         right: f.right + inset + chip + gap,
         child: stats,
       ),
-      if (shownStart case final shown?)
+      if (kept(middle) case final chips?)
+        // One row: [start] and [end] at their natural width (each shrinking past a quarter of
+        // the row), the middle chips in the width between them.
         Positioned(
           left: f.left + GameFrame.bottomInset,
-          width: half,
-          bottom: f.chipsBottom,
-          child: GameFrame.fitted(Alignment.bottomLeft, shown),
-        ),
-      if (shownEnd case final shown?)
-        Positioned(
           right: f.right + GameFrame.bottomInset,
-          width: half,
           bottom: f.chipsBottom,
-          child: GameFrame.fitted(Alignment.bottomRight, shown),
-        ),
+          child: LayoutBuilder(
+            builder: (context, row) {
+              Widget side(Widget? chip, Alignment align) => ConstrainedBox(
+                constraints: BoxConstraints(maxWidth: row.maxWidth / 4),
+                // Not [GameFrame.fitted]: its Align would take the whole quarter.
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: align,
+                  child: kept(chip) ?? const SizedBox.shrink(),
+                ),
+              );
+              return Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  side(start, Alignment.bottomLeft),
+                  const SizedBox(width: gap),
+                  Expanded(
+                    child: Align(
+                      alignment: Alignment.bottomCenter,
+                      child: chips,
+                    ),
+                  ),
+                  const SizedBox(width: gap),
+                  side(end, Alignment.bottomRight),
+                ],
+              );
+            },
+          ),
+        )
+      else ...[
+        if (shownStart case final shown?)
+          Positioned(
+            left: f.left + GameFrame.bottomInset,
+            width: half,
+            bottom: f.chipsBottom,
+            child: GameFrame.fitted(Alignment.bottomLeft, shown),
+          ),
+        if (shownEnd case final shown?)
+          Positioned(
+            right: f.right + GameFrame.bottomInset,
+            width: half,
+            bottom: f.chipsBottom,
+            child: GameFrame.fitted(Alignment.bottomRight, shown),
+          ),
+      ],
     ];
+  }
+
+  /// Sideways, [child] at [align] in [box], a rect on the board, laid out in it as constraints
+  /// (not scaled); an empty box shows nothing.
+  Widget _inBox(Rect box, Alignment align, Widget child) {
+    final b = box.shift(Offset(frame.left, frame.top));
+    if (b.width <= 0 || b.height <= 0) return const SizedBox.shrink();
+    return Positioned.fromRect(
+      rect: b,
+      child: Align(alignment: align, child: child),
+    );
   }
 }
