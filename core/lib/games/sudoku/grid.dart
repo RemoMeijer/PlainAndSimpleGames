@@ -52,3 +52,14 @@ Uint8List _cells(bool Function(int cell) test) => Uint8List.fromList([
   for (var cell = 0; cell < cellCount; cell++)
     if (test(cell)) cell,
 ]).asUnmodifiableView();
+
+/// Whether the number in [cell] of [numbers] (81 numbers, 0 = empty) is also in one of its
+/// peers: the clash the board marks (docs/games/sudoku.md §7). An empty cell never clashes.
+bool clashes(List<int> numbers, int cell) {
+  final n = numbers[cell];
+  if (n == 0) return false;
+  for (final peer in peers[cell]) {
+    if (numbers[peer] == n) return true;
+  }
+  return false;
+}
