@@ -51,6 +51,19 @@ class RetroColors {
     required this.sdDraw,
     required this.sdTitle,
     required this.sdLine,
+    required this.sdTable,
+    required this.sdTablePrint,
+    required this.sdBoard,
+    required this.sdBoardEdge,
+    required this.sdCellLine,
+    required this.sdBoxLine,
+    required this.sdGiven,
+    required this.sdPlayer,
+    required this.sdNote,
+    required this.sdClash,
+    required this.sdSelect,
+    required this.sdPeer,
+    required this.sdSame,
     required this.msCover,
     required this.msCoverEdge,
     required this.msCircle,
@@ -133,13 +146,47 @@ class RetroColors {
   final Color winCircle;
   final Color winDraw;
 
-  // Sudoku's cover (sage, §3.1).
+  // Sudoku's cover (sage, §3.1, §3.2).
   final Color sdCover;
   final Color sdCoverEdge;
   final Color sdCircle;
   final Color sdDraw;
   final Color sdTitle;
   final Color sdLine;
+
+  // Sudoku's table and board (§13.3).
+  final Color sdTable;
+
+  /// The table's two faint printed circles.
+  final Color sdTablePrint;
+  final Color sdBoard;
+  final Color sdBoardEdge;
+
+  /// The thin lines between cells: look.md §13.3's `sd-line`, renamed here because the cover's
+  /// inset rule of §3.2 already has that name ([sdLine]).
+  final Color sdCellLine;
+  final Color sdBoxLine;
+
+  /// Printed numbers (the givens).
+  final Color sdGiven;
+
+  /// The player's numbers.
+  final Color sdPlayer;
+
+  /// Pencil marks.
+  final Color sdNote;
+
+  /// A clashing number and its corner.
+  final Color sdClash;
+
+  /// The selected cell.
+  final Color sdSelect;
+
+  /// The selected cell's row, column and box.
+  final Color sdPeer;
+
+  /// The same number elsewhere, and its pencil mark's disc.
+  final Color sdSame;
 
   // Minesweeper: cover, then table and board (§13.2).
   final Color msCover;
@@ -212,6 +259,19 @@ class RetroColors {
     sdDraw: Color(0xFF2F4A2A),
     sdTitle: Color(0xFF24331F),
     sdLine: Color(0xFF8BA878),
+    sdTable: Color(0xFFE3EADB),
+    sdTablePrint: Color(0xFFDAE3D0),
+    sdBoard: Color(0xFFFFFCF6),
+    sdBoardEdge: Color(0xFFDCCCBE),
+    sdCellLine: Color(0xFFD9CCBF),
+    sdBoxLine: Color(0xFF4A3C39),
+    sdGiven: Color(0xFF23252A),
+    sdPlayer: Color(0xFF2D6A66),
+    sdNote: Color(0xFF7A6A63),
+    sdClash: Color(0xFFBC3240),
+    sdSelect: Color(0xFFB9D2EC),
+    sdPeer: Color(0xFFEDF3FA),
+    sdSame: Color(0xFFD3E3F3),
     msCover: Color(0xFFCADDF0),
     msCoverEdge: Color(0xFF97B3CF),
     msCircle: Color(0xFFF5E4B0),
@@ -289,6 +349,19 @@ class RetroColors {
     sdDraw: Color(0xFF2B4130),
     sdTitle: Color(0xFFE3EFD8),
     sdLine: Color(0xFF6F916C),
+    sdTable: Color(0xFF1A221C),
+    sdTablePrint: Color(0xFF1F2922),
+    sdBoard: Color(0xFF26312B),
+    sdBoardEdge: Color(0xFF0E1410),
+    sdCellLine: Color(0xFF3A4840),
+    sdBoxLine: Color(0xFFB4C4AE),
+    sdGiven: Color(0xFFEEE7DB),
+    sdPlayer: Color(0xFF7CC8BD),
+    sdNote: Color(0xFFA3B2A1),
+    sdClash: Color(0xFFFF8A80),
+    sdSelect: Color(0xFF36537D),
+    sdPeer: Color(0xFF2A3942),
+    sdSame: Color(0xFF2D4567),
     msCover: Color(0xFF22324A),
     msCoverEdge: Color(0xFF0F1826),
     msCircle: Color(0xFFEAD79C),

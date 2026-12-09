@@ -24,6 +24,15 @@ class BackgroundPainter extends CustomPainter {
       _print2 = Paint()..color = colors.tablePrint2,
       super(repaint: RetroGrain.tile);
 
+  /// Sudoku's pale sage table (look.md §13.3): `sd-table` with two `sd-table-print` circles,
+  /// placed as the Solitaire table's.
+  BackgroundPainter.sudoku(this.colors, {this.top = topBar})
+    : _circles = ((560.0, -250.0, 330.0), (250.0, 235.0, 150.0)),
+      _fill = Paint()..color = colors.sdTable,
+      _print1 = Paint()..color = colors.sdTablePrint,
+      _print2 = Paint()..color = colors.sdTablePrint,
+      super(repaint: RetroGrain.tile);
+
   /// The height of the board's top bar, which the table circles are placed below (§8.1).
   static const topBar = 78.0;
 
@@ -71,6 +80,7 @@ class BackgroundPainter extends CustomPainter {
   @override
   bool shouldRepaint(BackgroundPainter old) =>
       !identical(old.colors, colors) ||
+      old._fill.color != _fill.color ||
       old._circles != _circles ||
       old.top != top;
 }

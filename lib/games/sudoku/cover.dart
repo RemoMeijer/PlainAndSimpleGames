@@ -5,9 +5,9 @@ import '../../retro/colors.dart';
 import '../../retro/cover_art.dart';
 import '../../retro/type.dart';
 
-/// Sudoku's cover on the home screen, shown as "coming soon" (docs/look.md §7.4): the `sd-*`
-/// sage colours (§3.1) and a 3 × 3 grid with a few digits. This folder holds the cover only; the
-/// game comes later.
+/// Sudoku's cover on the home screen (docs/look.md §7.2): the `sd-*` sage colours (§3.1) and a
+/// 3 × 3 grid with a few digits. Release builds show it as "coming soon" (§7.4) until the game
+/// moves to the registry's shipped games.
 ///
 /// One instance per token set and language, so the cover repaints only when one of them changes.
 CoverArt sudokuCover(BuildContext context) {

@@ -85,6 +85,107 @@ class AppLocalizationsEn extends AppLocalizations {
   String get sudokuTitle => 'Sudoku';
 
   @override
+  String get sudokuUndo => 'Undo';
+
+  @override
+  String get sudokuNewGame => 'New game';
+
+  @override
+  String get sudokuPen => 'Pen';
+
+  @override
+  String get sudokuPencil => 'Pencil';
+
+  @override
+  String get sudokuPenLabel => 'Pen: write numbers';
+
+  @override
+  String get sudokuPencilLabel => 'Pencil: notes';
+
+  @override
+  String get sudokuCellFirst => 'Cell';
+
+  @override
+  String get sudokuNumberFirst => 'Number';
+
+  @override
+  String get sudokuCellFirstLabel => 'Cell first';
+
+  @override
+  String get sudokuNumberFirstLabel => 'Number first';
+
+  @override
+  String get sudokuErase => 'Erase';
+
+  @override
+  String sudokuKey(int number) {
+    return '$number';
+  }
+
+  @override
+  String sudokuKeyDone(int number) {
+    return '$number, all nine placed';
+  }
+
+  @override
+  String sudokuCell(int row, int column, String content) {
+    return 'Row $row, column $column: $content';
+  }
+
+  @override
+  String sudokuCellGiven(int number) {
+    return '$number, given';
+  }
+
+  @override
+  String sudokuCellPlaced(int number) {
+    return '$number';
+  }
+
+  @override
+  String get sudokuCellEmpty => 'empty';
+
+  @override
+  String sudokuCellNotes(String notes) {
+    return 'empty, notes $notes';
+  }
+
+  @override
+  String sudokuCellClashes(String content) {
+    return '$content, clashes';
+  }
+
+  @override
+  String get sudokuSettingLevel => 'Level';
+
+  @override
+  String get sudokuEasy => 'Easy';
+
+  @override
+  String get sudokuMedium => 'Medium';
+
+  @override
+  String get sudokuHard => 'Hard';
+
+  @override
+  String sudokuLevelLabel(String level) {
+    return 'Level: $level';
+  }
+
+  @override
+  String get sudokuResetMessage =>
+      'Played, won and best times of every level go back to zero.';
+
+  @override
+  String get sudokuWon => 'Well played';
+
+  @override
+  String get sudokuWinTime => 'Time';
+
+  @override
+  String get sudokuWinLevel => 'Level';
+
+  @override
   String get sudokuCoverSubtitle => 'Classic · 9 × 9';
 
   @override

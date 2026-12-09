@@ -134,7 +134,165 @@
 
   "sudokuTitle": "Sudoku",
   "@sudokuTitle": {
-    "description": "The name of the game Sudoku: shown on the home screen on its coming-soon cover."
+    "description": "The name of the game Sudoku: on its home cover, the game screen's title (in capitals), the caption of its win, statistics and question cards."
+  },
+  "sudokuUndo": "Undo",
+  "@sudokuUndo": {
+    "description": "Sudoku's Undo chip: its screen-reader label, and its visible label (in capitals) when the screen lies sideways."
+  },
+  "sudokuNewGame": "New game",
+  "@sudokuNewGame": {
+    "description": "Sudoku's chip that starts a new game: its screen-reader label, its visible label sideways (in capitals), and the action on the win card and the question cards."
+  },
+  "sudokuPen": "Pen",
+  "@sudokuPen": {
+    "description": "Visible half of Sudoku's Pen | Pencil chip (shown in capitals, kept short): a number key writes the number."
+  },
+  "sudokuPencil": "Pencil",
+  "@sudokuPencil": {
+    "description": "Visible half of Sudoku's Pen | Pencil chip (shown in capitals, kept short): a number key toggles a pencil mark (a note)."
+  },
+  "sudokuPenLabel": "Pen: write numbers",
+  "@sudokuPenLabel": {
+    "description": "Screen-reader label of the Pen half of Sudoku's Pen | Pencil chip."
+  },
+  "sudokuPencilLabel": "Pencil: notes",
+  "@sudokuPencilLabel": {
+    "description": "Screen-reader label of the Pencil half of Sudoku's Pen | Pencil chip."
+  },
+  "sudokuCellFirst": "Cell",
+  "@sudokuCellFirst": {
+    "description": "Visible half of Sudoku's input chip (shown in capitals, kept short): Cell first, tap a cell, then a number."
+  },
+  "sudokuNumberFirst": "Number",
+  "@sudokuNumberFirst": {
+    "description": "Visible half of Sudoku's input chip (shown in capitals, kept short): Number first, tap a number, then cells."
+  },
+  "sudokuCellFirstLabel": "Cell first",
+  "@sudokuCellFirstLabel": {
+    "description": "Screen-reader label of the Cell first half of Sudoku's input chip: tap a cell, then a number."
+  },
+  "sudokuNumberFirstLabel": "Number first",
+  "@sudokuNumberFirstLabel": {
+    "description": "Screen-reader label of the Number first half of Sudoku's input chip: tap a number, then cells."
+  },
+  "sudokuErase": "Erase",
+  "@sudokuErase": {
+    "description": "Sudoku's number pad key that empties a cell (shown in capitals) and its screen-reader label."
+  },
+  "sudokuKey": "{number}",
+  "@sudokuKey": {
+    "description": "Screen-reader label of a Sudoku number pad key, 1 to 9.",
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "sudokuKeyDone": "{number}, all nine placed",
+  "@sudokuKeyDone": {
+    "description": "Screen-reader label of a Sudoku number pad key whose number is on the board nine times (the key looks faint but still works).",
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "sudokuCell": "Row {row}, column {column}: {content}",
+  "@sudokuCell": {
+    "description": "Screen-reader label of one Sudoku cell: its row and column (counted from 1, top left) and what is in it, one of the sudokuCell… phrases.",
+    "placeholders": {
+      "row": {
+        "type": "int"
+      },
+      "column": {
+        "type": "int"
+      },
+      "content": {
+        "type": "String"
+      }
+    }
+  },
+  "sudokuCellGiven": "{number}, given",
+  "@sudokuCellGiven": {
+    "description": "What a Sudoku cell holds, for sudokuCell: a printed number of the puzzle.",
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "sudokuCellPlaced": "{number}",
+  "@sudokuCellPlaced": {
+    "description": "What a Sudoku cell holds, for sudokuCell: a number the player wrote.",
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "sudokuCellEmpty": "empty",
+  "@sudokuCellEmpty": {
+    "description": "What a Sudoku cell holds, for sudokuCell: nothing."
+  },
+  "sudokuCellNotes": "empty, notes {notes}",
+  "@sudokuCellNotes": {
+    "description": "What a Sudoku cell holds, for sudokuCell: no number, and pencil marks, listed like \"1, 4, 7\".",
+    "placeholders": {
+      "notes": {
+        "type": "String"
+      }
+    }
+  },
+  "sudokuCellClashes": "{content}, clashes",
+  "@sudokuCellClashes": {
+    "description": "For sudokuCell: a number (sudokuCellGiven or sudokuCellPlaced) that is also in its row, column or box.",
+    "placeholders": {
+      "content": {
+        "type": "String"
+      }
+    }
+  },
+  "sudokuSettingLevel": "Level",
+  "@sudokuSettingLevel": {
+    "description": "Row label in Sudoku's settings menu (shown in capitals): how hard the puzzles are."
+  },
+  "sudokuEasy": "Easy",
+  "@sudokuEasy": {
+    "description": "Sudoku level: a choice in the settings menu, the line under the screen's title, a statistics heading and the win card (in capitals in most places)."
+  },
+  "sudokuMedium": "Medium",
+  "@sudokuMedium": {
+    "description": "Sudoku level, as sudokuEasy."
+  },
+  "sudokuHard": "Hard",
+  "@sudokuHard": {
+    "description": "Sudoku level, as sudokuEasy."
+  },
+  "sudokuLevelLabel": "Level: {level}",
+  "@sudokuLevelLabel": {
+    "description": "Screen-reader label of a choice in the Level row of Sudoku's settings menu; level is sudokuEasy, sudokuMedium or sudokuHard.",
+    "placeholders": {
+      "level": {
+        "type": "String"
+      }
+    }
+  },
+  "sudokuResetMessage": "Played, won and best times of every level go back to zero.",
+  "@sudokuResetMessage": {
+    "description": "The message on Sudoku's question card that asks whether to reset its statistics."
+  },
+  "sudokuWon": "Well played",
+  "@sudokuWon": {
+    "description": "Headline of Sudoku's win card, in sentence case."
+  },
+  "sudokuWinTime": "Time",
+  "@sudokuWinTime": {
+    "description": "Label under the time on Sudoku's win card (shown in capitals)."
+  },
+  "sudokuWinLevel": "Level",
+  "@sudokuWinLevel": {
+    "description": "Label under the level on Sudoku's win card (shown in capitals)."
   },
   "sudokuCoverSubtitle": "Classic · 9 × 9",
   "@sudokuCoverSubtitle": {

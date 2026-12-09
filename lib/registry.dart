@@ -10,6 +10,11 @@ import 'package:plainsimplegames_core/games/mines/move.dart';
 import 'package:plainsimplegames_core/games/mines/options.dart';
 import 'package:plainsimplegames_core/games/mines/rules.dart';
 import 'package:plainsimplegames_core/games/mines/state.dart';
+import 'package:plainsimplegames_core/games/sudoku/deal.dart';
+import 'package:plainsimplegames_core/games/sudoku/move.dart';
+import 'package:plainsimplegames_core/games/sudoku/options.dart';
+import 'package:plainsimplegames_core/games/sudoku/rules.dart';
+import 'package:plainsimplegames_core/games/sudoku/state.dart';
 
 import 'games/klondike/cover.dart';
 import 'games/klondike/deals.dart';
@@ -17,6 +22,8 @@ import 'games/klondike/screen.dart';
 import 'games/mines/cover.dart';
 import 'games/mines/screen.dart';
 import 'games/sudoku/cover.dart';
+import 'games/sudoku/deals.dart';
+import 'games/sudoku/screen.dart';
 import 'l10n/app_localizations.dart';
 import 'platform/storage.dart';
 import 'retro/cover_art.dart';
@@ -53,17 +60,34 @@ final debugGames = <GameEntry<Object?, Object?, Object?, Object?>>[
       noGuess: false,
     ),
   ),
+  GameEntry<SudokuOptions, SudokuDeal, SudokuState, SudokuMove>(
+    const SudokuRules(),
+    SudokuScreen.new,
+    title: (l10n) => l10n.sudokuTitle,
+    cover: (context, options) => sudokuCover(context),
+    newSeed: sudokuNewSeed,
+  ),
 ];
 
 /// Games that are not out yet, shown after the real ones in every build as covers that open
-/// nothing (docs/look.md §7.4). A line moves to [games] or [debugGames] when its game exists.
+/// nothing (docs/look.md §7.4). A line goes when its game moves to [games]. While the game is
+/// in [debugGames] the line stays, so release builds keep its cover; a build that shows the
+/// game itself leaves its cover out (see [ComingSoonEntry.id]).
 final comingSoon = <ComingSoonEntry>[
-  ComingSoonEntry(title: (l10n) => l10n.sudokuTitle, cover: sudokuCover),
+  ComingSoonEntry(
+    id: const SudokuRules().id,
+    title: (l10n) => l10n.sudokuTitle,
+    cover: sudokuCover,
+  ),
 ];
 
 /// A game that is not out yet: a title and a cover, with no rules and no screen.
 final class ComingSoonEntry {
-  const ComingSoonEntry({required this.title, required this.cover});
+  const ComingSoonEntry({required this.title, required this.cover, this.id});
+
+  /// The game's id once it exists as a debug game: a build that shows that game leaves this
+  /// cover out, so it isn't there twice. Null for a game with no code yet.
+  final String? id;
 
   /// The game's title in the app's language.
   final String Function(AppLocalizations l10n) title;

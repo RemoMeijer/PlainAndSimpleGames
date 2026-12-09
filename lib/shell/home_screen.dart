@@ -95,7 +95,14 @@ class _HomeScreenState extends State<HomeScreen> {
     ...widget.debugGames ?? (kDebugMode ? registry.debugGames : const []),
   ];
 
-  List<ComingSoonEntry> get _soon => widget.comingSoon ?? registry.comingSoon;
+  /// A game shown as itself (a debug game in a debug build) is not also shown as coming soon.
+  List<ComingSoonEntry> get _soon {
+    final shown = {for (final entry in _entries) entry.id};
+    return [
+      for (final soon in widget.comingSoon ?? registry.comingSoon)
+        if (!shown.contains(soon.id)) soon,
+    ];
+  }
 
   bool get _reducedMotion => MediaQuery.disableAnimationsOf(context);
 

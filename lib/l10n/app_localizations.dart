@@ -214,11 +214,179 @@ abstract class AppLocalizations {
   /// **'Close'**
   String get shellAboutClose;
 
-  /// The name of the game Sudoku: shown on the home screen on its coming-soon cover.
+  /// The name of the game Sudoku: on its home cover, the game screen's title (in capitals), the caption of its win, statistics and question cards.
   ///
   /// In en, this message translates to:
   /// **'Sudoku'**
   String get sudokuTitle;
+
+  /// Sudoku's Undo chip: its screen-reader label, and its visible label (in capitals) when the screen lies sideways.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo'**
+  String get sudokuUndo;
+
+  /// Sudoku's chip that starts a new game: its screen-reader label, its visible label sideways (in capitals), and the action on the win card and the question cards.
+  ///
+  /// In en, this message translates to:
+  /// **'New game'**
+  String get sudokuNewGame;
+
+  /// Visible half of Sudoku's Pen | Pencil chip (shown in capitals, kept short): a number key writes the number.
+  ///
+  /// In en, this message translates to:
+  /// **'Pen'**
+  String get sudokuPen;
+
+  /// Visible half of Sudoku's Pen | Pencil chip (shown in capitals, kept short): a number key toggles a pencil mark (a note).
+  ///
+  /// In en, this message translates to:
+  /// **'Pencil'**
+  String get sudokuPencil;
+
+  /// Screen-reader label of the Pen half of Sudoku's Pen | Pencil chip.
+  ///
+  /// In en, this message translates to:
+  /// **'Pen: write numbers'**
+  String get sudokuPenLabel;
+
+  /// Screen-reader label of the Pencil half of Sudoku's Pen | Pencil chip.
+  ///
+  /// In en, this message translates to:
+  /// **'Pencil: notes'**
+  String get sudokuPencilLabel;
+
+  /// Visible half of Sudoku's input chip (shown in capitals, kept short): Cell first, tap a cell, then a number.
+  ///
+  /// In en, this message translates to:
+  /// **'Cell'**
+  String get sudokuCellFirst;
+
+  /// Visible half of Sudoku's input chip (shown in capitals, kept short): Number first, tap a number, then cells.
+  ///
+  /// In en, this message translates to:
+  /// **'Number'**
+  String get sudokuNumberFirst;
+
+  /// Screen-reader label of the Cell first half of Sudoku's input chip: tap a cell, then a number.
+  ///
+  /// In en, this message translates to:
+  /// **'Cell first'**
+  String get sudokuCellFirstLabel;
+
+  /// Screen-reader label of the Number first half of Sudoku's input chip: tap a number, then cells.
+  ///
+  /// In en, this message translates to:
+  /// **'Number first'**
+  String get sudokuNumberFirstLabel;
+
+  /// Sudoku's number pad key that empties a cell (shown in capitals) and its screen-reader label.
+  ///
+  /// In en, this message translates to:
+  /// **'Erase'**
+  String get sudokuErase;
+
+  /// Screen-reader label of a Sudoku number pad key, 1 to 9.
+  ///
+  /// In en, this message translates to:
+  /// **'{number}'**
+  String sudokuKey(int number);
+
+  /// Screen-reader label of a Sudoku number pad key whose number is on the board nine times (the key looks faint but still works).
+  ///
+  /// In en, this message translates to:
+  /// **'{number}, all nine placed'**
+  String sudokuKeyDone(int number);
+
+  /// Screen-reader label of one Sudoku cell: its row and column (counted from 1, top left) and what is in it, one of the sudokuCell… phrases.
+  ///
+  /// In en, this message translates to:
+  /// **'Row {row}, column {column}: {content}'**
+  String sudokuCell(int row, int column, String content);
+
+  /// What a Sudoku cell holds, for sudokuCell: a printed number of the puzzle.
+  ///
+  /// In en, this message translates to:
+  /// **'{number}, given'**
+  String sudokuCellGiven(int number);
+
+  /// What a Sudoku cell holds, for sudokuCell: a number the player wrote.
+  ///
+  /// In en, this message translates to:
+  /// **'{number}'**
+  String sudokuCellPlaced(int number);
+
+  /// What a Sudoku cell holds, for sudokuCell: nothing.
+  ///
+  /// In en, this message translates to:
+  /// **'empty'**
+  String get sudokuCellEmpty;
+
+  /// What a Sudoku cell holds, for sudokuCell: no number, and pencil marks, listed like "1, 4, 7".
+  ///
+  /// In en, this message translates to:
+  /// **'empty, notes {notes}'**
+  String sudokuCellNotes(String notes);
+
+  /// For sudokuCell: a number (sudokuCellGiven or sudokuCellPlaced) that is also in its row, column or box.
+  ///
+  /// In en, this message translates to:
+  /// **'{content}, clashes'**
+  String sudokuCellClashes(String content);
+
+  /// Row label in Sudoku's settings menu (shown in capitals): how hard the puzzles are.
+  ///
+  /// In en, this message translates to:
+  /// **'Level'**
+  String get sudokuSettingLevel;
+
+  /// Sudoku level: a choice in the settings menu, the line under the screen's title, a statistics heading and the win card (in capitals in most places).
+  ///
+  /// In en, this message translates to:
+  /// **'Easy'**
+  String get sudokuEasy;
+
+  /// Sudoku level, as sudokuEasy.
+  ///
+  /// In en, this message translates to:
+  /// **'Medium'**
+  String get sudokuMedium;
+
+  /// Sudoku level, as sudokuEasy.
+  ///
+  /// In en, this message translates to:
+  /// **'Hard'**
+  String get sudokuHard;
+
+  /// Screen-reader label of a choice in the Level row of Sudoku's settings menu; level is sudokuEasy, sudokuMedium or sudokuHard.
+  ///
+  /// In en, this message translates to:
+  /// **'Level: {level}'**
+  String sudokuLevelLabel(String level);
+
+  /// The message on Sudoku's question card that asks whether to reset its statistics.
+  ///
+  /// In en, this message translates to:
+  /// **'Played, won and best times of every level go back to zero.'**
+  String get sudokuResetMessage;
+
+  /// Headline of Sudoku's win card, in sentence case.
+  ///
+  /// In en, this message translates to:
+  /// **'Well played'**
+  String get sudokuWon;
+
+  /// Label under the time on Sudoku's win card (shown in capitals).
+  ///
+  /// In en, this message translates to:
+  /// **'Time'**
+  String get sudokuWinTime;
+
+  /// Label under the level on Sudoku's win card (shown in capitals).
+  ///
+  /// In en, this message translates to:
+  /// **'Level'**
+  String get sudokuWinLevel;
 
   /// Subtitle on Sudoku's cover on the home screen, shown in spaced capitals: the kind of puzzle and its grid size.
   ///
