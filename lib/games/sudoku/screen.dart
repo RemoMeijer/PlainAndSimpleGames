@@ -37,7 +37,8 @@ typedef SudokuController =
 
 /// The Sudoku screen (docs/games/sudoku.md §7, §10; look.md §13.3) on the shared game frame
 /// (§8.1): the board, the number pad, Pen | Pencil and Cell first | Number first, Undo and New
-/// game. Upright the pad lies under the board and the four chips in the bottom row; sideways
+/// game. Upright the pad lies under the board, the toggles under it, and Undo and New game
+/// in the bottom corners; sideways
 /// the board lies between the rails, the pad in the right rail under the title, the toggles
 /// in the left rail above Undo.
 ///
@@ -239,19 +240,16 @@ class _SudokuScreenState extends State<SudokuScreen>
     final won = _won;
     // The level of the game on the table: the settings may already hold the next one's.
     final level = _game.rules.statsKey(_game.options);
-    // Upright the bottom row holds four chips: Undo and New game show their icons only, as
-    // drawn; sideways every rail chip carries its label (§8.1).
-    String? railLabel(String label) => f.sideways ? label : null;
     final undo = RetroChipButton(
       semanticLabel: l10n.sudokuUndo,
-      label: railLabel(l10n.sudokuUndo),
+      label: l10n.sudokuUndo,
       alignStart: f.sideways,
       icon: const Icon(Icons.undo),
       onPressed: _game.canUndo && !won ? _undo : null,
     );
     final newGame = RetroChipButton(
       semanticLabel: l10n.sudokuNewGame,
-      label: railLabel(l10n.sudokuNewGame),
+      label: l10n.sudokuNewGame,
       alignStart: f.sideways,
       icon: const Icon(Icons.refresh),
       onPressed: () => unawaited(_newGame()),
@@ -291,6 +289,7 @@ class _SudokuScreenState extends State<SudokuScreen>
       ),
     ];
     const gap = GameFrame.chipGap;
+    // Sideways the toggles lie in the left rail; upright in a row of their own under the pad.
     final middle = f.sideways
         ? Column(
             mainAxisSize: MainAxisSize.min,
@@ -300,13 +299,15 @@ class _SudokuScreenState extends State<SudokuScreen>
               toggles[1],
             ],
           )
-        : Row(
-            children: [
-              Expanded(child: toggles[0]),
-              const SizedBox(width: gap),
-              Expanded(child: toggles[1]),
-            ],
-          );
+        : null;
+    // The pad and the toggles are the game's chips: they fade out with them (§9).
+    Widget fading(Widget child) => IgnorePointer(
+      ignoring: _cardUp,
+      child: Opacity(
+        opacity: _cardUp ? chipsLeft(_win.value) : 1,
+        child: child,
+      ),
+    );
     final counts = List.filled(9, 0);
     for (final n in state.cells) {
       if (n != 0) counts[n - 1]++;
@@ -355,12 +356,17 @@ class _SudokuScreenState extends State<SudokuScreen>
                         Positioned.fromRect(rect: layout.board, child: board),
                         Positioned.fromRect(
                           rect: layout.pad,
-                          // The pad is one of the game's chips: it fades out with them (§9).
-                          child: IgnorePointer(
-                            ignoring: _cardUp,
-                            child: Opacity(
-                              opacity: _cardUp ? chipsLeft(_win.value) : 1,
-                              child: pad(upright: true),
+                          child: fading(pad(upright: true)),
+                        ),
+                        Positioned.fromRect(
+                          rect: layout.toggles,
+                          child: fading(
+                            Row(
+                              children: [
+                                Expanded(child: toggles[0]),
+                                const SizedBox(width: gap),
+                                Expanded(child: toggles[1]),
+                              ],
                             ),
                           ),
                         ),

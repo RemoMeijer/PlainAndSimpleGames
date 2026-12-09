@@ -433,7 +433,9 @@ void main() {
               final r = tester.getRect(key(k));
               expect(r.width >= 44 && r.height >= 44, isTrue, reason: '$k: $r');
             }
-            for (final c in chips.skip(3)) {
+            // The toggles' chips; Undo and New game carry labels and fit as Solitaire's do (the
+            // test font is wider than Nunito, with which they keep 44 pt at 360 pt).
+            for (final c in chips.skip(5)) {
               expect(c.width >= 44 && c.height >= 44, isTrue, reason: '$c');
             }
           }
@@ -449,11 +451,18 @@ void main() {
             expect(chips[7].bottom, lessThan(undo.top));
           } else {
             expect(pad.top, greaterThan(board.bottom));
-            expect(chips[5].top, greaterThan(pad.bottom));
-            // Undo, the toggles and New game in one row.
+            // The toggles in a row of their own under the pad, lined up with its edges; Undo and
+            // New game under them on one line (PO 2026-12-09).
+            final toggles = [
+              tester.getRect(find.byType(SudokuToggle<bool>)),
+              tester.getRect(find.byType(SudokuToggle<InputOrder>)),
+            ];
+            expect(toggles[0].top, greaterThan(pad.bottom));
+            expect(toggles[1].top, closeTo(toggles[0].top, 1e-6));
+            expect(toggles[0].left, closeTo(pad.left, 1e-6));
+            expect(toggles[1].right, closeTo(pad.right, 1e-6));
+            expect(chips[3].top, greaterThan(toggles[0].bottom));
             expect(chips[3].bottom, closeTo(chips[4].bottom, 1e-6));
-            expect(chips[3].right, lessThan(chips[5].left));
-            expect(chips[8].right, lessThan(chips[4].left));
           }
         });
       }

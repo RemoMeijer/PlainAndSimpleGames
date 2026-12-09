@@ -72,8 +72,9 @@ void main() {
         key: false,
         at: 1,
       ));
-      // Writing over another number is a move.
-      expect(placed.tapKey(state, 8).move, const SudokuMove.put(1, 8));
+      // A number never replaces another: Erase first (sheet §7).
+      expect(placed.tapKey(state, 8).refused, (key: false, at: 1));
+      expect(placed.tapKey(state, eraseKey).move, const SudokuMove.erase(1));
     });
 
     test('highlights the selected cell\'s number', () {
@@ -105,22 +106,20 @@ void main() {
       expect(erase.tapCell(state, 3).refused, (key: false, at: 3));
     });
 
-    test('a given picks its number; a filled cell does while nothing is '
+    test('a filled cell, given or not, picks its number unless Erase is '
         'picked', () {
       final seven = input.tapKey(state, 7).input;
       final tap = seven.tapCell(state, 0);
       expect(tap.move, isNull);
       expect(tap.input.picked, 5);
       expect(input.tapCell(state, 1).input.picked, 3);
-      // With a key picked, a filled cell of the player's is written over.
-      expect(seven.tapCell(state, 1).move, const SudokuMove.put(1, 7));
+      // A slipped finger never writes over the player's number either.
+      final slip = seven.tapCell(state, 1);
+      expect((slip.move, slip.refused, slip.input.picked), (null, null, 3));
     });
 
-    test('an empty cell with nothing picked shakes; so does the picked number '
-        'on itself', () {
+    test('an empty cell with nothing picked shakes', () {
       expect(input.tapCell(state, 2).refused, (key: false, at: 2));
-      final three = input.tapKey(state, 3).input;
-      expect(three.tapCell(state, 1).refused, (key: false, at: 1));
     });
   });
 

@@ -65,9 +65,9 @@ final class SudokuInput {
         return SudokuTap(_select(selected == cell ? null : cell));
       case InputOrder.numberFirst:
         final number = state.cells[cell];
-        // A given can't be written on, so it picks its number; so does any number while no key
-        // is picked.
-        if (number != 0 && (state.isGiven(cell) || picked == null)) {
+        // A filled cell is never written over (a slipped finger must not cost a number), so it
+        // picks its number instead; only Erase empties a number of the player's.
+        if (number != 0 && (state.isGiven(cell) || picked != eraseKey)) {
           return SudokuTap(_pick(number));
         }
         final key = picked;
@@ -94,6 +94,10 @@ final class SudokuInput {
 
   /// [key] on [cell]: the move it means, or the cell refusing when that move isn't legal.
   SudokuTap _play(SudokuState state, int cell, int key) {
+    // A number never replaces another (sheet §7): Erase first.
+    if (!pencil && key != eraseKey && state.cells[cell] != 0) {
+      return SudokuTap(this, refused: (key: false, at: cell));
+    }
     final move = key == eraseKey
         ? SudokuMove.erase(cell)
         : pencil

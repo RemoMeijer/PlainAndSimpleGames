@@ -185,6 +185,10 @@ class SudokuToggle<T> extends StatelessWidget {
   /// as the settings menu's switches.
   static const _inset = 3.0;
 
+  /// The hollow's height: a touch-target chip and the room around it.
+  static const height =
+      RetroShape.minTouchTarget + 2 * _inset + RetroShape.edgeChip;
+
   @override
   Widget build(BuildContext context) {
     final colors = RetroColors.of(context);
