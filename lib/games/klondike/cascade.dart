@@ -222,12 +222,8 @@ final class Cascade extends ChangeNotifier {
     int seed, {
     required DeckSide deck,
   }) {
-    final f = TableFrame.of(context, deck: deck);
-    final screen = MediaQuery.sizeOf(context);
-    final board = Size(
-      screen.width - f.left - f.right,
-      screen.height - f.top - f.bottom,
-    );
+    final f = klondikeFrame(context, deck: deck);
+    final board = f.area;
     final placed = layout(
       won,
       board,

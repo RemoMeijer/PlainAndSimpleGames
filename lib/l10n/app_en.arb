@@ -164,11 +164,6 @@
     "description": "Tag at the top right of Solitaire's cover on the home screen, shown in spaced capitals: how many people play."
   },
 
-  "klondikeHome": "Home",
-  "@klondikeHome": {
-    "description": "Screen-reader label of the chip at the top left of the game screen: goes back to the home screen. The game is saved, not abandoned."
-  },
-
   "klondikeDealAgain": "Deal again",
   "@klondikeDealAgain": {
     "description": "Chip at the bottom right of the game screen, the confirmation's button and the win card's button: deals a new game. Shown in capitals on the chips."
@@ -597,7 +592,7 @@
 
   "sessionHome": "Home",
   "@sessionHome": {
-    "description": "The chip below sessionLoadFailed and the win card's chip (shown in capitals), and its screen-reader label: goes back to the home screen."
+    "description": "The Home chip of every game screen (its screen-reader label upright, its label in capitals sideways), the chip below sessionLoadFailed and the win card's chip: goes back to the home screen. A game is saved, not abandoned."
   },
 
   "sessionSettings": "Settings",

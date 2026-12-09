@@ -1,7 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:plainsimplegames/games/klondike/board.dart';
-import 'package:plainsimplegames/games/klondike/layout.dart';
 import 'package:plainsimplegames/games/klondike/prefs.dart';
 import 'package:plainsimplegames/games/klondike/screen.dart';
 import 'package:plainsimplegames/retro/background.dart';

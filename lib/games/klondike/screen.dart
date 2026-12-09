@@ -12,9 +12,8 @@ import '../../platform/sound.dart';
 import '../../retro/background.dart';
 import '../../retro/chip_button.dart';
 import '../../retro/colors.dart';
-import '../../retro/shape.dart';
-import '../../retro/system_bars.dart';
 import '../../session/confirm_card.dart';
+import '../../session/game_screen.dart';
 import '../../session/session_controller.dart';
 import '../../session/settings.dart';
 import '../../session/settings_menu.dart';
@@ -285,41 +284,7 @@ class _KlondikeScreenState extends State<KlondikeScreen>
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final colors = RetroColors.of(context);
-    final f = TableFrame.of(context, deck: _deck);
-    // Upright Home, settings and Statistics are square icon chips in the top bar; sideways all
-    // five chips carry their labels in the rails, icons in one line (look.md §8.1).
-    String? railLabel(String label) => f.sideways ? label : null;
-    final home = RetroChipButton(
-      semanticLabel: l10n.klondikeHome,
-      label: railLabel(l10n.klondikeHome),
-      alignStart: f.sideways,
-      icon: const Icon(Icons.home_outlined),
-      onPressed: _home,
-    );
-    final settings = SettingsButton(
-      settings: widget.settings,
-      gameRows: _settingsRows,
-      alignRight: !f.sideways,
-      label: railLabel(l10n.sessionSettings),
-      alignStart: f.sideways,
-    );
-    final stats = RetroChipButton(
-      semanticLabel: l10n.sessionStatistics,
-      label: railLabel(l10n.sessionStatistics),
-      alignStart: f.sideways,
-      icon: const StatsIcon(),
-      onPressed: () => unawaited(
-        showStatsPanel(
-          context,
-          title: l10n.klondikeTitle,
-          resetMessage: l10n.klondikeResetMessage,
-          sections: _statsSections(l10n),
-          read: () => _game.stats,
-          reset: _game.clearStats,
-          onPress: _pressSound,
-        ),
-      ),
-    );
+    final f = klondikeFrame(context, deck: _deck);
     final undo = RetroChipButton(
       semanticLabel: l10n.klondikeUndo,
       label: l10n.klondikeUndo,
@@ -334,107 +299,78 @@ class _KlondikeScreenState extends State<KlondikeScreen>
       icon: const Icon(Icons.copy_outlined),
       onPressed: () => unawaited(_newGame()),
     );
-    Widget hud() => KlondikeHud(
-      // The count of the state on screen, so it counts up with a cascade.
-      moves: l10n.klondikeMoves(_motion.to.moves),
-      colors: colors,
+    final stats = (
+      resetMessage: l10n.klondikeResetMessage,
+      sections: _statsSections(l10n),
+      read: () => _game.stats,
+      reset: _game.clearStats,
+      width: StatsPanel.defaultWidth,
     );
 
     return Listener(
       onPointerDown: (_) => _skip(),
-      child: RetroPressSound(
-        onPress: _pressSound,
-        child: RetroSystemBars(
-          child: DefaultTextStyle(
-            style: const TextStyle(),
-            child: CustomPaint(
-              painter: BackgroundPainter.table(colors, top: f.topBar),
-              child: ListenableBuilder(
-                listenable: Listenable.merge([_motion, _win]),
-                // The board follows the motion's frames and the cascade itself.
-                child: KlondikeBoard(
-                  motion: _motion,
-                  cascade: _cascade,
-                  onCardTap: _onCardTap,
-                  onStockTap: _onStockTap,
-                  onCardDrop: _onDrop,
-                  deck: _deck,
-                  top: f.boardTop,
-                  bottom: f.boardBottom,
-                  rail: f.rail,
-                ),
-                builder: (context, board) {
-                  final won = _won;
-                  // From the winning move on, while the finish still flies the cards home,
-                  // so no menu or panel can be open when the win card rises.
-                  final over = _game.outcome == Outcome.won;
-                  // The table's Undo and Deal again fade out as the win card rises (§9).
-                  final chips = won ? chipsLeft(_win.value) : 1.0;
-                  Widget fading(Widget chip) => IgnorePointer(
-                    ignoring: won,
-                    child: Opacity(opacity: chips, child: chip),
-                  );
-                  final (undoChip, dealChip) = (
-                    fading(undo),
-                    fading(dealAgain),
-                  );
-                  return Stack(
-                    fit: StackFit.expand,
-                    children: [
-                      Positioned(
-                        top: f.top,
-                        left: f.left,
-                        right: f.right,
-                        bottom: f.bottom,
-                        child: board!,
-                      ),
-                      ...f.chipsAndTitle(
-                        home: home,
-                        // In sight but taking no taps once the game is won (see `over`).
-                        settings: IgnorePointer(
-                          ignoring: over,
-                          child: settings,
-                        ),
-                        stats: IgnorePointer(ignoring: over, child: stats),
-                        hud: hud(),
-                        // The win card's own chips take over from these (look.md §9).
-                        undo: chips > 0 ? undoChip : null,
-                        dealAgain: chips > 0 ? dealChip : null,
-                      ),
-                      if (won && !_win.isDismissed)
-                        Positioned.fill(
-                          top: f.topBar,
-                          // Room for the card's edge strip, which paints below its box.
-                          bottom: f.bottom + RetroShape.edgeWinCard,
-                          child: WinEntrance(
-                            progress: _win.value,
-                            top: f.winTop,
-                            child: WinCard(
-                              title: l10n.klondikeTitle,
-                              headline: l10n.klondikeWon,
-                              figures: [
-                                WinFigure(
-                                  number: clockText(l10n, _game.elapsedMs),
-                                  label: l10n.klondikeWinTime,
-                                ),
-                                WinFigure(
-                                  number: _game.state.moves.toString(),
-                                  label: l10n.klondikeWinMoves,
-                                ),
-                              ],
-                              againLabel: l10n.klondikeDealAgain,
-                              onHome: _home,
-                              onAgain: () => unawaited(_newGame()),
-                            ),
-                          ),
-                        ),
-                    ],
-                  );
-                },
-              ),
-            ),
-          ),
+      child: ListenableBuilder(
+        listenable: Listenable.merge([_motion, _win]),
+        // The board follows the motion's frames and the cascade itself.
+        child: KlondikeBoard(
+          motion: _motion,
+          cascade: _cascade,
+          onCardTap: _onCardTap,
+          onStockTap: _onStockTap,
+          onCardDrop: _onDrop,
+          deck: _deck,
+          top: f.boardTop,
+          bottom: f.boardBottom,
+          rail: f.rail,
         ),
+        builder: (context, board) {
+          final won = _won;
+          return GameScreen(
+            frame: f,
+            name: l10n.klondikeTitle,
+            background: BackgroundPainter.table(colors, top: f.topBar),
+            board: board!,
+            title: KlondikeHud(
+              // The count of the state on screen, so it counts up with a cascade.
+              moves: l10n.klondikeMoves(_motion.to.moves),
+              colors: colors,
+            ),
+            settings: widget.settings,
+            settingsRows: _settingsRows,
+            stats: stats,
+            onHome: _home,
+            onPress: _pressSound,
+            start: undo,
+            end: dealAgain,
+            // Undo lies under the thumb that is not busy with the stock (look.md §8.1).
+            startOnRight: _deck == DeckSide.left,
+            // From the winning move on, while the finish still flies the cards home, so no
+            // menu or panel can be open when the win card rises.
+            inert: _game.outcome == Outcome.won,
+            ended: won,
+            winProgress: _win.value,
+            // Once it starts rising: during the cascade it waits (look.md §9).
+            win: won && !_win.isDismissed
+                ? WinCard(
+                    title: l10n.klondikeTitle,
+                    headline: l10n.klondikeWon,
+                    figures: [
+                      WinFigure(
+                        number: clockText(l10n, _game.elapsedMs),
+                        label: l10n.klondikeWinTime,
+                      ),
+                      WinFigure(
+                        number: _game.state.moves.toString(),
+                        label: l10n.klondikeWinMoves,
+                      ),
+                    ],
+                    againLabel: l10n.klondikeDealAgain,
+                    onHome: _home,
+                    onAgain: () => unawaited(_newGame()),
+                  )
+                : null,
+          );
+        },
       ),
     );
   }

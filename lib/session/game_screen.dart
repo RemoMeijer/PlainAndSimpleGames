@@ -1,0 +1,318 @@
+import 'dart:async';
+
+import 'package:material_ui/material_ui.dart';
+import 'package:plainsimplegames_core/engine/stats.dart';
+
+import '../l10n/app_localizations.dart';
+import '../retro/chip_button.dart';
+import '../retro/shape.dart';
+import '../retro/system_bars.dart';
+import 'game_frame.dart';
+import 'settings.dart';
+import 'settings_menu.dart';
+import 'stats_panel.dart';
+import 'win_card.dart';
+
+/// What the statistics chip shows: the game's blocks, read and reset through its controller.
+typedef GameStats = ({
+  String resetMessage,
+  List<StatsSection> sections,
+  Stats Function() read,
+  VoidCallback reset,
+  double width,
+});
+
+/// Every game's screen, built on its [frame] (docs/look.md §8.1): the table ([background]),
+/// the [board], and the parts every game shares, which lie in the same place in each: Home,
+/// Settings and Statistics, the [title], the win card and a waiting card. A game only adds its
+/// own around them: its two chips, its settings rows and statistics blocks, and [extra]
+/// widgets it places itself in the free space, the rails included.
+///
+/// The game's own chips: upright [start] at the bottom left and [end] at the bottom right;
+/// sideways [end] at the top of the right rail, above the title, and [start] at the bottom of
+/// the left rail, or of the right one with [startOnRight], under a thumb.
+///
+/// Only one card lies over the table at a time (look.md §8.8): while [inert] (a card is up, or
+/// about to be) the settings and statistics chips stay in sight but take no taps. Once the game
+/// [ended], [win] rises over the board ([winProgress], or by itself when null) and the game's
+/// chips fade out, its own chips taking over (§9).
+class GameScreen extends StatelessWidget {
+  const GameScreen({
+    required this.frame,
+    required this.name,
+    required this.background,
+    required this.board,
+    required this.title,
+    required this.settings,
+    required this.settingsRows,
+    required this.stats,
+    required this.onHome,
+    required this.onPress,
+    this.start,
+    this.end,
+    this.startOnRight = false,
+    this.inert = false,
+    this.ended = false,
+    this.win,
+    this.winProgress,
+    this.waiting,
+    this.extra = const [],
+    super.key,
+  });
+
+  final GameFrame frame;
+
+  /// The game's name, the caption of the statistics card.
+  final String name;
+
+  final CustomPainter background;
+
+  /// Laid over the whole area between the insets; a game that keeps to its box pads it by
+  /// [GameFrame.boardBox].
+  final Widget board;
+
+  /// The title and status, a `GameTitle`.
+  final Widget title;
+
+  final SettingsController settings;
+  final SettingsRows settingsRows;
+  final GameStats stats;
+  final VoidCallback onHome;
+
+  /// The press sound of every chip on the screen (look.md §10.6).
+  final VoidCallback onPress;
+
+  final Widget? start, end;
+  final bool startOnRight;
+  final bool inert;
+  final bool ended;
+
+  /// The win card, shown when not null.
+  final Widget? win;
+
+  /// How far the win card has risen; null lets it rise by itself.
+  final double? winProgress;
+
+  /// A card asked from the table while the game waits (Minesweeper's slow deal): centred like
+  /// a confirmation (§8.8).
+  final Widget? waiting;
+
+  /// The game's own things, each a positioned child of the screen's stack.
+  final List<Widget> extra;
+
+  @override
+  Widget build(BuildContext context) {
+    final f = frame;
+    final l10n = AppLocalizations.of(context);
+    // Upright Home, settings and Statistics are square icon chips in the top bar; sideways
+    // every chip carries its label in the rails, icons in one line (look.md §8.1).
+    String? railLabel(String label) => f.sideways ? label : null;
+    final home = RetroChipButton(
+      semanticLabel: l10n.sessionHome,
+      label: railLabel(l10n.sessionHome),
+      alignStart: f.sideways,
+      icon: const Icon(Icons.home_outlined),
+      onPressed: onHome,
+    );
+    final settingsChip = IgnorePointer(
+      ignoring: inert,
+      child: SettingsButton(
+        settings: settings,
+        gameRows: settingsRows,
+        alignRight: !f.sideways,
+        label: railLabel(l10n.sessionSettings),
+        alignStart: f.sideways,
+      ),
+    );
+    final statsChip = IgnorePointer(
+      ignoring: inert,
+      child: RetroChipButton(
+        semanticLabel: l10n.sessionStatistics,
+        label: railLabel(l10n.sessionStatistics),
+        alignStart: f.sideways,
+        icon: const StatsIcon(),
+        onPressed: () => unawaited(
+          showStatsPanel(
+            context,
+            title: name,
+            resetMessage: stats.resetMessage,
+            sections: stats.sections,
+            read: stats.read,
+            reset: stats.reset,
+            onPress: onPress,
+            width: stats.width,
+          ),
+        ),
+      ),
+    );
+
+    Widget table(double progress) {
+      // The game's chips fade out as the win card rises (§9).
+      final shown = ended ? chipsLeft(progress) : 1.0;
+      Widget? fading(Widget? chip) => chip == null || shown <= 0
+          ? null
+          : IgnorePointer(
+              ignoring: ended,
+              child: Opacity(opacity: shown, child: chip),
+            );
+      return Stack(
+        fit: StackFit.expand,
+        children: [
+          Positioned(
+            top: f.top,
+            left: f.left,
+            right: f.right,
+            bottom: f.bottom,
+            child: board,
+          ),
+          ...extra,
+          ..._chipsAndTitle(
+            home: home,
+            settings: settingsChip,
+            stats: statsChip,
+            start: fading(start),
+            end: fading(end),
+          ),
+          if (win case final card?)
+            Positioned.fill(
+              top: f.topBar,
+              // Room for the card's edge strip, which paints below its box.
+              bottom: f.bottom + RetroShape.edgeWinCard,
+              child: WinEntrance(
+                progress: progress,
+                top: f.winTop,
+                child: card,
+              ),
+            ),
+          if (waiting case final card?)
+            Positioned.fill(
+              child: SafeArea(child: Center(child: card)),
+            ),
+        ],
+      );
+    }
+
+    return RetroPressSound(
+      onPress: onPress,
+      child: RetroSystemBars(
+        child: DefaultTextStyle(
+          style: const TextStyle(),
+          child: CustomPaint(
+            painter: background,
+            child: switch (winProgress) {
+              final progress? => table(progress),
+              // Rises when the win card comes, from wherever it is: the stack stays one tree,
+              // so the board keeps its state (a zoom) across a win and a new game.
+              null => TweenAnimationBuilder<double>(
+                tween: Tween(begin: 0, end: win == null ? 0 : 1),
+                duration: MediaQuery.disableAnimationsOf(context)
+                    ? Duration.zero
+                    : winRise,
+                builder: (context, progress, _) => table(progress),
+              ),
+            },
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// The shared chips and the title, and the game's [start] and [end] chips unless null, each
+  /// placed on the screen's stack.
+  List<Widget> _chipsAndTitle({
+    required Widget home,
+    required Widget settings,
+    required Widget stats,
+    required Widget? start,
+    required Widget? end,
+  }) {
+    final f = frame;
+    const chip = GameFrame.chip, gap = GameFrame.chipGap;
+    const pad = GameFrame.railPad;
+    // Sideways the chips lie in the rails: the rare ones at the top, [start] at the bottom
+    // under a thumb, and the title in the right rail, centred under [end]. Every rail chip is
+    // as wide as its rail allows, so they line up.
+    if (f.rails case (:final left, :final right)) {
+      Widget wide(Rect rail, Widget chip) => ConstrainedBox(
+        constraints: BoxConstraints(minWidth: rail.width - 2 * pad),
+        child: chip,
+      );
+      final startRail = startOnRight ? right : left;
+      // What lies at a rail's top takes it down to [start]'s place, so it never shrinks for it.
+      Rect upper(Rect r) => r == startRail
+          ? Rect.fromLTRB(r.left, r.top, r.right, r.bottom - chip - gap)
+          : r;
+      Rect lower(Rect r) =>
+          Rect.fromLTRB(r.left, r.bottom - chip - 2 * pad, r.right, r.bottom);
+      return [
+        f.onBoard(
+          upper(left),
+          Alignment.topCenter,
+          Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              wide(left, home),
+              const SizedBox(height: gap),
+              wide(left, settings),
+              const SizedBox(height: gap),
+              wide(left, stats),
+            ],
+          ),
+        ),
+        if (end != null)
+          f.onBoard(upper(right), Alignment.topCenter, wide(right, end)),
+        f.onBoard(
+          Rect.fromLTRB(
+            right.left,
+            right.top + (end == null ? 0 : pad + chip + GameFrame.titleGap),
+            right.right,
+            upper(right).bottom,
+          ),
+          Alignment.topCenter,
+          title,
+        ),
+        if (start != null)
+          f.onBoard(
+            lower(startRail),
+            Alignment.bottomCenter,
+            wide(startRail, start),
+          ),
+      ];
+    }
+    const inset = GameFrame.homeInset;
+    // Upright each game chip keeps to its half, so large text shrinks the labels rather than
+    // running one chip into the other.
+    final half = f.area.width / 2 - GameFrame.bottomInset - gap / 2;
+    return [
+      // Between the Home chip and the statistics chip, so large text shrinks the title rather
+      // than running it under a chip.
+      Positioned(
+        top: f.hudTop,
+        left: f.left + inset + chip + gap,
+        right: f.right + inset + 2 * (chip + gap),
+        child: GameFrame.fitted(Alignment.topCenter, title),
+      ),
+      Positioned(top: f.chipTop, left: f.left + inset, child: home),
+      Positioned(top: f.chipTop, right: f.right + inset, child: settings),
+      Positioned(
+        top: f.chipTop,
+        right: f.right + inset + chip + gap,
+        child: stats,
+      ),
+      if (start != null)
+        Positioned(
+          left: f.left + GameFrame.bottomInset,
+          width: half,
+          bottom: f.chipsBottom,
+          child: GameFrame.fitted(Alignment.bottomLeft, start),
+        ),
+      if (end != null)
+        Positioned(
+          right: f.right + GameFrame.bottomInset,
+          width: half,
+          bottom: f.chipsBottom,
+          child: GameFrame.fitted(Alignment.bottomRight, end),
+        ),
+    ];
+  }
+}

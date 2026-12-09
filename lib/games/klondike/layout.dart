@@ -4,6 +4,8 @@ import 'dart:ui' show Offset, Rect, Size;
 import 'package:plainsimplegames_core/games/klondike/options.dart';
 import 'package:plainsimplegames_core/games/klondike/state.dart';
 
+import '../../session/game_frame.dart';
+
 // The geometry of docs/look.md §6.1 and §8.1 (given at 390 × 844, where cards are 48 × 68) and
 // the overlaps of §8.4. Ratios are relative to the card width or height, so the layout scales.
 
@@ -21,7 +23,7 @@ const double rowGap = 22;
 
 /// The height kept free at the bottom of an upright board for the Undo and Deal again chips
 /// (§8.1) when they sit 30 pt from its bottom: columns never reach into it.
-const double bottomReserve = 86;
+const double bottomReserve = GameFrame.bottomReserve;
 
 /// How far the next card sits below a face-down one, as a fraction of the card height (10 pt
 /// at a 68 pt card). Upright it never shrinks (§8.4); sideways see [downOffsetMin].
@@ -50,11 +52,11 @@ const int foundationRise = 4;
 
 /// Sideways only: the narrowest rail at each edge (look.md §8.1, Landscape), room for a square
 /// 44 pt chip with its edge strip and shadow. The screen widens the rails for labelled chips.
-const double railWidth = 68;
+const double railWidth = GameFrame.minRail;
 
 /// Sideways only: how far chips, the title, stock and waste keep from a rail's edges and from
 /// each other, room for an edge strip and a shadow.
-const double railPad = 12;
+const double railPad = GameFrame.railPad;
 
 /// The tallest column the card size must allow for: this many face-down cards...
 const int _worstCaseDown = 6;

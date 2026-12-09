@@ -256,12 +256,6 @@ abstract class AppLocalizations {
   /// **'1 player'**
   String get klondikeCoverPlayers;
 
-  /// Screen-reader label of the chip at the top left of the game screen: goes back to the home screen. The game is saved, not abandoned.
-  ///
-  /// In en, this message translates to:
-  /// **'Home'**
-  String get klondikeHome;
-
   /// Chip at the bottom right of the game screen, the confirmation's button and the win card's button: deals a new game. Shown in capitals on the chips.
   ///
   /// In en, this message translates to:
@@ -658,7 +652,7 @@ abstract class AppLocalizations {
   /// **'The app could not open its storage. Please restart it.'**
   String get shellStartupFailed;
 
-  /// The chip below sessionLoadFailed and the win card's chip (shown in capitals), and its screen-reader label: goes back to the home screen.
+  /// The Home chip of every game screen (its screen-reader label upright, its label in capitals sideways), the chip below sessionLoadFailed and the win card's chip: goes back to the home screen. A game is saved, not abandoned.
   ///
   /// In en, this message translates to:
   /// **'Home'**

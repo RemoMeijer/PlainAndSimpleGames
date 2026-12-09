@@ -103,9 +103,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get klondikeCoverPlayers => '1 player';
 
   @override
-  String get klondikeHome => 'Home';
-
-  @override
   String get klondikeDealAgain => 'Deal again';
 
   @override

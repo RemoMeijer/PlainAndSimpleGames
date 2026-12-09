@@ -11,6 +11,8 @@ import 'package:plainsimplegames/session/session_controller.dart';
 import 'package:plainsimplegames/session/settings.dart';
 import 'package:plainsimplegames/platform/sound.dart';
 import 'package:plainsimplegames/session/sound_effects.dart';
+import 'package:plainsimplegames/session/game_title.dart';
+import 'package:plainsimplegames/session/win_card.dart';
 import 'package:plainsimplegames_core/engine/rules.dart';
 import 'package:plainsimplegames_core/games/mines/deal.dart';
 import 'package:plainsimplegames_core/games/mines/move.dart';
@@ -70,13 +72,27 @@ Finder _chip(String label) => find.byWidgetPredicate(
 Future<(MinesController, SettingsController)> _pump(
   WidgetTester tester, {
   Size screen = const Size(390, 844),
+  EdgeInsets padding = EdgeInsets.zero,
+  EdgeInsets gestures = EdgeInsets.zero,
   double textScale = 1,
   MinesOptions? options,
   Rules<MinesOptions, MinesDeal, MinesState, MinesMove>? rules,
 }) async {
   tester.view
     ..physicalSize = screen
-    ..devicePixelRatio = 1;
+    ..devicePixelRatio = 1
+    ..padding = FakeViewPadding(
+      left: padding.left,
+      top: padding.top,
+      right: padding.right,
+      bottom: padding.bottom,
+    )
+    ..systemGestureInsets = FakeViewPadding(
+      left: gestures.left,
+      top: gestures.top,
+      right: gestures.right,
+      bottom: gestures.bottom,
+    );
   addTearDown(tester.view.reset);
   final storage = AppStorage(Directory.systemTemp.createTempSync('mines'));
   addTearDown(() => storage.directory.deleteSync(recursive: true));
@@ -439,5 +455,89 @@ void main() {
     expect(find.text('Start a new game?'), findsNothing);
     expect(game.started, isFalse);
     expect(find.text('Well played'), findsNothing);
+  });
+
+  group('on the shared game frame (look.md §8.1), as Solitaire', () {
+    // Where Solitaire's screen puts the same parts at these sizes
+    // (test/games/klondike/screen_pin_test.dart).
+    testWidgets('upright: Home, Statistics, Settings and the title in the top '
+        'bar, Flag and New game 30 pt up', (tester) async {
+      await _pump(
+        tester,
+        screen: const Size(412, 915),
+        padding: const EdgeInsets.only(top: 24, bottom: 48),
+      );
+      expect(
+        tester.getRect(_chip('Home')),
+        const Rect.fromLTRB(14, 26, 58, 70),
+      );
+      expect(
+        tester.getRect(_chip('Statistics')),
+        const Rect.fromLTRB(302, 26, 346, 70),
+      );
+      expect(
+        tester.getRect(_chip('Settings')),
+        const Rect.fromLTRB(354, 26, 398, 70),
+      );
+      expect(tester.getRect(find.text('MINESWEEPER')).top, 34);
+      final flag = tester.getRect(_chip('Flag mode'));
+      final newGame = tester.getRect(_chip('New game'));
+      expect((flag.left, flag.bottom), (18, 867));
+      expect((newGame.right, newGame.bottom), (394, 867));
+      // The board between the top bar and the chips' reserve, 14 pt in.
+      final board = tester.getRect(find.byType(MinesBoard));
+      expect(board.top, greaterThanOrEqualTo(78 + 14));
+      expect(board.bottom, lessThanOrEqualTo(915 - 48 - 86 + 30 - 14));
+    });
+
+    testWidgets('sideways: the rare chips at the top of the left rail, Flag at '
+        'its bottom, New game and the title in the right rail', (tester) async {
+      await _pump(
+        tester,
+        screen: const Size(844, 390),
+        padding: const EdgeInsets.fromLTRB(47, 0, 47, 21),
+      );
+      final home = tester.getRect(_chip('Home'));
+      final settings = tester.getRect(_chip('Settings'));
+      final stats = tester.getRect(_chip('Statistics'));
+      final flag = tester.getRect(_chip('Flag mode'));
+      final newGame = tester.getRect(_chip('New game'));
+      expect(home.topLeft, const Offset(59, 12));
+      expect(settings.topLeft, const Offset(59, 64));
+      expect(stats.topLeft, const Offset(59, 116));
+      expect((flag.left, flag.bottom), (59, 357));
+      expect((newGame.top, newGame.right), (12, 785));
+      final title = tester.getRect(find.byType(GameTitle));
+      expect(title.top, greaterThanOrEqualTo(newGame.bottom + 24));
+      expect(title.center.dx, closeTo(newGame.center.dx, 1e-6));
+      // The board between the rails, sized first: the rails take the width left, equally.
+      final board = tester.getRect(find.byType(MinesBoard));
+      expect(board.left, greaterThanOrEqualTo(home.right));
+      expect(board.right, lessThanOrEqualTo(newGame.left));
+      expect(board.left - 47 - 14, closeTo(844 - 47 - 14 - board.right, 1e-6));
+      expect(home.width, closeTo(newGame.width, 1e-6));
+    });
+
+    testWidgets('the gesture zones at the sides stay free', (tester) async {
+      await _pump(tester, gestures: const EdgeInsets.symmetric(horizontal: 30));
+      final board = tester.getRect(find.byType(MinesBoard));
+      expect(board.left, greaterThanOrEqualTo(30 + 14));
+      expect(board.right, lessThanOrEqualTo(390 - 30 - 14));
+      expect(tester.getRect(_chip('Home')).left, 30 + 14);
+    });
+
+    testWidgets('the win card lies where Solitaire\'s does; Flag and New game '
+        'fade out under it', (tester) async {
+      final (game, _) = await _pump(
+        tester,
+        screen: const Size(412, 915),
+        padding: const EdgeInsets.only(top: 24, bottom: 48),
+      );
+      game.play([const MinesMove.reveal(0)]);
+      await tester.pumpAndSettle();
+      expect(tester.getRect(find.byType(WinCard)).top, closeTo(273.705, 1e-3));
+      expect(_chip('Flag mode'), findsNothing);
+      expect(_chip('New game'), findsOneWidget);
+    });
   });
 }

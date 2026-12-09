@@ -486,6 +486,33 @@ section only says how it looks.
 
 ### 8.1 Layout (at 390 × 844)
 
+**The game frame: every game's blueprint** (PO, December 2026, #121). Solitaire's measurements
+are every game's; `lib/session/game_frame.dart` and `game_screen.dart` build them once:
+
+- **Insets:** on each side the larger of the system's gesture zone and its padding (cutouts,
+  bars) stays free.
+- **Upright:** a top bar of 78 pt with the status bar in it (lower under a taller status bar,
+  taller for large text so the title clears the board): Home at its left, Statistics and
+  Settings at its right, 14 pt in and 8 pt above its bottom; the title and the game's status
+  line centred between them. The game's two chips lie 30 pt up (or clear of a taller inset),
+  one at the bottom left and one at the bottom right, 18 pt in; the board keeps 86 pt free
+  for them.
+- **Sideways** (when the game's board gets bigger cards or cells that way, only on a screen
+  wider than tall): no top bar. The game sizes its board first and the rails at the left and
+  right take the width left, each at least as wide as the widest labelled chip at 1× text plus
+  12 pt either side (larger text shrinks the chips, not the board). Home, Settings and
+  Statistics at the top of the left rail; the game's bottom-right chip at the top of the
+  right rail with the title 24 pt below its face; the game's bottom-left chip at the bottom of
+  a rail, under a thumb. All carry their labels, as wide as their rail allows.
+- **Cards over the table:** the win card at its place of §9; a waiting card centred like a
+  confirmation (§8.8). While one is up Settings and Statistics take no taps, and once the game
+  is won the game's chips fade out (§9).
+
+A game supplies its chips (or none), its title and status, its settings rows and statistics
+blocks and its board, and may put its own things anywhere in the free space, the rails
+included; it cannot move or restyle the shared parts. The rest of this section is Solitaire's
+modification: Undo and Deal again as its chips, and its stock and waste in the deck's rail.
+
 | Element | Position and size |
 |---|---|
 | Table | full screen, `table` + grain + the two board circles (§4.4) |
@@ -690,7 +717,7 @@ fade out (180 ms) while the win card is up; the win card's own buttons take over
 The settings and stats chips stay in sight, unchanged, but take no taps while the win card is
 up, so no menu or panel opens over it.
 
-Other games use the same win card (with their own caption and a few stats) but no cascade.
+Other games use the same win card (with their own caption and a few stats), in the same place, rising as their chips fade out, but no cascade.
 
 ## 10. Motion
 
@@ -871,6 +898,8 @@ so the field is quiet and the numbers carry the colour. Sudoku's cover has its o
 - **Mine:** a solid ball in `ms-mine` with eight short spikes and a small highlight (top left,
   lighter on a dark ball, darker on a light one), shown on open cells after a loss. **The mine that went off:** the same ball in `#FFFCF6` on
   an `ms-exploded` cell. **A wrong flag** (after a loss): the flag with an `ms-flag-pole` cross.
+- **Screen:** the shared game frame (§8.1), with Flag (bottom left; sideways under the left
+  thumb) and New game as its chips and no Undo; the board 14 pt inside its box, centred.
 - **Win:** the same win card with time and board size, no cascade; the remaining mines show as
   flags (display only).
 - **Small cells** (check on a device): fitted to a phone, an Expert board gives cells of ~12–15

@@ -13,9 +13,10 @@ import '../../platform/sound.dart';
 import '../../retro/chip_button.dart';
 import '../../retro/colors.dart';
 import '../../retro/grain.dart';
-import '../../retro/system_bars.dart';
-import '../../retro/type.dart';
 import '../../session/confirm_card.dart';
+import '../../session/game_frame.dart';
+import '../../session/game_screen.dart';
+import '../../session/game_title.dart';
 import '../../session/session_controller.dart';
 import '../../session/settings.dart';
 import '../../session/settings_menu.dart';
@@ -25,6 +26,7 @@ import '../../session/stats_panel.dart';
 import '../../session/win_card.dart';
 import 'board.dart';
 import 'board_picker.dart';
+import 'layout.dart';
 
 typedef MinesController =
     SessionController<MinesOptions, MinesDeal, MinesState, MinesMove>;
@@ -33,8 +35,9 @@ typedef MinesController =
 /// table, the title with mines left and the clock, Home, settings and statistics chips, a
 /// flag-mode chip and New game. No Undo (sheet §9).
 ///
-/// Upright the rare chips sit in a top bar and Flag and New game at the bottom; sideways they
-/// lie, labelled, in rails left and right of the board, as on the Solitaire screen (§8.1).
+/// It lies on the shared game frame (look.md §8.1): upright the rare chips sit in the top bar
+/// and Flag and New game at the bottom; sideways they lie, labelled, in the rails, Flag at the
+/// bottom of the left rail under the thumb, New game at the top of the right one.
 ///
 /// It only listens to [controller], which `SessionHost` owns. Its constructor fits
 /// `GameEntry`'s screen function: `MinesScreen.new`.
@@ -187,54 +190,45 @@ class _MinesScreenState extends State<MinesScreen> {
 
   void _home() => unawaited(Navigator.maybePop(context));
 
+  /// Where the board lies (look.md §8.1, the shared frame): sideways, between the rails, on a
+  /// screen wider than tall where that gives bigger cells than upright, under the top bar. The
+  /// board takes its size first; the rails share the width left, never narrower than [room]'s.
+  FrameRails? _place(BoardRoom room) {
+    final MinesState(:width, :height) = _game.state;
+    // The board's padding and the room for its shadow, on each side.
+    const pad = _inset + MinesBoard.margin;
+    MinesLayout fit(double w, double h) =>
+        MinesLayout.fit(width, height, Size(w - 2 * pad, h - 2 * pad));
+    final area = room.area;
+    final upright = fit(area.width, area.height - room.top - room.bottom);
+    final sideways = fit(area.width - 2 * room.rail, area.height);
+    if (area.width <= area.height || sideways.cell <= upright.cell) return null;
+    final rail = math.max(
+      room.rail,
+      (area.width - sideways.size.width - 2 * pad) / 2,
+    );
+    return (
+      left: Rect.fromLTWH(0, 0, rail, area.height),
+      right: Rect.fromLTWH(area.width - rail, 0, rail, area.height),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final colors = RetroColors.of(context);
-    final size = MediaQuery.sizeOf(context);
-    final sideways = size.width > size.height;
-    String? railLabel(String label) => sideways ? label : null;
-
-    final home = RetroChipButton(
-      semanticLabel: l10n.sessionHome,
-      label: railLabel(l10n.sessionHome),
-      alignStart: sideways,
-      icon: const Icon(Icons.home_outlined),
-      onPressed: _home,
+    final f = GameFrame.of(
+      context,
+      chipLabels: [l10n.minesFlagMode, l10n.minesNewGame],
+      place: _place,
     );
     final won = _game.outcome == Outcome.won;
-    final settings = SettingsButton(
-      settings: widget.settings,
-      gameRows: _settingsRows,
-      alignRight: !sideways,
-      label: railLabel(l10n.sessionSettings),
-      alignStart: sideways,
-    );
-    final stats = RetroChipButton(
-      semanticLabel: l10n.sessionStatistics,
-      label: railLabel(l10n.sessionStatistics),
-      alignStart: sideways,
-      icon: const StatsIcon(),
-      onPressed: () => unawaited(
-        showStatsPanel(
-          context,
-          title: l10n.minesTitle,
-          resetMessage: l10n.minesResetMessage,
-          sections: _statsSections(l10n),
-          read: () => _game.stats,
-          reset: _game.clearStats,
-          onPress: _pressSound,
-          // Five blocks: a wider card, up to the screen's width less a margin.
-          width: math.min(360, MediaQuery.sizeOf(context).width - 48),
-        ),
-      ),
-    );
     final flag = Semantics(
       toggled: _flagMode,
       child: RetroChipButton(
         semanticLabel: l10n.minesFlagModeLabel,
         label: l10n.minesFlagMode,
-        alignStart: sideways,
+        alignStart: f.sideways,
         accent: _flagMode,
         icon: const Icon(Icons.flag_outlined),
         onPressed: () => setState(() => _flagMode = !_flagMode),
@@ -243,40 +237,55 @@ class _MinesScreenState extends State<MinesScreen> {
     final newGame = RetroChipButton(
       semanticLabel: l10n.minesNewGame,
       label: l10n.minesNewGame,
-      alignStart: sideways,
+      alignStart: f.sideways,
       icon: const Icon(Icons.refresh),
       onPressed: () => unawaited(_newGame()),
     );
     final state = _game.state;
-    final hud = _MinesHud(
-      status: l10n.minesStatus(
-        // After a win every mine shows flagged (§9), so none are left.
-        _game.outcome == Outcome.won ? 0 : state.mines - state.flags,
-        clockText(l10n, _game.elapsedMs),
+    final box = f.boardBox;
+    return GameScreen(
+      frame: f,
+      name: l10n.minesTitle,
+      background: _StonePainter(colors.msTable),
+      board: Padding(
+        padding: EdgeInsets.fromLTRB(
+          box.left + _inset,
+          box.top + _inset,
+          f.area.width - box.right + _inset,
+          f.area.height - box.bottom + _inset,
+        ),
+        child: MinesBoard(state: state, onMove: _onMove, flagMode: _flagMode),
       ),
-      color: colors.msHud,
-    );
-    final board = Padding(
-      padding: const EdgeInsets.all(_inset),
-      child: MinesBoard(state: state, onMove: _onMove, flagMode: _flagMode),
-    );
-    // Only one card over the table (look.md §8.8): the waiting card and the win card lie over
-    // the board, and no menu or panel opens over the win card.
-    final Widget? card = won
-        ? TweenAnimationBuilder<double>(
-            tween: Tween(begin: 0, end: 1),
-            duration: MediaQuery.disableAnimationsOf(context)
-                ? Duration.zero
-                : winRise,
-            builder: (context, progress, card) => LayoutBuilder(
-              // Centred over the board on a tall screen, never higher than on Solitaire.
-              builder: (context, box) => WinEntrance(
-                progress: progress,
-                top: math.max(_winTop, box.maxHeight / 2 - _winHalfHeight),
-                child: card!,
-              ),
-            ),
-            child: WinCard(
+      title: GameTitle(
+        title: l10n.minesTitle,
+        status: l10n.minesStatus(
+          // After a win every mine shows flagged (§9), so none are left.
+          won ? 0 : state.mines - state.flags,
+          clockText(l10n, _game.elapsedMs),
+        ),
+        color: colors.msHud,
+        statusColor: colors.msHud,
+      ),
+      settings: widget.settings,
+      settingsRows: _settingsRows,
+      stats: (
+        resetMessage: l10n.minesResetMessage,
+        sections: _statsSections(l10n),
+        read: () => _game.stats,
+        reset: _game.clearStats,
+        // Five blocks: a wider card, up to the screen's width less a margin.
+        width: math.min(360, MediaQuery.sizeOf(context).width - 48),
+      ),
+      onHome: _home,
+      onPress: _pressSound,
+      start: flag,
+      end: newGame,
+      // Only one card over the table (look.md §8.8): no menu or panel opens over the waiting
+      // card or the win card.
+      inert: won || _waiting,
+      ended: won,
+      win: won
+          ? WinCard(
               title: l10n.minesTitle,
               headline: l10n.minesWon,
               figures: [
@@ -292,11 +301,10 @@ class _MinesScreenState extends State<MinesScreen> {
               againLabel: l10n.minesNewGame,
               onHome: _home,
               onAgain: () => unawaited(_newGame()),
-            ),
-          )
-        : _waiting
-        ? Center(
-            child: ConfirmCard(
+            )
+          : null,
+      waiting: _waiting
+          ? ConfirmCard(
               title: l10n.minesTitle,
               question: l10n.minesWaitQuestion,
               message: _slow
@@ -306,108 +314,8 @@ class _MinesScreenState extends State<MinesScreen> {
               room: l10n.minesWaitSlowMessage,
               onAnswer: (play) =>
                   play ? _game.playWithoutCheck() : _game.cancel(),
-            ),
-          )
-        : null;
-
-    // Each group shrinks rather than overflow at large text or on a small screen.
-    Widget fitted(Widget child, [Alignment align = Alignment.center]) => Align(
-      alignment: align,
-      child: FittedBox(fit: BoxFit.scaleDown, child: child),
-    );
-    // As wide as the widest labelled chip at 1× text: larger text shrinks the chips, not the
-    // board (as Solitaire's rails, look.md §8.1).
-    final railWidth =
-        [
-          l10n.sessionHome,
-          l10n.sessionSettings,
-          l10n.sessionStatistics,
-          l10n.minesNewGame,
-          l10n.minesFlagMode,
-        ].map(RetroChipButton.widthWithLabel).reduce(math.max) +
-        2 * _inset;
-    Widget rail(List<Widget> top, List<Widget> bottom) => Container(
-      width: railWidth,
-      padding: const EdgeInsets.all(_inset),
-      child: fitted(
-        IntrinsicWidth(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              for (final (i, w) in top.indexed) ...[
-                if (i > 0) const SizedBox(height: _gap),
-                w,
-              ],
-              const SizedBox(height: 3 * _gap),
-              for (final (i, w) in bottom.indexed) ...[
-                if (i > 0) const SizedBox(height: _gap),
-                w,
-              ],
-            ],
-          ),
-        ),
-        Alignment.topCenter,
-      ),
-    );
-
-    final Widget layout = sideways
-        ? Row(
-            children: [
-              rail([
-                home,
-                IgnorePointer(ignoring: won || _waiting, child: settings),
-                IgnorePointer(ignoring: won || _waiting, child: stats),
-              ], const []),
-              Expanded(child: board),
-              rail([newGame, flag], [hud]),
-            ],
-          )
-        : Column(
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(_inset, _gap, _inset, 0),
-                child: Row(
-                  children: [
-                    home,
-                    Expanded(child: fitted(hud)),
-                    IgnorePointer(ignoring: won || _waiting, child: stats),
-                    const SizedBox(width: _gap),
-                    IgnorePointer(ignoring: won || _waiting, child: settings),
-                  ],
-                ),
-              ),
-              Expanded(child: board),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  _inset,
-                  0,
-                  _inset,
-                  _bottomGap,
-                ),
-                child: Row(
-                  children: [
-                    Expanded(child: fitted(flag, Alignment.centerLeft)),
-                    const SizedBox(width: _gap),
-                    Expanded(child: fitted(newGame, Alignment.centerRight)),
-                  ],
-                ),
-              ),
-            ],
-          );
-
-    return RetroPressSound(
-      onPress: _pressSound,
-      child: RetroSystemBars(
-        child: DefaultTextStyle(
-          style: const TextStyle(),
-          child: CustomPaint(
-            painter: _StonePainter(colors.msTable),
-            child: SafeArea(
-              child: Stack(fit: StackFit.expand, children: [layout, ?card]),
-            ),
-          ),
-        ),
-      ),
+            )
+          : null,
     );
   }
 
@@ -478,46 +386,8 @@ class _MinesScreenState extends State<MinesScreen> {
     ];
   }
 
-  /// How far down the screen the win card lies: over the board, as on Solitaire (look.md §9).
-  static const _winTop = 130.0;
-
-  /// About half the win card's height, to centre it.
-  static const _winHalfHeight = 190.0;
-
+  /// The board's padding inside its box.
   static const _inset = 14.0;
-  static const _gap = 8.0;
-
-  /// Upright, the bottom chips sit this far above the safe area, clear of the gesture bar (as on
-  /// Solitaire).
-  static const _bottomGap = 26.0;
-}
-
-/// The title and, under it, mines left and the clock (look.md §5), centred.
-class _MinesHud extends StatelessWidget {
-  const _MinesHud({required this.status, required this.color});
-
-  final String status;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) {
-    Widget label(String text, TextStyle style) => Padding(
-      padding: EdgeInsets.only(left: style.letterSpacing!),
-      child: Text(
-        text.toUpperCase(),
-        style: style.copyWith(color: color),
-        maxLines: 1,
-      ),
-    );
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        label(AppLocalizations.of(context).minesTitle, RetroType.screenTitle),
-        const SizedBox(height: 5),
-        label(status, RetroType.moveCount),
-      ],
-    );
-  }
 }
 
 /// The stone table (look.md §13.2): `ms-table` with the paper grain over it.

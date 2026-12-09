@@ -242,6 +242,13 @@ Total well under 50 KB; nothing grows over time.
   preferences** hold for every screen (Sound, Look). A new setting is an option only if it
   changes what a move means or what a game counts. The settings menu
   (`lib/session/settings_menu.dart`) shows the game's rows above the app-wide ones.
+- **Screen frame.** Every game screen is built on the shared frame in `lib/session/`
+  (`GameFrame`, the geometry; `GameScreen`, the widget): the insets, the upright top bar and
+  bottom chips, the sideways rails, the board's box and the win card's place (docs/look.md
+  §8.1). The frame builds and places Home, Settings, Statistics, the title and the win and
+  waiting cards; the game gives its own chips, title and status, settings rows, stats blocks,
+  its board, and a function that says whether its board lies sideways and how wide its rails
+  are. Anything else of its own it places itself in the free space.
 - **Layout.** Card games use a pure function `layout(state, size, theme)` that returns every
   card's position; it is unit-tested at several sizes and depends only on the size and the
   game's screen preferences, never on the orientation (Android ignores orientation locks on
