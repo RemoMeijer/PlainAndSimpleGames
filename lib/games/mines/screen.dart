@@ -21,12 +21,12 @@ import '../../session/session_controller.dart';
 import '../../session/settings.dart';
 import '../../session/settings_menu.dart';
 import '../../session/sound_effects.dart';
-import 'sounds.dart';
 import '../../session/stats_panel.dart';
 import '../../session/win_card.dart';
 import 'board.dart';
 import 'board_picker.dart';
 import 'layout.dart';
+import 'sounds.dart';
 
 typedef MinesController =
     SessionController<MinesOptions, MinesDeal, MinesState, MinesMove>;

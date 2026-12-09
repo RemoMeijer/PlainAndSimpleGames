@@ -197,6 +197,23 @@ void main() {
       expect(rect, _pinnedWin[c.name], reason: rect);
     });
   }
+
+  for (final c in [_cases[5], _cases[6]]) {
+    testWidgets('${c.name}: the title stays put once the win card is up', (
+      tester,
+    ) async {
+      await _pump(tester, c, won: true);
+      await tapCard(tester, card('Qd'));
+      await tester.pumpAndSettle();
+      expect(find.byType(WinCard), findsOneWidget);
+      // The table's title comes before the win card's caption and figures.
+      final rects = [
+        _show(tester.getRect(find.text('SOLITAIRE').first)),
+        _show(tester.getRect(find.textContaining('MOVES').first)),
+      ];
+      expect(rects, _pinnedWonTitle[c.name], reason: '$rects');
+    });
+  }
 }
 
 const Map<String, Map<String, String>> _pinned = {
@@ -396,4 +413,15 @@ const Map<String, String> _pinnedWin = {
   '412x915 insets': '56.000, 273.705, 356.000, 661.705',
   '844x390 side insets': '281.278, 0.000, 562.722, 364.000',
   '844x390 side insets deck left': '281.278, 0.000, 562.722, 364.000',
+};
+
+const Map<String, List<String>> _pinnedWonTitle = {
+  '844x390 side insets': [
+    '618.580, 80.000, 763.300, 97.000',
+    '647.670, 102.000, 732.790, 115.000',
+  ],
+  '844x390 side insets deck left': [
+    '618.580, 80.000, 763.300, 97.000',
+    '647.670, 102.000, 732.790, 115.000',
+  ],
 };

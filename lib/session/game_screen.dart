@@ -36,6 +36,9 @@ typedef GameStats = ({
 /// about to be) the settings and statistics chips stay in sight but take no taps. Once the game
 /// [ended], [win] rises over the board ([winProgress], or by itself when null) and the game's
 /// chips fade out, its own chips taking over (§9).
+///
+/// Expected additions, with the Sudoku screen (docs/games/sudoku.md §10): a middle slot in the
+/// upright bottom row, and sideways a content area in the right rail under the title.
 class GameScreen extends StatelessWidget {
   const GameScreen({
     required this.frame,
@@ -170,11 +173,13 @@ class GameScreen extends StatelessWidget {
             home: home,
             settings: settingsChip,
             stats: statsChip,
-            start: fading(start),
-            end: fading(end),
+            shownStart: fading(start),
+            shownEnd: fading(end),
           ),
           if (win case final card?)
             Positioned.fill(
+              // Keyed, so the chips fading out of the stack never remount it mid-rise.
+              key: const ValueKey('win'),
               top: f.topBar,
               // Room for the card's edge strip, which paints below its box.
               bottom: f.bottom + RetroShape.edgeWinCard,
@@ -217,14 +222,14 @@ class GameScreen extends StatelessWidget {
     );
   }
 
-  /// The shared chips and the title, and the game's [start] and [end] chips unless null, each
-  /// placed on the screen's stack.
+  /// The shared chips and the title, and the game's chips as they show now ([shownStart],
+  /// [shownEnd]: null once faded out), each placed on the screen's stack.
   List<Widget> _chipsAndTitle({
     required Widget home,
     required Widget settings,
     required Widget stats,
-    required Widget? start,
-    required Widget? end,
+    required Widget? shownStart,
+    required Widget? shownEnd,
   }) {
     final f = frame;
     const chip = GameFrame.chip, gap = GameFrame.chipGap;
@@ -259,11 +264,12 @@ class GameScreen extends StatelessWidget {
             ],
           ),
         ),
-        if (end != null)
-          f.onBoard(upper(right), Alignment.topCenter, wide(right, end)),
+        if (shownEnd case final shown?)
+          f.onBoard(upper(right), Alignment.topCenter, wide(right, shown)),
         f.onBoard(
           Rect.fromLTRB(
             right.left,
+            // Under the game's chip, even once it has faded out: the title stays put.
             right.top + (end == null ? 0 : pad + chip + GameFrame.titleGap),
             right.right,
             upper(right).bottom,
@@ -271,11 +277,11 @@ class GameScreen extends StatelessWidget {
           Alignment.topCenter,
           title,
         ),
-        if (start != null)
+        if (shownStart case final shown?)
           f.onBoard(
             lower(startRail),
             Alignment.bottomCenter,
-            wide(startRail, start),
+            wide(startRail, shown),
           ),
       ];
     }
@@ -299,19 +305,19 @@ class GameScreen extends StatelessWidget {
         right: f.right + inset + chip + gap,
         child: stats,
       ),
-      if (start != null)
+      if (shownStart case final shown?)
         Positioned(
           left: f.left + GameFrame.bottomInset,
           width: half,
           bottom: f.chipsBottom,
-          child: GameFrame.fitted(Alignment.bottomLeft, start),
+          child: GameFrame.fitted(Alignment.bottomLeft, shown),
         ),
-      if (end != null)
+      if (shownEnd case final shown?)
         Positioned(
           right: f.right + GameFrame.bottomInset,
           width: half,
           bottom: f.chipsBottom,
-          child: GameFrame.fitted(Alignment.bottomRight, end),
+          child: GameFrame.fitted(Alignment.bottomRight, shown),
         ),
     ];
   }

@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:plainsimplegames/games/klondike/board.dart';
 import 'package:plainsimplegames/games/klondike/hud.dart';
 import 'package:plainsimplegames/games/klondike/prefs.dart';
+import 'package:plainsimplegames/session/game_title.dart';
 import 'package:plainsimplegames/session/win_card.dart';
 import 'package:plainsimplegames/retro/card_drawings.dart';
 import 'package:plainsimplegames/retro/colors.dart';
@@ -173,7 +174,7 @@ void main() {
         expect(
           tester.getSize(find.byType(KlondikeHud)).height,
           // The test font rounds line heights to whole points; a shrunk title is far smaller.
-          closeTo(KlondikeHud.heightFor(TextScaler.noScaling), 0.5),
+          closeTo(GameTitle.heightFor(TextScaler.noScaling), 0.5),
         );
       });
     }

@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:flutter/scheduler.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:plainsimplegames/games/mines/board.dart';
@@ -539,5 +540,73 @@ void main() {
       expect(_chip('Flag mode'), findsNothing);
       expect(_chip('New game'), findsOneWidget);
     });
+  });
+
+  testWidgets('nothing ticks while the board is idle: after a move and the '
+      'win', (tester) async {
+    final (game, _) = await _pump(tester);
+    await tester.pumpAndSettle();
+    expect(SchedulerBinding.instance.transientCallbackCount, 0);
+    // A mine flagged (the last ten cells), then the reveal that opens all the others.
+    _flag(game, [80]);
+    await tester.pumpAndSettle();
+    expect(SchedulerBinding.instance.transientCallbackCount, 0);
+    game.play([const MinesMove.reveal(0)]);
+    await tester.pump();
+    expect(game.outcome, Outcome.won);
+    await tester.pumpAndSettle();
+    expect(SchedulerBinding.instance.transientCallbackCount, 0);
+    // The clock stopped with the win: no frame comes after it.
+    await tester.pump(const Duration(seconds: 3));
+    expect(SchedulerBinding.instance.hasScheduledFrame, isFalse);
+  });
+
+  testWidgets('a zoom survives a win and a new game', (tester) async {
+    final (game, _) = await _pump(
+      tester,
+      options: const MinesOptions(
+        width: 30,
+        height: 16,
+        mines: 99,
+        noGuess: false,
+      ),
+    );
+    double scale() => tester
+        .widget<Transform>(
+          find
+              .descendant(
+                of: find.byType(InteractiveViewer),
+                matching: find.byType(Transform),
+              )
+              .first,
+        )
+        .transform
+        .getMaxScaleOnAxis();
+    final centre = tester.getCenter(find.byType(MinesBoard));
+    final a = await tester.startGesture(centre - const Offset(20, 0));
+    final b = await tester.startGesture(
+      centre + const Offset(20, 0),
+      pointer: 2,
+    );
+    for (var i = 0; i < 10; i++) {
+      await a.moveBy(const Offset(-8, 0));
+      await b.moveBy(const Offset(8, 0));
+      await tester.pump();
+    }
+    await a.up();
+    await b.up();
+    await tester.pumpAndSettle();
+    final zoomed = scale();
+    expect(zoomed, greaterThan(1));
+
+    // The mines lie on the last cells: the first reveal opens every other one.
+    game.play([const MinesMove.reveal(0)]);
+    await tester.pumpAndSettle();
+    expect(game.outcome, Outcome.won);
+    expect(scale(), zoomed);
+    game.newGame();
+    await tester.pumpAndSettle();
+    expect(find.byType(WinCard), findsNothing);
+    expect(scale(), zoomed);
   });
 }

@@ -11,9 +11,6 @@ class KlondikeHud extends StatelessWidget {
   final String moves;
   final RetroColors colors;
 
-  /// How tall the title and count are with [scaler], the system text scale.
-  static double heightFor(TextScaler scaler) => GameTitle.heightFor(scaler);
-
   @override
   Widget build(BuildContext context) => GameTitle(
     title: AppLocalizations.of(context).klondikeTitle,

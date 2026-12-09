@@ -307,6 +307,8 @@ class _KlondikeScreenState extends State<KlondikeScreen>
       width: StatsPanel.defaultWidth,
     );
 
+    final background = BackgroundPainter.table(colors, top: f.topBar);
+
     return Listener(
       onPointerDown: (_) => _skip(),
       child: ListenableBuilder(
@@ -328,7 +330,7 @@ class _KlondikeScreenState extends State<KlondikeScreen>
           return GameScreen(
             frame: f,
             name: l10n.klondikeTitle,
-            background: BackgroundPainter.table(colors, top: f.topBar),
+            background: background,
             board: board!,
             title: KlondikeHud(
               // The count of the state on screen, so it counts up with a cascade.

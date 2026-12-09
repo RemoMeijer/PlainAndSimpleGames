@@ -6,6 +6,7 @@ import '../l10n/app_localizations.dart';
 import '../retro/background.dart';
 import '../retro/chip_button.dart';
 import '../retro/shape.dart';
+import 'frame_measures.dart';
 import 'game_title.dart';
 
 /// The rails at the left and right edge of a sideways board, in board coordinates: where the
@@ -210,14 +211,14 @@ final class GameFrame {
 
   /// The height an upright board keeps free at its bottom for the chips when they sit 30 pt
   /// from it (look.md §8.1).
-  static const bottomReserve = 86.0;
+  static const bottomReserve = frameBottomReserve;
 
   /// Sideways: the narrowest rail, room for a square 44 pt chip with its edge strip and shadow.
-  static const minRail = 68.0;
+  static const minRail = frameMinRail;
 
   /// Sideways: how far chips and the title keep from a rail's edges and from each other, room
   /// for an edge strip and a shadow.
-  static const railPad = 12.0;
+  static const railPad = frameRailPad;
 
   /// The title's top above the end of the top bar, as in the mockup: the title and status sit
   /// a little lower than the Home chip's middle.

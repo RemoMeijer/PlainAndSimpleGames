@@ -717,7 +717,8 @@ fade out (180 ms) while the win card is up; the win card's own buttons take over
 The settings and stats chips stay in sight, unchanged, but take no taps while the win card is
 up, so no menu or panel opens over it.
 
-Other games use the same win card (with their own caption and a few stats), in the same place, rising as their chips fade out, but no cascade.
+Other games use the same win card (with their own caption and a few stats), in the same
+place, rising as their chips fade out, but no cascade.
 
 ## 10. Motion
 
