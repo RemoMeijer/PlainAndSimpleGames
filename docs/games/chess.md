@@ -250,23 +250,29 @@ Each move gets a chance of being overlooked from what makes a move easy or hard 
 
 ### 8.6 Openings: a small book
 
-- **The book:** the main lines of the common openings as a tree of moves, each move with a
-  weight (how often it is played), up to 16 plies, **at most about 5 KB** (about 2–3 bytes a
-  move, some 1,500–2,000 moves). Stored as one string in `core/lib/games/chess/book.dart`,
-  written by a script in `tool/` between marker lines, as Sudoku's bank.
-- **Where it comes from** (both public domain, CC0, so free to ship under our licence):
-  - the **weights** are counted from the lichess game database (database.lichess.org): one
-    month of standard rated games where both players are rated 2000 or more, the first 16
-    plies of each. A move is kept when it has at least about 5 % of its position's games and
-    enough games in all, then moves are added by count until the size budget is reached;
-  - the lichess **opening names** list (github.com/lichess-org/chess-openings) acts as a
-    filter: a branch is kept only if it lies on a named line, which drops one-off oddities,
-    and the joke openings in that list are left out by name.
-  The script reads files the maintainer downloaded by hand (one month of the database is
-  several GB, so the month and size are asked first); it never fetches anything itself, and
-  rerunning it on the same files writes the same book. Third-party book files (Polyglot `.bin`
-  books) are not used: none has a clear licence. The repo credits lichess in the generated
-  file's header, though CC0 doesn't ask for it.
+- **The book:** the named lines of the known openings as a tree of moves, each move with a
+  weight, up to the end of each named line (mostly 2–12 plies, a few longer). Stored as one
+  string in `core/lib/games/chess/book.dart`, written by a script in `tool/` between marker
+  lines, as Sudoku's bank. Size: about 10–20 KB for the whole list, about 5 KB if only the
+  main lines are kept; #154 measures it and the product owner picks.
+- **Where it comes from:** the lichess opening-names list (github.com/lichess-org/chess-openings,
+  about 3,500 named lines with their moves), public domain (CC0), so free to ship under our
+  licence. Opening theory is known data; no game database is needed. The generated file's
+  header credits lichess, though CC0 doesn't ask for it.
+- **Weights from the list itself:** a move's weight is the number of named lines that pass
+  through it. Main lines carry many named variations (after 1.e4, the Sicilian and 1…e5 have
+  hundreds, 1…Na6 has one), so this follows how much a move is played closely enough. Its known
+  bias: old, much-studied gambits (King's Gambit, Evans Gambit) carry more names than modern
+  players play them, so the script caps any single move's share and the product owner may tone
+  down a few by name.
+- **Every book move is sound:** named lines include traps and blunders (Fool's Mate has a name
+  too), and joke openings ("The Potato"). The script checks each book move with our own bot at
+  full strength and drops it, with the line behind it, when it scores more than about 1.5 pawns
+  below the best move there. Real gambits (a pawn for play) stay; giveaways go. Joke openings
+  are dropped by name.
+- **It answers the player:** the book is looked up by the position on the board, so a book move
+  is always a known answer to what the player just played. A player who plays something the
+  book doesn't know takes the bot out of the book, and from there it thinks for itself.
 - The tree is turned into a table by position key the first time it is used (microseconds), so
   a book position reached in another move order is still found.
 - **Per level** (PO, 2026-12-11), two numbers: the **chance** that the bot plays from the book
@@ -430,7 +436,8 @@ exists, so E1 compiles everywhere and every use must be checked by hand):
     threat in a set position at least sometimes (a test of the blind spots, not of a quota).
 - **Book:** every line replays legally from the start position; no position has a move twice;
   the string decodes with nothing left over; the script reruns byte-identical on the same input
-  files (checked when it runs, not in `check.sh`). Per level: the bot never plays a book move
+  file, and its soundness check is part of the script (it records the score it kept each move
+  at; `check.sh` doesn't run the deep search). Per level: the bot never plays a book move
   past its depth, and once out of the book it never returns (fixed seeds, all levels).
 - **Near-best picks:** at levels 5–9 the move played always scores within the margin of the
   best by a full-window search of the same position; level 10 always plays its best move.
@@ -446,8 +453,8 @@ exists, so E1 compiles everywhere and every use must be checked by hand):
 
 Rules and move generator, the bot and the screen aim for **≤ 150 KB** together
 (ARCHITECTURE's soft target per game); the bot alone is a few tens of KB. No images (the pieces
-are `Path`s), no packages, an opening book of at most about 5 KB (§8.6), no new sounds unless
-the look task asks for them.
+are `Path`s), no packages, an opening book of about 5–20 KB (§8.6, measured in #154), no new
+sounds unless the look task asks for them.
 
 **Own move generator, not a package [C16].** Pub.dev has `dartchess` (lichess's, GPL-3.0,
 maintained, rules only), `chess` (a chess.js port, MIT/BSD, last release about three years ago,
@@ -472,7 +479,7 @@ scan for it. A move generator is a few hundred lines, and perft (§13) proves it
 | C10 | Statistics | **Decided (PO, 2026-12-11):** per bot level: played, won, drawn, no best time; two-player games count nothing |
 | C11 | How the bot is weaker | **Decided (PO, 2026-12-11):** from overlooking moves at low levels (never a bad move on purpose) gradually to near-best picks with a small capped margin at high levels; level 10 its best move (§8.1) |
 | C12 | Pieces | **Decided (PO, 2026-12-11):** drawn in code in the app's style; the product owner picks from drawn options |
-| C13 | Openings | **Decided (PO, 2026-12-11):** a small book; the higher the level, the more often and the deeper the bot follows it (§8.6). Proposed: weights from the CC0 lichess database, names list as a filter |
+| C13 | Openings | **Decided (PO, 2026-12-11):** a small book; the higher the level, the more often and the deeper the bot follows it (§8.6). Proposed: the CC0 lichess opening-names list, weights = named lines through a move, every move checked sound by our bot; no game database |
 | C14 | The bot's pace | **Decided (PO, 2026-12-11):** at least about 0.5–1.5 s per move (§8.7) |
 | C15 | Move preview | **Decided (PO, 2026-12-11):** dots on the squares a selected piece may move to, a ring on captures |
 | C16 | Rules code | **Decided (PO, 2026-12-11):** our own move generator, proved by perft; no package (§14) |
