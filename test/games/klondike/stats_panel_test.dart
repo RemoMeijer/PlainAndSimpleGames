@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:plainsimplegames/session/confirm_card.dart';
 import 'package:plainsimplegames/session/stats_panel.dart';
 import 'package:plainsimplegames/session/stats.dart';
+import 'package:plainsimplegames_core/engine/rules.dart';
 
 import 'harness.dart';
 
@@ -57,7 +58,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(StatsPanel), findsNothing);
 
-      stats.record('klondike', 'draw3', won: true, timeMs: 4000);
+      stats.record('klondike', 'draw3', result: Outcome.won, timeMs: 4000);
       await _open(tester);
       expect(find.text('100%'), findsOneWidget);
       expect(find.text('0:04'), findsOneWidget);
@@ -68,7 +69,7 @@ void main() {
     'confirming Reset clears both draw modes and shows the zeros at once',
     (tester) async {
       final stats = await _stats(tester);
-      stats.record('klondike', 'draw3', won: false);
+      stats.record('klondike', 'draw3', result: Outcome.lost);
       await pumpScreen(tester, stats: stats);
       await _open(tester);
 

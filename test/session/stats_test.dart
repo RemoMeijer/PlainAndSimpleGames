@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:plainsimplegames/platform/storage.dart';
 import 'package:plainsimplegames/session/stats.dart';
+import 'package:plainsimplegames_core/engine/rules.dart';
 
 import 'unreadable.dart';
 
@@ -25,6 +26,7 @@ void main() {
     expect(stats.stats.of('klondike', 'draw1'), (
       played: 0,
       won: 0,
+      drawn: 0,
       bestMs: null,
     ));
     expect(file().existsSync(), isFalse);
@@ -32,12 +34,13 @@ void main() {
 
   test('a recorded game is saved, and the next start reads it back', () async {
     final stats = await StatsController.load(storage)
-      ..record('klondike', 'draw1', won: true, timeMs: 84210)
-      ..record('klondike', 'draw1', won: false)
-      ..record('klondike', 'draw3', won: false);
+      ..record('klondike', 'draw1', result: Outcome.won, timeMs: 84210)
+      ..record('klondike', 'draw1', result: Outcome.lost)
+      ..record('klondike', 'draw3', result: Outcome.lost);
     expect(stats.stats.of('klondike', 'draw1'), (
       played: 2,
       won: 1,
+      drawn: 0,
       bestMs: 84210,
     ));
 
@@ -47,14 +50,15 @@ void main() {
     expect(again.stats.of('klondike', 'draw3'), (
       played: 1,
       won: 0,
+      drawn: 0,
       bestMs: null,
     ));
   });
 
   test('clearing a game is saved, and the next start reads it back', () async {
     final stats = await StatsController.load(storage)
-      ..record('klondike', 'draw1', won: true, timeMs: 84210)
-      ..record('mines', 'beginner', won: false)
+      ..record('klondike', 'draw1', result: Outcome.won, timeMs: 84210)
+      ..record('mines', 'beginner', result: Outcome.lost)
       ..clear('klondike');
     expect(stats.stats.of('klondike', 'draw1').played, 0);
 
@@ -76,7 +80,7 @@ void main() {
       final stats = await StatsController.load(storage);
       expect(stats.stats.toJson(), isEmpty);
 
-      stats.record('klondike', 'draw1', won: false);
+      stats.record('klondike', 'draw1', result: Outcome.lost);
       final again = await StatsController.load(storage);
       expect(again.stats.of('klondike', 'draw1').played, 1);
     });
@@ -94,7 +98,7 @@ void main() {
     expect(errors, hasLength(1));
     expect(errors.single.exception, isA<FileSystemException>());
 
-    stats.record('klondike', 'draw1', won: true, timeMs: 9000);
+    stats.record('klondike', 'draw1', result: Outcome.won, timeMs: 9000);
     expect(stats.stats.of('klondike', 'draw1').played, 1);
     // The read waits for any write the record queued.
     await storage.readJson('stats.json');
@@ -123,7 +127,7 @@ void main() {
     Directory('${dir.path}/stats.json.tmp').createSync();
 
     final stats = await StatsController.load(storage)
-      ..record('klondike', 'draw1', won: false);
+      ..record('klondike', 'draw1', result: Outcome.lost);
     expect(stats.stats.of('klondike', 'draw1').played, 1);
     await storage.readJson('stats.json');
     expect(errors, hasLength(1));

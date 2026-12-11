@@ -227,6 +227,7 @@ void main() {
     expect(stats.stats.of('klondike', 'draw1'), (
       played: 1,
       won: 0,
+      drawn: 0,
       bestMs: null,
     ));
   });

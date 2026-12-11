@@ -103,7 +103,7 @@ Every game implements one interface in `core/lib/engine/` (type parameters: **O*
 **D** deal, **S** state, **M** move):
 
 ```dart
-enum Outcome { playing, won, lost }
+enum Outcome { playing, won, lost, drawn }
 
 abstract interface class Rules<O, D, S, M> {
   String get id;                  // stable forever, e.g. 'klondike'
@@ -112,7 +112,7 @@ abstract interface class Rules<O, D, S, M> {
   O get defaultOptions;
   Object? encodeOptions(O o);     // JSON value
   O decodeOptions(Object? json);  // throws FormatException on bad input
-  String statsKey(O o);           // one of a fixed set per game
+  String? statsKey(O o);          // one of a fixed set per game; null = not counted
 
   D deal(O o, int seed);          // the ONLY random step; returns plain data
   Object? encodeDeal(D d);
@@ -165,7 +165,7 @@ Principles:
 | `Session` | Options, seed, deal, the start state, and per **move group** its moves and the state after it. One user action = one group (a move plus the auto-moves it triggers); undo drops the last group. `play(List<M> group)` applies the moves one by one and is all-or-nothing; it returns the state after each move (not stored), so the screen can animate the steps and work out each move's events. A `started` flag (set by the first move, kept by undo) drives the lifecycle. `Session` never computes auto-moves: each game has its own pure functions for that, and the app passes them in. |
 | `SaveCodec` | Session ↔ small JSON. Loading replays every group through `Session.play` and checks the final hash. Never throws: anything off returns null. |
 | `Clock` | Immutable play-time value. "Now" is monotonic milliseconds passed in by the app. |
-| `Stats` | Counters per game and fixed stats key. "Played" and the result are recorded together when a game ends. |
+| `Stats` | Counters per game and fixed stats key: played, won, drawn and the best time. "Played" and the result (won, drawn or lost) are recorded together when a game ends. `drawn` is written to the file only once there is a draw, so games that never draw keep their old file. |
 
 ## 6. Game lifecycle
 
@@ -173,12 +173,15 @@ Principles:
 |-------|---------|-------|
 | Fresh | Dealt (or an empty deal, for a game that deals on its first move, §4), not started | Not counted. "New game" re-deals. |
 | Playing | Started, `outcome` is playing | Not recorded yet; the clock runs while on screen. |
-| Won / Lost | `outcome` says so | Played + result recorded; the save holds the finished game until the next deal is saved over it. |
+| Won / Lost / Drawn | `outcome` says so | Played + result recorded; the save holds the finished game until the next deal is saved over it. |
 | Abandoned | New game or Give up while Playing | Recorded as played + lost, after a confirmation. |
 
 - Undo stays in the same game: undone back to its start, it keeps `started`. There is no redo
   and no restart (game sheet C12); a game that needs one asks for it in an `engine` issue.
-- A won or lost game is final: no move or undo, so its result is never counted twice.
+- A won, lost or drawn game is final: no move or undo, so its result is never counted twice.
+- A game whose stats key is null (chess between two players) is not counted at all: nothing is
+  recorded when it ends or is abandoned, and the confirmation before leaving it doesn't say it
+  will count as lost.
 - Auto-moves are added only to a player's action: never on undo or load, and
   never before the first move.
 - A save of a finished game is dropped on load without touching stats.

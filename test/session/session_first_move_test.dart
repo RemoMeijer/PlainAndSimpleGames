@@ -258,6 +258,7 @@ void main() {
     expect(_stats.stats.of('firsttap', 'all'), (
       played: 1,
       won: 0,
+      drawn: 0,
       bestMs: null,
     ));
   });

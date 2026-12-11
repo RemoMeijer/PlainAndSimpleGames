@@ -37,8 +37,10 @@ abstract interface class Rules<O, D, S, M> {
   O decodeOptions(Object? json);
 
   /// The key under which results for these options are counted in the stats. One of a fixed
-  /// set per game, stable forever, so stats stay comparable between releases.
-  String statsKey(O o);
+  /// set per game, stable forever, so stats stay comparable between releases. Null when a game
+  /// with these options is not counted at all (chess's two-player games): the app then records
+  /// nothing for it, finished or abandoned.
+  String? statsKey(O o);
 
   /// Makes the deal from [seed]: the only random step of a game. It returns plain data (for
   /// Klondike, the deck order). It draws from the engine's `Rng`.

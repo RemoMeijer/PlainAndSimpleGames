@@ -241,7 +241,7 @@ class _SudokuScreenState extends State<SudokuScreen>
     final state = _game.state;
     final won = _won;
     // The level of the game on the table: the settings may already hold the next one's.
-    final level = _game.rules.statsKey(_game.options);
+    final level = _game.rules.statsKey(_game.options)!;
     final undo = RetroChipButton(
       semanticLabel: l10n.sudokuUndo,
       label: l10n.sudokuUndo,
@@ -437,7 +437,7 @@ class _SudokuScreenState extends State<SudokuScreen>
       StatsSection(
         heading: _levelName(l10n, level.name),
         game: _game.rules.id,
-        key: _game.rules.statsKey(SudokuOptions(level: level)),
+        key: _game.rules.statsKey(SudokuOptions(level: level))!,
       ),
   ];
 

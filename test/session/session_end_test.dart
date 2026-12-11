@@ -54,12 +54,13 @@ void main() {
   /// The app started again on the folder: its stats, and the game it reopens, dealt from [seed]
   /// if it is a new one.
   Future<(StatsController, SessionController<int, int, int, int>)> restart(
-    int seed,
-  ) async {
+    int seed, {
+    ThreeMoves rules = _rules,
+  }) async {
     final storage = AppStorage(dir);
     final stats = await StatsController.load(storage);
     final game = await SessionController.load(
-      _rules,
+      rules,
       storage,
       nowMs: () => 0,
       newSeed: (_, _) => seed,
@@ -89,7 +90,7 @@ void main() {
     // A result is recorded once the save that ends the game has landed.
     await _settled(storage);
     expect(stats.stats.of('three', 'all').won, 1);
-    stats.record('other', 'all', won: false);
+    stats.record('other', 'all', result: Outcome.lost);
 
     game
       ..newGame()
@@ -109,7 +110,12 @@ void main() {
 
     game.play([1, 1]);
     await _settled(storage);
-    expect(stats.stats.of('three', 'all'), (played: 1, won: 1, bestMs: 0));
+    expect(stats.stats.of('three', 'all'), (
+      played: 1,
+      won: 1,
+      drawn: 0,
+      bestMs: 0,
+    ));
   });
 
   test(
@@ -133,7 +139,12 @@ void main() {
       expect(storage._killed, isTrue, reason: 'the win was recorded');
 
       final (again, game) = await restart(6);
-      expect(again.stats.of('three', 'all'), (played: 1, won: 1, bestMs: 0));
+      expect(again.stats.of('three', 'all'), (
+        played: 1,
+        won: 1,
+        drawn: 0,
+        bestMs: 0,
+      ));
       // Not the game one move before the win, which could be won and counted again.
       expect((game.seed, game.state, game.started), (6, 0, false));
     },
@@ -158,7 +169,12 @@ void main() {
     expect(storage._killed, isTrue, reason: 'the loss was recorded');
 
     final (again, game) = await restart(7);
-    expect(again.stats.of('three', 'all'), (played: 1, won: 0, bestMs: null));
+    expect(again.stats.of('three', 'all'), (
+      played: 1,
+      won: 0,
+      drawn: 0,
+      bestMs: null,
+    ));
     // The new game, not the abandoned one, which could be abandoned and counted again.
     expect((game.seed, game.started), (6, false));
   });
@@ -255,9 +271,85 @@ void main() {
       for (var i = 0; i < 1000 && again.stats.toJson().isEmpty; i++) {
         await Future<void>.delayed(const Duration(milliseconds: 1));
       }
-      expect(again.stats.of('three', 'all'), (played: 1, won: 1, bestMs: 0));
+      expect(again.stats.of('three', 'all'), (
+        played: 1,
+        won: 1,
+        drawn: 0,
+        bestMs: 0,
+      ));
     },
   );
+
+  test('a draw is counted once, as played and drawn, not lost', () async {
+    const draws = ThreeMoves(end: Outcome.drawn);
+    final storage = AppStorage(dir);
+    final stats = await StatsController.load(storage);
+    final c = await SessionController.load(
+      draws,
+      storage,
+      nowMs: () => 0,
+      newSeed: (_, _) => 5,
+      stats: stats,
+    );
+    c
+      ..play([1])
+      ..play([1, 1]);
+    expect(c.outcome, Outcome.drawn);
+    expect(c.play([1]), isNull, reason: 'a drawn game is over');
+    c.dispose();
+    await _settled(storage);
+    expect(stats.stats.of('three', 'all'), (
+      played: 1,
+      won: 0,
+      drawn: 1,
+      bestMs: null,
+    ));
+
+    // Reopened, the drawn game is dropped without being counted again.
+    final (again, game) = await restart(6, rules: draws);
+    expect(again.stats.of('three', 'all').played, 1);
+    expect((game.seed, game.started), (6, false));
+  });
+
+  group('a game whose stats key is null is not counted', () {
+    const uncounted = ThreeMoves(key: null);
+
+    Future<(AppStorage, StatsController, SessionController<int, int, int, int>)>
+    open() async {
+      final storage = AppStorage(dir);
+      final stats = await StatsController.load(storage);
+      final seeds = [5, 6].iterator;
+      final game = await SessionController.load(
+        uncounted,
+        storage,
+        nowMs: () => 0,
+        newSeed: (_, _) => (seeds..moveNext()).current,
+        stats: stats,
+      );
+      addTearDown(game.dispose);
+      return (storage, stats, game);
+    }
+
+    test('when it ends', () async {
+      final (storage, stats, game) = await open();
+      game.play([1, 1, 1]);
+      expect(game.outcome, Outcome.won);
+      await _settled(storage);
+      expect(stats.stats.toJson(), isEmpty);
+      expect(File('${dir.path}/stats.json').existsSync(), isFalse);
+    });
+
+    test('when it is abandoned', () async {
+      final (storage, stats, game) = await open();
+      game
+        ..play([1])
+        ..newGame();
+      expect((game.seed, game.started), (6, false));
+      await _settled(storage);
+      expect(stats.stats.toJson(), isEmpty);
+      expect(File('${dir.path}/stats.json').existsSync(), isFalse);
+    });
+  });
 
   for (final (what, bytes) in [
     ('missing', null),

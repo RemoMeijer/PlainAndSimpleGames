@@ -2,8 +2,15 @@ import 'package:plainsimplegames_core/engine/rules.dart';
 
 /// A game won in three moves, for what would need a whole won Klondike game: the state counts
 /// the moves played, and the only move is 1. Never lost.
+///
+/// [end] is how the third move ends it: won, or drawn for a game that can draw. [key] is its
+/// stats key, null for a game the stats don't count.
 final class ThreeMoves implements Rules<int, int, int, int> {
-  const ThreeMoves();
+  const ThreeMoves({this.end = Outcome.won, this.key = 'all'});
+
+  final Outcome end;
+
+  final String? key;
 
   @override
   String get id => 'three';
@@ -22,7 +29,7 @@ final class ThreeMoves implements Rules<int, int, int, int> {
       json is int ? json : throw const FormatException('options');
 
   @override
-  String statsKey(int o) => 'all';
+  String? statsKey(int o) => key;
 
   @override
   int deal(int o, int seed) => seed;
@@ -50,7 +57,7 @@ final class ThreeMoves implements Rules<int, int, int, int> {
   int apply(int s, int m) => s + 1;
 
   @override
-  Outcome outcome(int s) => s == 3 ? Outcome.won : Outcome.playing;
+  Outcome outcome(int s) => s == 3 ? end : Outcome.playing;
 
   @override
   int hash(int s) => s;

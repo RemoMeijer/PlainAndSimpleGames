@@ -184,6 +184,7 @@ void main() {
       expect(_stats.stats.of('three', 'all'), (
         played: 1,
         won: 1,
+        drawn: 0,
         bestMs: 1500,
       ));
 
@@ -192,6 +193,7 @@ void main() {
       expect((await StatsController.load(_storage)).stats.of('three', 'all'), (
         played: 1,
         won: 1,
+        drawn: 0,
         bestMs: 1500,
       ), reason: 'saved in stats.json');
     });
@@ -207,6 +209,7 @@ void main() {
       expect(_stats.stats.of('klondike', 'draw1'), (
         played: 1,
         won: 0,
+        drawn: 0,
         bestMs: null,
       ));
     });

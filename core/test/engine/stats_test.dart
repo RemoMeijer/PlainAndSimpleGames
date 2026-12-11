@@ -1,9 +1,10 @@
 import 'dart:convert';
 
+import 'package:plainsimplegames_core/engine/rules.dart';
 import 'package:plainsimplegames_core/engine/stats.dart';
 import 'package:test/test.dart';
 
-const StatsEntry _zero = (played: 0, won: 0, bestMs: null);
+const StatsEntry _zero = (played: 0, won: 0, drawn: 0, bestMs: null);
 
 void main() {
   test('nothing recorded reads as zero', () {
@@ -15,73 +16,154 @@ void main() {
     final stats = const Stats().record(
       'klondike',
       'draw1',
-      won: true,
+      result: Outcome.won,
       timeMs: 90000,
     );
-    expect(stats.of('klondike', 'draw1'), (played: 1, won: 1, bestMs: 90000));
+    expect(stats.of('klondike', 'draw1'), (
+      played: 1,
+      won: 1,
+      drawn: 0,
+      bestMs: 90000,
+    ));
   });
 
   test('a loss or an abandoned game counts as played only, without a time', () {
     final stats = const Stats().record(
       'klondike',
       'draw1',
-      won: false,
+      result: Outcome.lost,
       timeMs: 1000,
     );
-    expect(stats.of('klondike', 'draw1'), (played: 1, won: 0, bestMs: null));
+    expect(stats.of('klondike', 'draw1'), (
+      played: 1,
+      won: 0,
+      drawn: 0,
+      bestMs: null,
+    ));
   });
 
   test('the best time is the fastest win; losses and slower wins keep it', () {
     final stats = const Stats()
-        .record('klondike', 'draw1', won: true, timeMs: 90000)
-        .record('klondike', 'draw1', won: true, timeMs: 60000)
-        .record('klondike', 'draw1', won: true, timeMs: 70000)
-        .record('klondike', 'draw1', won: false, timeMs: 10)
-        .record('klondike', 'draw1', won: true);
-    expect(stats.of('klondike', 'draw1'), (played: 5, won: 4, bestMs: 60000));
+        .record('klondike', 'draw1', result: Outcome.won, timeMs: 90000)
+        .record('klondike', 'draw1', result: Outcome.won, timeMs: 60000)
+        .record('klondike', 'draw1', result: Outcome.won, timeMs: 70000)
+        .record('klondike', 'draw1', result: Outcome.lost, timeMs: 10)
+        .record('klondike', 'draw1', result: Outcome.won);
+    expect(stats.of('klondike', 'draw1'), (
+      played: 5,
+      won: 4,
+      drawn: 0,
+      bestMs: 60000,
+    ));
+  });
+
+  test('a draw counts as played and drawn, without a time', () {
+    final stats = const Stats()
+        .record('chess', 'level3', result: Outcome.won, timeMs: 90000)
+        .record('chess', 'level3', result: Outcome.drawn, timeMs: 1000)
+        .record('chess', 'level3', result: Outcome.drawn)
+        .record('chess', 'level3', result: Outcome.lost);
+    expect(stats.of('chess', 'level3'), (
+      played: 4,
+      won: 1,
+      drawn: 2,
+      bestMs: 90000,
+    ));
+  });
+
+  test('a game still being played has no result to record', () {
+    expect(
+      () => const Stats().record('chess', 'level3', result: Outcome.playing),
+      throwsArgumentError,
+    );
   });
 
   test('a win without a time keeps no best time', () {
-    final stats = const Stats().record('mines', 'custom', won: true);
-    expect(stats.of('mines', 'custom'), (played: 1, won: 1, bestMs: null));
+    final stats = const Stats().record('mines', 'custom', result: Outcome.won);
+    expect(stats.of('mines', 'custom'), (
+      played: 1,
+      won: 1,
+      drawn: 0,
+      bestMs: null,
+    ));
   });
 
   test('games and stats keys are counted separately', () {
     final stats = const Stats()
-        .record('klondike', 'draw1', won: true, timeMs: 5)
-        .record('klondike', 'draw3', won: false)
-        .record('klondike', 'draw3', won: false)
-        .record('mines', 'draw1', won: false);
-    expect(stats.of('klondike', 'draw1'), (played: 1, won: 1, bestMs: 5));
-    expect(stats.of('klondike', 'draw3'), (played: 2, won: 0, bestMs: null));
-    expect(stats.of('mines', 'draw1'), (played: 1, won: 0, bestMs: null));
+        .record('klondike', 'draw1', result: Outcome.won, timeMs: 5)
+        .record('klondike', 'draw3', result: Outcome.lost)
+        .record('klondike', 'draw3', result: Outcome.lost)
+        .record('mines', 'draw1', result: Outcome.lost);
+    expect(stats.of('klondike', 'draw1'), (
+      played: 1,
+      won: 1,
+      drawn: 0,
+      bestMs: 5,
+    ));
+    expect(stats.of('klondike', 'draw3'), (
+      played: 2,
+      won: 0,
+      drawn: 0,
+      bestMs: null,
+    ));
+    expect(stats.of('mines', 'draw1'), (
+      played: 1,
+      won: 0,
+      drawn: 0,
+      bestMs: null,
+    ));
     expect(stats.of('mines', 'beginner'), _zero);
   });
 
   test('clear forgets one game under every key, and leaves the others', () {
     final before = const Stats()
-        .record('klondike', 'draw1', won: true, timeMs: 5)
-        .record('klondike', 'draw3', won: false)
-        .record('mines', 'beginner', won: false);
+        .record('klondike', 'draw1', result: Outcome.won, timeMs: 5)
+        .record('klondike', 'draw3', result: Outcome.lost)
+        .record('mines', 'beginner', result: Outcome.lost);
     final after = before.clear('klondike');
     expect(after.of('klondike', 'draw1'), _zero);
     expect(after.of('klondike', 'draw3'), _zero);
-    expect(after.of('mines', 'beginner'), (played: 1, won: 0, bestMs: null));
+    expect(after.of('mines', 'beginner'), (
+      played: 1,
+      won: 0,
+      drawn: 0,
+      bestMs: null,
+    ));
     expect(after.toJson().keys, ['mines']);
-    expect(before.of('klondike', 'draw1'), (played: 1, won: 1, bestMs: 5));
+    expect(before.of('klondike', 'draw1'), (
+      played: 1,
+      won: 1,
+      drawn: 0,
+      bestMs: 5,
+    ));
   });
 
   test('record returns new stats and leaves the old ones as they were', () {
-    final one = const Stats().record('klondike', 'draw1', won: true, timeMs: 9);
-    final two = one.record('klondike', 'draw1', won: false);
-    expect(one.of('klondike', 'draw1'), (played: 1, won: 1, bestMs: 9));
-    expect(two.of('klondike', 'draw1'), (played: 2, won: 1, bestMs: 9));
+    final one = const Stats().record(
+      'klondike',
+      'draw1',
+      result: Outcome.won,
+      timeMs: 9,
+    );
+    final two = one.record('klondike', 'draw1', result: Outcome.lost);
+    expect(one.of('klondike', 'draw1'), (
+      played: 1,
+      won: 1,
+      drawn: 0,
+      bestMs: 9,
+    ));
+    expect(two.of('klondike', 'draw1'), (
+      played: 2,
+      won: 1,
+      drawn: 0,
+      bestMs: 9,
+    ));
   });
 
   test('stats.json has the documented shape', () {
     final stats = const Stats()
-        .record('klondike', 'draw1', won: true, timeMs: 84210)
-        .record('klondike', 'draw3', won: false);
+        .record('klondike', 'draw1', result: Outcome.won, timeMs: 84210)
+        .record('klondike', 'draw3', result: Outcome.lost);
     expect(stats.toJson(), {
       'klondike': {
         'draw1': {'played': 1, 'won': 1, 'bestMs': 84210},
@@ -90,20 +172,77 @@ void main() {
     });
   });
 
-  test('stats survive a round trip through JSON text', () {
+  test('drawn is written only once there is a draw', () {
     final stats = const Stats()
-        .record('klondike', 'draw1', won: true, timeMs: 84210)
-        .record('klondike', 'draw1', won: false)
-        .record('klondike', 'draw3', won: false)
-        .record('mines', 'custom', won: true);
+        .record('chess', 'level1', result: Outcome.won, timeMs: 5)
+        .record('chess', 'level2', result: Outcome.drawn)
+        .record('chess', 'level2', result: Outcome.lost);
+    expect(stats.toJson(), {
+      'chess': {
+        'level1': {'played': 1, 'won': 1, 'bestMs': 5},
+        'level2': {'played': 2, 'won': 0, 'drawn': 1},
+      },
+    });
+  });
+
+  test('draws survive a round trip through JSON text', () {
+    final stats = const Stats()
+        .record('chess', 'level2', result: Outcome.won)
+        .record('chess', 'level2', result: Outcome.drawn)
+        .record('chess', 'level2', result: Outcome.drawn)
+        .record('chess', 'level5', result: Outcome.lost);
     final loaded = Stats.fromJson(jsonDecode(jsonEncode(stats.toJson())));
     expect(loaded.toJson(), stats.toJson());
-    expect(loaded.of('klondike', 'draw1'), (played: 2, won: 1, bestMs: 84210));
+    expect(loaded.of('chess', 'level2'), (
+      played: 3,
+      won: 1,
+      drawn: 2,
+      bestMs: null,
+    ));
     expect(
       loaded
-          .record('klondike', 'draw1', won: true, timeMs: 1)
+          .record('chess', 'level2', result: Outcome.drawn)
+          .of('chess', 'level2')
+          .drawn,
+      3,
+    );
+  });
+
+  test(
+    'a file from before draws reads with none, and is written back as it was',
+    () {
+      const text =
+          '{"klondike": {"draw1": {"played": 12, "won": 5, "bestMs": 84210}}}';
+      final stats = Stats.fromJson(jsonDecode(text));
+      expect(stats.of('klondike', 'draw1'), (
+        played: 12,
+        won: 5,
+        drawn: 0,
+        bestMs: 84210,
+      ));
+      expect(stats.toJson(), jsonDecode(text));
+    },
+  );
+
+  test('stats survive a round trip through JSON text', () {
+    final stats = const Stats()
+        .record('klondike', 'draw1', result: Outcome.won, timeMs: 84210)
+        .record('klondike', 'draw1', result: Outcome.lost)
+        .record('klondike', 'draw3', result: Outcome.lost)
+        .record('mines', 'custom', result: Outcome.won);
+    final loaded = Stats.fromJson(jsonDecode(jsonEncode(stats.toJson())));
+    expect(loaded.toJson(), stats.toJson());
+    expect(loaded.of('klondike', 'draw1'), (
+      played: 2,
+      won: 1,
+      drawn: 0,
+      bestMs: 84210,
+    ));
+    expect(
+      loaded
+          .record('klondike', 'draw1', result: Outcome.won, timeMs: 1)
           .of('klondike', 'draw1'),
-      (played: 3, won: 2, bestMs: 1),
+      (played: 3, won: 2, drawn: 0, bestMs: 1),
     );
   });
 
@@ -147,6 +286,10 @@ void main() {
       ('played negative', {'played': -1, 'won': 0}),
       ('won negative', {'played': 1, 'won': -1}),
       ('more won than played', {'played': 1, 'won': 2}),
+      ('drawn not an int', {'played': 3, 'won': 1, 'drawn': '1'}),
+      ('drawn negative', {'played': 3, 'won': 1, 'drawn': -1}),
+      ('more won and drawn than played', {'played': 3, 'won': 2, 'drawn': 2}),
+      ('drawn without a game', {'played': 0, 'won': 0, 'drawn': 1}),
       ('best time negative', {'played': 1, 'won': 1, 'bestMs': -1}),
       ('best time not an int', {'played': 1, 'won': 1, 'bestMs': '9'}),
       ('best time without a win', {'played': 1, 'won': 0, 'bestMs': 9}),
@@ -165,7 +308,12 @@ void main() {
           'draw1': {'played': 4, 'won': 2, 'streak': 2},
         },
       });
-      expect(stats.of('klondike', 'draw1'), (played: 4, won: 2, bestMs: null));
+      expect(stats.of('klondike', 'draw1'), (
+        played: 4,
+        won: 2,
+        drawn: 0,
+        bestMs: null,
+      ));
     });
   });
 }

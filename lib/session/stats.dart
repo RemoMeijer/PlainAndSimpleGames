@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'package:plainsimplegames_core/engine/rules.dart';
 import 'package:plainsimplegames_core/engine/stats.dart';
 
 import '../platform/storage.dart';
@@ -35,8 +36,8 @@ final class StatsController {
 
   /// Records one ended game (see [Stats.record]) and saves the stats, unless the file could not
   /// be read.
-  void record(String game, String key, {required bool won, int? timeMs}) {
-    _stats = _stats.record(game, key, won: won, timeMs: timeMs);
+  void record(String game, String key, {required Outcome result, int? timeMs}) {
+    _stats = _stats.record(game, key, result: result, timeMs: timeMs);
     if (_writable) unawaited(_save(_stats));
   }
 

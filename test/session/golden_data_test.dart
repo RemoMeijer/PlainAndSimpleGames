@@ -140,11 +140,13 @@ void main() {
     expect(stats.of('klondike', 'draw1'), (
       played: 12,
       won: 5,
+      drawn: 0,
       bestMs: 84210,
     ), reason: _frozen);
     expect(stats.of('klondike', 'draw3'), (
       played: 4,
       won: 0,
+      drawn: 0,
       bestMs: null,
     ), reason: _frozen);
     expect(
@@ -160,6 +162,7 @@ void main() {
     expect(stats.of('mines', 'easy'), (
       played: 3,
       won: 2,
+      drawn: 0,
       bestMs: 41000,
     ), reason: _frozen);
     expect(stats.of('mines', 'custom').won, 4, reason: _frozen);
@@ -192,6 +195,7 @@ void main() {
       expect(stats.stats.of('klondike', 'draw1'), (
         played: 0,
         won: 0,
+        drawn: 0,
         bestMs: null,
       ));
       expect(stats.stats.toJson(), isEmpty);

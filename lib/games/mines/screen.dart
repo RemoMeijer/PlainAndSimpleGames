@@ -344,7 +344,7 @@ class _MinesScreenState extends State<MinesScreen> {
     final settings = widget.settings;
     final rules = _game.rules;
     final now = settings.optionsFor(rules);
-    final key = rules.statsKey(now);
+    final key = rules.statsKey(now)!;
     return [
       // An unlit chip naming the board, with a ›: it opens the board card (with the sizes).
       SettingsRow<String>.button(

@@ -35,7 +35,8 @@ import 'stats.dart';
 /// It keeps the game's play time ([elapsedMs]), which runs only while the game is Playing
 /// (started, not won or lost) and on screen (§6): from the first move until the game ends, the
 /// app is hidden or the controller is disposed, as its screen goes. And it records each game
-/// in [StatsController] once, when it ends: won or lost by a move, or abandoned by [newGame].
+/// in [StatsController] once, when it ends: won, lost or drawn by a move, or abandoned by
+/// [newGame]. A game whose stats key is null (see [Rules.statsKey]) is never recorded.
 ///
 /// A game whose rules implement [DealsOnFirstMove] (§4) starts fresh on the empty deal. Its first
 /// group makes the real deal off the UI thread (see [generating]), then becomes a new game of the
@@ -98,7 +99,7 @@ final class SessionController<O, D, S, M> extends ChangeNotifier {
 
   /// Resumes the game of [rules] saved in [storage], or deals a new one and saves it at once.
   ///
-  /// A save that is missing, broken or of a won or lost game gives a new deal: a broken file
+  /// A save that is missing, broken or of a finished game gives a new deal: a broken file
   /// counts as no file (§7), and a finished game's result was recorded when it ended (§6), so
   /// its save is only dropped, here by the new game's save written over it, and nothing is
   /// recorded again. A save that is there but cannot be read throws, as [AppStorage.readJson]
@@ -240,13 +241,13 @@ final class SessionController<O, D, S, M> extends ChangeNotifier {
   /// asks the player first.
   bool get started => _session.started;
 
-  /// Whether the game is still being played or was won or lost. A finished game takes no move
-  /// or undo (§6); only [newGame] leaves it.
+  /// Whether the game is still being played or was won, lost or drawn. A finished game takes no
+  /// move or undo (§6); only [newGame] leaves it.
   Outcome get outcome => rules.outcome(_session.state);
 
   bool get canUndo => _session.canUndo;
 
-  /// The play time of this game in milliseconds. Once the game is won or lost the clock has
+  /// The play time of this game in milliseconds. Once the game is finished the clock has
   /// stopped, so this is the time to show with the result.
   int get elapsedMs => _clock.elapsedMs(_nowMs());
 
@@ -278,7 +279,7 @@ final class SessionController<O, D, S, M> extends ChangeNotifier {
   void newGame() {
     _stopDeal();
     final abandoned = started && outcome == Outcome.playing
-        ? _result(won: false)
+        ? _result(Outcome.lost)
         : null;
     _session = _dealt(rules, _newOptions(), _newSeed, _session.seed);
     _clock = const Clock();
@@ -400,7 +401,7 @@ final class SessionController<O, D, S, M> extends ChangeNotifier {
     _runClock();
     final ended = outcome == Outcome.playing
         ? abandoned
-        : _result(won: outcome == Outcome.won, timeMs: elapsedMs);
+        : _result(outcome, timeMs: elapsedMs);
     final saved = _save();
     if (ended != null) {
       unawaited(_recordWhenSaved(saved, ended));
@@ -410,9 +411,13 @@ final class SessionController<O, D, S, M> extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// The result of the game as it is now, taken before [newGame] replaces it.
-  _Result _result({required bool won, int? timeMs}) =>
-      (key: rules.statsKey(_session.options), won: won, timeMs: timeMs);
+  /// The game as it is now with [result], taken before [newGame] replaces it; null when its
+  /// options are not counted (a null stats key), so nothing is recorded for it.
+  _Result? _result(Outcome result, {int? timeMs}) =>
+      switch (rules.statsKey(_session.options)) {
+        final key? => (key: key, result: result, timeMs: timeMs),
+        null => null,
+      };
 
   /// Starts or stops the clock to match the game and the screen: it runs only while both say so.
   void _runClock() {
@@ -463,7 +468,7 @@ final class SessionController<O, D, S, M> extends ChangeNotifier {
     _stats?.record(
       rules.id,
       result.key,
-      won: result.won,
+      result: result.result,
       timeMs: result.timeMs,
     );
   }
@@ -492,7 +497,7 @@ final class SessionController<O, D, S, M> extends ChangeNotifier {
 }
 
 /// One ended game, as [StatsController.record] takes it.
-typedef _Result = ({String key, bool won, int? timeMs});
+typedef _Result = ({String key, Outcome result, int? timeMs});
 
 String _saveName(String gameId) => 'saves/$gameId.json';
 

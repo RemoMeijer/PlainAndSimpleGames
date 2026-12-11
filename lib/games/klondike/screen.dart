@@ -388,7 +388,7 @@ class _KlondikeScreenState extends State<KlondikeScreen>
       StatsSection(
         heading: heading,
         game: _game.rules.id,
-        key: _game.rules.statsKey(KlondikeOptions(draw: draw)),
+        key: _game.rules.statsKey(KlondikeOptions(draw: draw))!,
       ),
   ];
 
