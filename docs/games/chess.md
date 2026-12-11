@@ -3,7 +3,8 @@
 The choices this game makes within [docs/ARCHITECTURE.md](../ARCHITECTURE.md). Agents
 implementing it follow this sheet; changing a choice needs the product owner's approval.
 
-Status: **draft** (2026-12-11), for the product owner's approval. Game Nº 4 of the collection.
+Status: **approved** by the product owner on 2026-12-11, with engine changes E1–E3 (§12). Game Nº 4
+of the collection.
 §1–§7 and §13 lock what saves and replays depend on; §8 (the bot) is tuned by playing, and its
 start values may change without breaking a save (saves hold moves, not the bot's choices); §11
 (screen) is an outline that the look section (docs/look.md §13.4) fills in. Records our
