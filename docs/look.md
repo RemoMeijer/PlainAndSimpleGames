@@ -209,6 +209,15 @@ and `hud-soft` in light.
 | `ms-exploded` | `#BC3240` | `#AE2D3A` |
 | `ms-n1` … `ms-n8` | §13.2 | §13.2 |
 
+**Chess** (board and pieces, §13.4; everything else reuses the tokens above)
+
+| Token | Light | Night |
+|---|---|---|
+| `ch-wood-light` | `#EBD4B0` | `#917A5C` |
+| `ch-wood-dark` | `#BC8D60` | `#634C38` |
+
+The cover tokens (`ch-cover` …) are open (§17).
+
 ### 3.3 Why these colours
 
 - **Not green.** Bright casino green is what makes Solitaire apps look cheap and alike. The
@@ -970,6 +979,96 @@ board, with light ink (the PO rejected a light board on the dark table).
 
 Sudoku's own sheet (`docs/games/sudoku.md`) decides its rules and layout; this is only its look.
 
+### 13.4 Chess on the same system
+
+Chosen by the PO on 2026-12-11 (D79) from drawn options, Day and Night: **line-detail pieces on a
+printed board card, with the squares in wood.** It keeps Minesweeper's stone table and Solitaire's
+card paper; the pieces are flat, inked and fine-lined, like the suits in §6.4. The shared palette
+has no mid-tones, so the two wood tones are chess's own tokens (`ch-*`, §3.2); everything else
+reuses existing tokens. The table and cover colour are **not decided** (open points, §17).
+
+| Token | Light | Night | Use |
+|---|---|---|---|
+| `ch-wood-light` | `#EBD4B0` | `#917A5C` | the light squares |
+| `ch-wood-dark` | `#BC8D60` | `#634C38` | the dark squares |
+
+Reused, by role:
+
+| Role | Light | Night |
+|---|---|---|
+| Table | `ms-table` (Stone) `#E4DDD3` | `ms-table` `#2A2724` |
+| Board card | `paper` `#FFFCF6` | `ms-tile` `#48423A` |
+| Its edge strip | `paper-edge` `#DCCCBE` | `ms-bevel-dark` `#1E1C19` |
+| Coordinates | `hud-soft` `#705E58` | `chrome` `#EBDDD4` |
+| Title, side-row labels | `hud` | `hud` |
+| Black pieces' rim (night only) | — | `paper-edge` `#8B8174` |
+| Last move | Butter `ms-circle` `#F5E4B0` at 85 % | `ms-circle` `#EAD79C` at 55 % |
+| Move dot, capture ring | `ink` at 24 % | `paper` at 34 % |
+| Check disc, check corner | `red` at 50 %; corner `sd-clash` `#BC3240` | `sd-clash` `#FF8A80` at 55 %; corner solid |
+
+- **Board:** one card like Sudoku's: radius 10, its edge strip (4 pt at a 360 pt board) and the
+  resting shadow, on the table. The squares sit in a **printed margin** of 12 pt, so a 360 pt board
+  has squares of 42 pt. The eight files and ranks are printed in that margin, centred on their
+  square: files under the board, ranks on the left, Nunito 700 at 0.2 × the square (8.4 pt). No square has a line, border or gap between it and the next.
+  They follow the board's orientation (the player's side at the bottom, sheet §9).
+- **Table and chips:** the shared game frame (§8.1): Home, Statistics and settings chips (§8.6
+  chip tokens), Undo and New game in the bottom corners. Title "CHESS" with "LEVEL 3" or "2
+  PLAYERS" under it.
+- **Pieces:** the set called "line detail": slim, tall tournament shapes. Each piece is a flat
+  fill inside an **ink outline** (6 units of a 100-unit box, round joins), with a few **printed
+  inner lines** in the same family as the outline: the joints, the crown band, the bishop's slit,
+  the knight's eye, cheek and mane (2.6 units, round caps). **Black pieces are ink with the
+  lines in paper.** The knight faces left for both sides, as in printed diagrams. The six shapes
+  are drawn in code as `Path`s from a 100-unit box (the paths themselves live in `lib/`, not
+  here), cached per square size, and fill the whole square.
+
+  | Piece | Fill | Outline | Inner lines |
+  |---|---|---|---|
+  | White, light | `paper` `#FFFCF6` | `ink` `#23252A` | `ink` |
+  | Black, light | `ink` `#23252A` | `ink` | `paper` |
+  | White, night | `paper` `#EAE3D6` | `ink` `#1E2025` | `ink` |
+  | Black, night | `ink` `#1E2025` | **rim** `paper-edge` `#8B8174` | `paper` `#EAE3D6` |
+
+  At night the black pieces get a thin light rim in place of the outline's ink, so they stay clear
+  of the dark squares (without it they are 2.0 : 1 on dark wood). White pieces turn into the
+  dimmed card paper, as card faces do (§12).
+- **Material:** pieces have **one soft lamp shadow** (§4.2): `0.5 1.3 1.8 shadow` at a 42 pt
+  square, scaled with the square. **No edge strip**: they stand on the board rather than lie on
+  it, and a strip under a side view reads as a smudge. No gradients.
+- **Move dot:** a filled circle, 0.30 of a square across, centred, on every square the selected
+  piece may go to. **Capture ring:** a ring 0.87 of a square across with a line of 0.085, around
+  the piece that can be taken; same colours as the dot. Neither covers the piece.
+- **Last move:** both squares (from and to) tinted Butter, under the pieces.
+- **Picked up:** the piece rises **8 % of a square** (3.4 pt at 42 pt) with the lifted shadow
+  (§4.2: `1.5 5 6 rgba(60,40,30,.24)` light, `1.5 5 6 rgba(0,0,0,.5)` night, at a 42 pt
+  square) and its square is tinted as the last move. A dragged piece keeps that height.
+- **Check:** the king's square gets a red **disc** 0.9 of a square across under the king, **and**
+  a small right triangle in the top right corner of the square (0.3 × the square a side), solid
+  in the `sd-clash` colour: Sudoku's clash corner (§13.3), so the check is a shape as well as a colour
+  (§14). The disc is under the king, the corner over the square, under the pieces.
+- **Side rows:** a thin row above and below the board, as the sheet's §11 says. Label (BOT, YOU;
+  in two players WHITE and BLACK) in the small caps label style (Nunito 750, 10 pt, 0.24 em
+  spacing, `hud`), then the pieces that side has **captured at 20 pt**, in the captured side's
+  colours, from the most valuable down, overlapping with a 13 pt step, then the material
+  difference ("+1") in Nunito 800 at 11 pt, `hud-soft`. The thinking mark is in the bot's row.
+- **Promotion picker:** opens over the pawn's square as a small printed card like the settings
+  menu (§8.6): `paper` + grain, radius `radiusLid` (18), the 5 pt `paper-edge` edge strip and
+  the win card's shadow. Four chips with their edges (`chip` tokens): queen, rook, bishop, knight,
+  drawn as pieces in the mover's colours. No accent colour: nothing here is the one loud thing.
+  Tapping outside cancels the move. Each chip is at least 44 × 44 pt.
+- **Motion:** a moved piece slides about 150 ms; a captured piece fades (sheet §11); off with
+  reduced motion (§10.9).
+- **Contrast** (measured): the squares against each other are 2.05 : 1 light and 1.96 : 1 night;
+  black pieces on dark wood 5.2 : 1 light, and at night the rim (2.1 : 1 on dark wood, 2.6 : 1
+  on the board card) carries them; white pieces on light wood are 1.4 : 1 light, so the ink
+  outline carries them, and 3.2 : 1 on night's light wood. Coordinates 6.0 : 1 light on `paper`,
+  7.5 : 1 night on `ms-tile`. The board card on the stone table is 1.3 : 1 light and 1.5 : 1 night:
+  its edge strip and shadow set it off, as with Sudoku's.
+- **Never colour alone:** check has the corner; a move square and a capture have different
+  shapes (dot, ring); the screen reader says all of it (sheet §11).
+
+Chess's own sheet (`docs/games/chess.md`) decides its rules and layout; this is only its look.
+
 ## 14. Accessibility
 
 Measured contrast (WCAG 2.x ratio) of the approved tokens:
@@ -992,6 +1091,9 @@ Measured contrast (WCAG 2.x ratio) of the approved tokens:
 | `ms-mine` on `ms-hollow` | 8.0 : 1 | 14.0 : 1 |
 | `ms-tile` on `ms-table` / on `ms-hollow` | 1.1 / 1.2 : 1 (bevel carries it) | 1.5 / 1.7 : 1 |
 | `ms-flag` on `ms-tile` | 4.6 : 1 | 3.9 : 1 |
+| Chess: light squares / dark squares (`ch-wood-*`) | 2.05 : 1 | 1.96 : 1 |
+| Chess: black piece on dark wood | 5.2 : 1 | 2.0 : 1 (the rim carries it) |
+| Chess: coordinates on the board card | 6.0 : 1 | 7.5 : 1 |
 
 Rules that follow from it:
 
@@ -1122,3 +1224,12 @@ Open:
 - The stats panel lives behind the square Statistics chip (three bars) beside the settings chip (§8.1); the About page
   behind the quiet About chip above the home footer (§7). There is no game code to copy: deals
   are not numbered for the player (game sheet §4).
+- **Chess's table and cover colour (§13.4).** Lilac (reserve) is the obvious cover colour but has
+  no edge tone and no exact night value; the table shown (Stone, as Minesweeper's) was only a
+  placeholder in the drawings. The PO picks the colours; until then `ch-cover*` are not defined.
+- Chess: whether the promotion picker keeps a caption (the drawings show one in the win caption
+  style, and it could go).
+- Chess: the pieces' lift height (8 % of a square) and the rule that pieces have no edge strip
+  are drawn but not yet seen on a device; look again with the Minesweeper and Sudoku review.
+- Chess: the coordinates pass 4.5 : 1 (6.0 and 7.5 : 1) but are small (8.4 pt); check them on a
+  device, and on a sideways board (about 256 pt, squares of about 28 pt, coordinates under 6 pt).
