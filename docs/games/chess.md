@@ -297,8 +297,10 @@ same either way.
 
 ### 8.8 Levels
 
-Start values, tuned by playing (§13 ladder, then the product owner's play notes). The app shows
-only the number; no rating is claimed.
+Start values, tuned by playing (§13 ladder, then the product owner's play notes). Later, the
+evaluation's numbers and this table may be fitted from public game data (the lichess database,
+CC0) by scripts in `tool/` that write generated files; the repo keeps the scripts and a manifest
+of the data, never the data. The app shows only the number; no rating is claimed.
 
 | Level | Looks ahead (plies) | Overlooks | Near-best margin | Book: chance, depth |
 |-------|---------------------|-----------|------------------|---------------------|
