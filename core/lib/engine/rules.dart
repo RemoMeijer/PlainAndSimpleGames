@@ -1,9 +1,10 @@
 /// How a game stands (docs/ARCHITECTURE.md §4, §6).
 ///
-/// Still [playing], or finished as [won] or [lost]. Each game's sheet says what counts as lost;
-/// a game may never report [lost]. A game that reaches [won] or [lost] is finished: the app
-/// records its result, and a save of it is dropped on load.
-enum Outcome { playing, won, lost }
+/// Still [playing], or finished as [won], [lost] or [drawn]. Each game's sheet says what counts
+/// as lost and as drawn; a game may never report [lost] or [drawn] (only chess draws). A game
+/// that reaches [won], [lost] or [drawn] is finished: the app records its result, and a save of
+/// it is dropped on load.
+enum Outcome { playing, won, lost, drawn }
 
 /// The one interface every game implements (docs/ARCHITECTURE.md §4).
 ///
@@ -75,7 +76,7 @@ abstract interface class Rules<O, D, S, M> {
   /// is `!identical(old, new)`. Callers only apply moves for which [isLegal] returned true.
   S apply(S s, M m);
 
-  /// Whether the game in [s] is still [Outcome.playing], or has been won or lost.
+  /// Whether the game in [s] is still [Outcome.playing], or has been won, lost or drawn.
   Outcome outcome(S s);
 
   /// A uint32 hash of [s]: FNV-1a (the engine's `Fnv32`) over every field that affects
