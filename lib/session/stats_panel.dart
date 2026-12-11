@@ -14,16 +14,24 @@ import 'win_card.dart';
 
 /// One block of the statistics panel: the results [game] recorded under [key] (see
 /// `Rules.statsKey`), under a [heading] in the game's words (Solitaire: Draw 1, Draw 3).
+///
+/// Which rows it has is the game sheet's choice, not the numbers': a Drawn row only for a game
+/// that [canDraw], and a Best time row only for one that [keepsBestTime] (a game that keeps
+/// one for some keys only, as Minesweeper, shows the row under each, empty where there is none).
 class StatsSection {
   const StatsSection({
     required this.heading,
     required this.game,
     required this.key,
+    this.canDraw = false,
+    this.keepsBestTime = true,
   });
 
   final String heading;
   final String game;
   final String key;
+  final bool canDraw;
+  final bool keepsBestTime;
 }
 
 /// Shows [StatsPanel] over the table: the [sections] of the stats [read] gives, and [reset]
@@ -65,7 +73,8 @@ Future<void> showStatsPanel(
 }
 
 /// The printed card of the statistics: one block per [sections] entry (game sheet §2), each
-/// as games played, games won, win rate and best time. It scrolls when the text is too large
+/// as games played, games won, games drawn (only for a game that can draw), win rate (won out of
+/// played) and best time (only for a game that keeps one). It scrolls when the text is too large
 /// for the screen. No charts, no streaks. Reset sits beside Close and asks first (look.md §8.8).
 class StatsPanel extends StatefulWidget {
   const StatsPanel({
@@ -165,16 +174,18 @@ class _StatsPanelState extends State<StatsPanel> {
           const SizedBox(height: 4),
           row(l10n.sessionStatsPlayed, '${e.played}'),
           row(l10n.sessionStatsWon, '${e.won}'),
+          if (section.canDraw) row(l10n.sessionStatsDrawn, '${e.drawn}'),
           row(
             l10n.sessionStatsWinRate,
             e.played == 0
                 ? l10n.sessionStatsNone
                 : l10n.sessionStatsPercent((100 * e.won / e.played).floor()),
           ),
-          row(
-            l10n.sessionStatsBestTime,
-            best == null ? l10n.sessionStatsNone : clockText(l10n, best),
-          ),
+          if (section.keepsBestTime)
+            row(
+              l10n.sessionStatsBestTime,
+              best == null ? l10n.sessionStatsNone : clockText(l10n, best),
+            ),
         ],
       );
     }

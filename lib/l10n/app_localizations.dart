@@ -916,6 +916,12 @@ abstract class AppLocalizations {
   /// **'This game isn\'t finished. It will count as lost. Or keep playing: the new settings start with your next game.'**
   String get sessionOptionsMessage;
 
+  /// sessionOptionsMessage for a game the statistics don't count (chess between two players): the same message without the sentence that it will count as lost.
+  ///
+  /// In en, this message translates to:
+  /// **'This game isn\'t finished. Or keep playing: the new settings start with your next game.'**
+  String get sessionOptionsMessageUncounted;
+
   /// Title of the question asked before a started, unfinished game is left for a new one.
   ///
   /// In en, this message translates to:
@@ -927,6 +933,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This game isn\'t finished. It will count as lost.'**
   String get sessionAbandonMessage;
+
+  /// sessionAbandonMessage for a game the statistics don't count (chess between two players): the same text without the sentence that it will count as lost.
+  ///
+  /// In en, this message translates to:
+  /// **'This game isn\'t finished.'**
+  String get sessionAbandonMessageUncounted;
 
   /// Chip on a confirmation card that answers no and closes it; also the screen-reader label of the area around the card.
   ///
@@ -964,7 +976,7 @@ abstract class AppLocalizations {
   /// **'Statistics'**
   String get sessionStatistics;
 
-  /// Row label in the statistics panel, shown in capitals: how many games ended, won, lost or abandoned.
+  /// Row label in the statistics panel, shown in capitals: how many games ended, won, drawn, lost or abandoned.
   ///
   /// In en, this message translates to:
   /// **'Played'**
@@ -975,6 +987,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Won'**
   String get sessionStatsWon;
+
+  /// Row label in the statistics panel, shown in capitals: how many games ended in a draw. Shown only for a game that can end in a draw (chess).
+  ///
+  /// In en, this message translates to:
+  /// **'Drawn'**
+  String get sessionStatsDrawn;
 
   /// Row label in the statistics panel, shown in capitals: the share of played games that were won.
   ///

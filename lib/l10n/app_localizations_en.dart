@@ -560,11 +560,18 @@ class AppLocalizationsEn extends AppLocalizations {
       'This game isn\'t finished. It will count as lost. Or keep playing: the new settings start with your next game.';
 
   @override
+  String get sessionOptionsMessageUncounted =>
+      'This game isn\'t finished. Or keep playing: the new settings start with your next game.';
+
+  @override
   String get sessionAbandonTitle => 'Start a new game?';
 
   @override
   String get sessionAbandonMessage =>
       'This game isn\'t finished. It will count as lost.';
+
+  @override
+  String get sessionAbandonMessageUncounted => 'This game isn\'t finished.';
 
   @override
   String get sessionCancel => 'Cancel';
@@ -591,6 +598,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get sessionStatsWon => 'Won';
+
+  @override
+  String get sessionStatsDrawn => 'Drawn';
 
   @override
   String get sessionStatsWinRate => 'Win rate';

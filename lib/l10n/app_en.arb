@@ -828,6 +828,11 @@
     "description": "Message under sessionOptionsTitle: what starting now costs, and what happens if the player cancels."
   },
 
+  "sessionOptionsMessageUncounted": "This game isn't finished. Or keep playing: the new settings start with your next game.",
+  "@sessionOptionsMessageUncounted": {
+    "description": "sessionOptionsMessage for a game the statistics don't count (chess between two players): the same message without the sentence that it will count as lost."
+  },
+
   "sessionAbandonTitle": "Start a new game?",
   "@sessionAbandonTitle": {
     "description": "Title of the question asked before a started, unfinished game is left for a new one."
@@ -836,6 +841,11 @@
   "sessionAbandonMessage": "This game isn't finished. It will count as lost.",
   "@sessionAbandonMessage": {
     "description": "Text of the question asked before a started, unfinished game is left for a new one."
+  },
+
+  "sessionAbandonMessageUncounted": "This game isn't finished.",
+  "@sessionAbandonMessageUncounted": {
+    "description": "sessionAbandonMessage for a game the statistics don't count (chess between two players): the same text without the sentence that it will count as lost."
   },
 
   "sessionCancel": "Cancel",
@@ -878,12 +888,17 @@
 
   "sessionStatsPlayed": "Played",
   "@sessionStatsPlayed": {
-    "description": "Row label in the statistics panel, shown in capitals: how many games ended, won, lost or abandoned."
+    "description": "Row label in the statistics panel, shown in capitals: how many games ended, won, drawn, lost or abandoned."
   },
 
   "sessionStatsWon": "Won",
   "@sessionStatsWon": {
     "description": "Row label in the statistics panel, shown in capitals: how many games were won."
+  },
+
+  "sessionStatsDrawn": "Drawn",
+  "@sessionStatsDrawn": {
+    "description": "Row label in the statistics panel, shown in capitals: how many games ended in a draw. Shown only for a game that can end in a draw (chess)."
   },
 
   "sessionStatsWinRate": "Win rate",

@@ -10,12 +10,14 @@ import '../retro/type.dart';
 /// Asks whether to leave the started game for a new deal (docs/ARCHITECTURE.md §6: leaving a
 /// started game that isn't over abandons it). True when the player chose [action] (the game's
 /// word for a new game). [title] is the game's name; [onPress] is the screen's press sound (see
-/// [overScreen]).
+/// [overScreen]). [counted] is false for a game the stats don't count (its stats key is null):
+/// the question then doesn't say it will count as lost.
 Future<bool> confirmAbandon(
   BuildContext context, {
   required String title,
   required String action,
   VoidCallback? onPress,
+  bool counted = true,
 }) {
   final l10n = AppLocalizations.of(context);
   return _confirm(
@@ -23,19 +25,22 @@ Future<bool> confirmAbandon(
     onPress: onPress,
     title: title,
     question: l10n.sessionAbandonTitle,
-    message: l10n.sessionAbandonMessage,
+    message: counted
+        ? l10n.sessionAbandonMessage
+        : l10n.sessionAbandonMessageUncounted,
     action: action,
   );
 }
 
 /// Asks whether the options the player just changed should start a new game now, while a game is
-/// being played (it would count as lost). No keeps the game; the options still apply from the
-/// next one.
+/// being played (it would count as lost, unless the game on the table is not [counted], as for
+/// [confirmAbandon]). No keeps the game; the options still apply from the next one.
 Future<bool> confirmOptionsNow(
   BuildContext context, {
   required String title,
   required String action,
   VoidCallback? onPress,
+  bool counted = true,
 }) {
   final l10n = AppLocalizations.of(context);
   return _confirm(
@@ -43,7 +48,9 @@ Future<bool> confirmOptionsNow(
     onPress: onPress,
     title: title,
     question: l10n.sessionOptionsTitle,
-    message: l10n.sessionOptionsMessage,
+    message: counted
+        ? l10n.sessionOptionsMessage
+        : l10n.sessionOptionsMessageUncounted,
     action: action,
   );
 }

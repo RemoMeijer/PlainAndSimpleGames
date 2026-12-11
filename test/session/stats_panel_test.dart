@@ -6,6 +6,7 @@ import 'package:plainsimplegames/l10n/app_localizations.dart';
 import 'package:plainsimplegames/retro/chip_button.dart';
 import 'package:plainsimplegames/session/confirm_card.dart';
 import 'package:plainsimplegames/session/stats_panel.dart';
+import 'package:plainsimplegames_core/engine/rules.dart';
 import 'package:plainsimplegames_core/engine/stats.dart';
 
 // The statistics panel of docs/look.md §8.8 for any game: a made-up game with two blocks,
@@ -17,9 +18,9 @@ class _Stats {
     : value = empty
           ? const Stats()
           : const Stats()
-                .record('test', 'a', won: true, timeMs: 65000)
-                .record('test', 'a', won: false)
-                .record('test', 'a', won: false);
+                .record('test', 'a', result: Outcome.won, timeMs: 65000)
+                .record('test', 'a', result: Outcome.lost)
+                .record('test', 'a', result: Outcome.lost);
 
   Stats value;
 }
@@ -33,6 +34,7 @@ final _sections = [
 Future<void> _pump(
   WidgetTester tester, {
   _Stats? stats,
+  List<StatsSection>? sections,
   List<String>? pressed,
   bool reduceMotion = false,
   double textScale = 1,
@@ -67,7 +69,7 @@ Future<void> _pump(
       context,
       title: 'Game',
       resetMessage: 'Everything goes back to zero.',
-      sections: _sections,
+      sections: sections ?? _sections,
       read: () => state.value,
       reset: () => state.value = state.value.clear('test'),
       onPress: pressed == null ? null : () => pressed.add('press'),
@@ -93,6 +95,51 @@ void main() {
     expect(find.text('1:05'), findsOneWidget);
     expect(find.text('–'), findsNWidgets(2), reason: 'block B: rate, best');
   });
+
+  testWidgets('by default a block has a Best time row and no Drawn row', (
+    tester,
+  ) async {
+    await _pump(tester);
+    expect(find.text('BEST TIME'), findsNWidgets(2));
+    expect(find.text('DRAWN'), findsNothing);
+  });
+
+  testWidgets(
+    'a game that can draw has a Drawn row; one without best times has no Best time row',
+    (tester) async {
+      final stats = _Stats(empty: true)
+        ..value = const Stats()
+            .record('test', 'c', result: Outcome.won, timeMs: 5000)
+            .record('test', 'c', result: Outcome.drawn)
+            .record('test', 'c', result: Outcome.drawn)
+            .record('test', 'c', result: Outcome.lost);
+      await _pump(
+        tester,
+        stats: stats,
+        sections: [
+          const StatsSection(
+            heading: 'Level 3',
+            game: 'test',
+            key: 'c',
+            canDraw: true,
+            keepsBestTime: false,
+          ),
+        ],
+      );
+      final tops = [
+        for (final row in ['PLAYED', 'WON', 'DRAWN', 'WIN RATE'])
+          tester.getTopLeft(find.text(row)).dy,
+      ];
+      for (var i = 1; i < tops.length; i++) {
+        expect(tops[i], greaterThan(tops[i - 1]), reason: 'rows in this order');
+      }
+      expect(find.text('4'), findsOneWidget, reason: 'played');
+      expect(find.text('2'), findsOneWidget, reason: 'drawn');
+      expect(find.text('25%'), findsOneWidget, reason: 'won / played');
+      expect(find.text('BEST TIME'), findsNothing);
+      expect(find.text('0:05'), findsNothing);
+    },
+  );
 
   testWidgets('large text, sideways: no overflow, it scrolls', (tester) async {
     await _pump(tester, textScale: 2, screen: const Size(780, 360));
