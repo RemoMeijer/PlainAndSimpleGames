@@ -4,7 +4,8 @@ The choices this game makes within [docs/ARCHITECTURE.md](../ARCHITECTURE.md). A
 implementing it follow this sheet; changing a choice needs the product owner's approval.
 
 Status: **draft** (2026-12-11), for the product owner's approval. Game Nº 4 of the collection.
-§1–§7 and §13 lock what saves and replays depend on; §8 (the bot) is tuned by playing; §11
+§1–§7 and §13 lock what saves and replays depend on; §8 (the bot) is tuned by playing, and its
+start values may change without breaking a save (saves hold moves, not the bot's choices); §11
 (screen) is an outline that the look section (docs/look.md §13.4) fills in. Records our
 implementation choices only; the rules of chess (FIDE Laws of Chess) are not repeated here, but
 everything a replay or a save depends on is.
@@ -13,7 +14,9 @@ everything a replay or a save depends on is.
 from 1 to 10, or two players taking turns. Tap a piece (or pick it up and drag it) and dots show
 where it may go. The last move and a king in check are marked. No clock, no move list, no
 analysis, no hints, no review after the game (PO, 2026-12-11). The bot plays like a person at
-its level: it never plays a bad move on purpose; it is weaker because it sees less (§8). Undo
+its level (§8): at low levels it never plays a bad move on purpose, it is weaker because it
+overlooks things; at high levels it sees everything and now and then picks a slightly weaker
+move, as strong players do. Stronger levels play book openings more often and further. Undo
 takes back your move and the bot's reply. Games against the bot count in the statistics per
 level; two-player games don't.
 
@@ -88,9 +91,8 @@ Chess has no random position. What the deal holds is the game's random choices, 
 - **Bot**, drawn in this order:
   1. the player's side, `nextInt(2)` (0 = White), only when Your side is Random;
   2. `bot`: `nextUint32()`, the bot's own seed for this game (its blind spots and its taste,
-     §8.2, §8.4);
-  3. when the bot has White, its **first move**: one of e4, d4, c4, Nf3 by `nextInt(4)` at
-     levels 4–10; levels 1–3 also from e3, d3, Nc3, g3 (`nextInt(8)`) **[C13]**.
+     §8.2, §8.5);
+  3. when the bot has White, its **first move**, by the book rule of §8.6 **[C13]**.
 
   JSON: `{"side": "white", "bot": 3141592653}` or `{"side": "black", "bot": 3141592653,
   "first": 1804}` (1804 = e2–e4, §5).
@@ -159,19 +161,27 @@ back or the square shakes, with the "can't" sound, as in Solitaire.
 
 ## 8. The bot
 
-### 8.1 The one rule
+### 8.1 How it is weaker, from level 1 to 10
 
-**The bot always plays the move it believes is best. It never decides to play a bad move.**
-A lower level is weaker only because it **sees less**: it looks fewer moves ahead, it
-overlooks some moves (its own and yours), and it has a rougher sense of a quiet position. So its
-mistakes are a person's mistakes: it walks into a bishop move from across the board that it
-didn't notice, misses a knight fork, keeps a piece on a poor square; but it takes a piece you
-leave hanging in front of it, and it answers a threat it has seen (PO, 2026-12-11: no "three good
-moves, then a bad one").
+The bot moves gradually from one way of being weaker to the other (PO, 2026-12-11):
 
-The idea is the one of the Phalanx engine's easy levels; the code is our own.
+- **Low levels overlook moves, as beginners do** (§8.2). They always play what they think is
+  best and are weaker only because they see less: they look fewer moves ahead, miss some moves
+  (their own and yours) and have a rougher sense of a quiet position. They never choose a worse
+  move on purpose (no "three good moves, then a bad one"), and they never miss a piece left
+  plainly free.
+- **High levels see everything and sometimes pick a near-best move** (§8.3), as strong players
+  do: a move within a small margin of the best by its own search, never one that loses material
+  by its own count. This is the idea of Stockfish's skill levels, with a cap on the size of the
+  mistake.
+- **In between, both:** the blind spots fade out as the near-best picks come in.
+- **Level 10** plays its best move every time.
+- **Openings** (§8.6): the higher the level, the more often it plays a book opening and the
+  further it follows it.
 
-### 8.2 What it overlooks
+The overlooking is the idea of the Phalanx engine's easy levels; the code is our own.
+
+### 8.2 What it overlooks (levels 1–7)
 
 When the bot weighs a position, it first decides which of the legal moves there it "sees".
 Each move gets a chance of being overlooked from what makes a move easy or hard to spot:
@@ -196,9 +206,23 @@ Each move gets a chance of being overlooked from what makes a move easy or hard 
 - **Consistent within a game:** the chance is rolled from the game's `bot` seed, the position
   key and the move, so in the same position the bot overlooks the same moves on every line it
   thinks through, and the next game has other blind spots. A test can repeat any game exactly.
-- The chance falls with the level; at level 10 nothing is overlooked.
+- The chance falls with the level (§8.8); from level 8 on nothing is overlooked.
 
-### 8.3 How far it looks
+### 8.3 Near-best picks (levels 5–9)
+
+- On its last search iteration the bot scores every root move against a window that reaches
+  the level's **margin** below the best, so each move inside the margin gets an exact score
+  (a few per cent more nodes). It then plays one of those moves, chosen with weights that
+  favour the better ones, rolled from the `bot` seed and the position key like the blind spots.
+- The margin shrinks as the level rises: about 80 centipawns at level 5 down to 15 at level 9
+  (start values; 100 = one pawn). Losing a piece is worth 300 or more, so a move that drops a
+  piece by the bot's own search is never inside any margin.
+- When only one move stays inside the margin (the others lose more), it plays that one; a
+  forced mate it sees is always played.
+- Stockfish's own skill levels let the margin grow without a cap as the level drops, which is
+  what makes its weak levels feel random. Ours only works at the top, capped.
+
+### 8.4 How far it looks
 
 - Alpha-beta search with iterative deepening, limited by a **node budget** per level, not a
   clock: `core` has no time, and a budget makes every move reproducible in tests. The deepest
@@ -209,43 +233,81 @@ Each move gets a chance of being overlooked from what makes a move easy or hard 
   piece that just moved, and recaptures there), so they misjudge exchanges spread over several
   squares, as beginners do. The blind spots apply here too, apart from the always-seen moves.
 
-### 8.4 How it judges a position
+### 8.5 How it judges a position
 
 - **Material is always exact:** pawn 100, knight 320, bishop 330, rook 500, queen 900. No
   noise on material, ever: a free queen is always worth a queen.
 - **Position** (piece placement, king safety, pawn structure, mobility) counts more as the level
-  rises. Weak levels play by what a beginner knows: take things, give checks, bring pieces out,
-  go for the centre.
+  rises, and fully from level 6. Weak levels play by what a beginner knows: take things, give
+  checks, bring pieces out, go for the centre.
 - **Taste:** the `bot` seed tilts the positional weights a little per game (more pawn pushes,
   an early queen, a liking for trades), so two games at one level don't play alike. Levels 1–3
   also get a little noise on the positional score, rolled per position like the blind spots and
   far below a pawn. Never on the material.
 - **No rescue rule.** The bot never second-guesses its choice with a stronger search ("veto
-  the blunder"): the always-seen moves (§8.2) already keep the plain giveaways out, and a veto
-  would make the levels hard to reason about.
+  the blunder"): the always-seen moves (§8.2) and the margin cap (§8.3) already keep the plain
+  giveaways out, and a veto would make the levels hard to reason about.
 
-### 8.5 Pace
+### 8.6 Openings: a small book
+
+- **The book:** the main lines of the common openings as a tree of moves, each move with a
+  weight (how often it is played), up to 16 plies, **at most about 5 KB** (about 2–3 bytes a
+  move, some 1,500–2,000 moves). Stored as one string in `core/lib/games/chess/book.dart`,
+  written by a script in `tool/` between marker lines, as Sudoku's bank.
+- **Where it comes from** (both public domain, CC0, so free to ship under our licence):
+  - the **weights** are counted from the lichess game database (database.lichess.org): one
+    month of standard rated games where both players are rated 2000 or more, the first 16
+    plies of each. A move is kept when it has at least about 5 % of its position's games and
+    enough games in all, then moves are added by count until the size budget is reached;
+  - the lichess **opening names** list (github.com/lichess-org/chess-openings) acts as a
+    filter: a branch is kept only if it lies on a named line, which drops one-off oddities,
+    and the joke openings in that list are left out by name.
+  The script reads files the maintainer downloaded by hand (one month of the database is
+  several GB, so the month and size are asked first); it never fetches anything itself, and
+  rerunning it on the same files writes the same book. Third-party book files (Polyglot `.bin`
+  books) are not used: none has a clear licence. The repo credits lichess in the generated
+  file's header, though CC0 doesn't ask for it.
+- The tree is turned into a table by position key the first time it is used (microseconds), so
+  a book position reached in another move order is still found.
+- **Per level** (PO, 2026-12-11), two numbers: the **chance** that the bot plays from the book
+  on a move where it can, and the **depth** (in plies of the game) it may follow it. The higher
+  the level, the more often and the deeper; level 10 always, as far as the book goes (§8.8).
+  The chance is rolled from the `bot` seed and the position key.
+- **Once out, out:** when a roll says "not from the book", or the depth is reached, or the
+  player leaves the book, the bot searches from then on for the rest of the game, as a player
+  who has run out of theory. A weak bot drifts out of the opening early; a strong one plays it
+  through.
+- Among the book moves of a position it picks by weight.
+- **The bot's first move as White** (in the deal, §4) follows the same rule, drawn from the
+  deal's `Rng`: a book move by weight when the level's chance says so, otherwise one of e4, d4,
+  c4, Nf3, e3, d3, Nc3, g3 evenly (and then out of the book for the game).
+
+### 8.7 Pace
 
 The bot takes at least about 0.5–1.5 s per move even when it knows at once: shorter for forcing
-moves (a recapture, a way out of check), longer in quiet positions. It never snaps back like a
-machine. The wait is the screen's, not the search's: the save and the move are the same either
-way.
+moves (a recapture, a way out of check, a book move), longer in quiet positions. It never snaps
+back like a machine. The wait is the screen's, not the search's: the save and the move are the
+same either way.
 
-### 8.6 Levels
+### 8.8 Levels
 
 Start values, tuned by playing (§13 ladder, then the product owner's play notes). The app shows
 only the number; no rating is claimed.
 
-| Level | Looks ahead (plies) | Overlooks | Position sense |
-|-------|---------------------|-----------|----------------|
-| 1 | 1 | many quiet moves and most of your threats | takes, checks, centre |
-| 2–3 | 2 | often | basic development |
-| 4–5 | 3 | sometimes | most terms |
-| 6–7 | 4 | now and then | full |
-| 8–9 | 5 | rarely | full |
-| 10 | as deep as the budget allows (about 6 or more) | never | full |
+| Level | Looks ahead (plies) | Overlooks | Near-best margin | Book: chance, depth |
+|-------|---------------------|-----------|------------------|---------------------|
+| 1 | 1 | many quiet moves and most of your threats | — | 25 %, 2 plies |
+| 2 | 2 | often | — | 30 %, 3 |
+| 3 | 2 | often | — | 40 %, 4 |
+| 4 | 3 | sometimes | — | 50 %, 5 |
+| 5 | 3 | sometimes | 80 | 60 %, 6 |
+| 6 | 4 | now and then | 60 | 70 %, 8 |
+| 7 | 4 | rarely | 45 | 80 %, 10 |
+| 8 | 5 | never | 30 | 90 %, 12 |
+| 9 | 5–6 | never | 15 | 95 %, 14 |
+| 10 | as deep as the budget allows (about 6 or more) | never | 0: the best move | 100 %, the whole book |
 
-### 8.7 Honest limits
+### 8.9 Honest limits
 
 - There is no exact recipe for a human bot. The best known one (Maia, a neural network
   trained on millions of human games) is megabytes and needs a network runtime: not for this
@@ -255,9 +317,6 @@ only the number; no rating is claimed.
   the board, not on these exact features); "backward moves are overlooked" is a players' rule
   of thumb, not a measurement. The table's features and their weights are tunable guesses,
   judged by the ladder and by play.
-- Stockfish's own "skill levels" (also what lichess's levels use) pick at random among the
-  near-best moves without any sense of what is easy to see; that is the behaviour the product
-  owner disliked, and we don't copy it.
 - Level 10 plays like a decent club player, not a master; a strong player will beat it.
 - **Where it lives:** `core/lib/games/chess/bot/`, pure Dart (no time, randomness only through
   `Rng`), started by the app in an isolate it can stop (leaving, Undo, New game).
@@ -369,6 +428,12 @@ exists, so E1 compiles everywhere and every use must be checked by hand):
     of mates in two and simple tactics.
   - Lower levels do miss things: at level 1, over 100 seeds, it falls for a long-range bishop
     threat in a set position at least sometimes (a test of the blind spots, not of a quota).
+- **Book:** every line replays legally from the start position; no position has a move twice;
+  the string decodes with nothing left over; the script reruns byte-identical on the same input
+  files (checked when it runs, not in `check.sh`). Per level: the bot never plays a book move
+  past its depth, and once out of the book it never returns (fixed seeds, all levels).
+- **Near-best picks:** at levels 5–9 the move played always scores within the margin of the
+  best by a full-window search of the same position; level 10 always plays its best move.
 - **Ladder** (`tool/`, not in `check.sh`): each level against the one below, 200 games with
   colours alternating and fixed seeds. Aim: about 64–70 % for the higher level (roughly 100–150
   rating points a step), never under 60 %. The same run counts every move where the bot's
@@ -381,7 +446,8 @@ exists, so E1 compiles everywhere and every use must be checked by hand):
 
 Rules and move generator, the bot and the screen aim for **≤ 150 KB** together
 (ARCHITECTURE's soft target per game); the bot alone is a few tens of KB. No images (the pieces
-are `Path`s), no packages, no opening book, no new sounds unless the look task asks for them.
+are `Path`s), no packages, an opening book of at most about 5 KB (§8.6), no new sounds unless
+the look task asks for them.
 
 **Own move generator, not a package [C16].** Pub.dev has `dartchess` (lichess's, GPL-3.0,
 maintained, rules only), `chess` (a chess.js port, MIT/BSD, last release about three years ago,
@@ -394,19 +460,20 @@ scan for it. A move generator is a few hundred lines, and perft (§13) proves it
 
 | # | Choice | Status |
 |---|--------|--------|
-| C1 | Default opponent | Proposed: Bot |
-| C2 | Default level | Proposed: 3 |
-| C3 | Default side | Proposed: White |
-| C4 | Repetition and fifty moves end the game by themselves (no claim) | Proposed: yes |
-| C5 | Undo against the bot (your move and its reply) | Proposed: yes, unlimited, not after the end |
+| C1 | Default opponent | **Decided (PO, 2026-12-11):** Bot |
+| C2 | Default level | **Decided (PO, 2026-12-11):** 3 |
+| C3 | Default side | **Decided (PO, 2026-12-11):** White |
+| C4 | Repetition and fifty moves end the game by themselves (no claim) | **Decided (PO, 2026-12-11):** yes |
+| C5 | Undo against the bot (your move and its reply) | **Decided (PO, 2026-12-11):** yes, unlimited, not after the end |
 | C6 | Clock, move list, hints, analysis, review after the game | **Decided (PO, 2026-12-11):** none |
-| C7 | Promotion | Proposed: a picker of four; no auto-queen setting |
-| C8 | Moving pieces | Proposed: tap then tap, and drag; both always on |
-| C9 | Board orientation | **Decided (PO, 2026-12-11):** two players: White at the bottom, nothing turns. Proposed: against the bot, your side at the bottom |
-| C10 | Statistics | **Decided (PO, 2026-12-11):** per bot level; two-player games count nothing. Proposed: played, won, drawn; no best time |
-| C11 | How the bot is weaker | **Decided (PO, 2026-12-11):** like a person, never a bad move on purpose: it overlooks moves (§8) |
+| C7 | Promotion | **Decided (PO, 2026-12-11):** a picker of four; no auto-queen setting |
+| C8 | Moving pieces | **Decided (PO, 2026-12-11):** tap then tap, and drag; both always on |
+| C9 | Board orientation | **Decided (PO, 2026-12-11):** two players: White at the bottom, nothing turns; against the bot, your side at the bottom |
+| C10 | Statistics | **Decided (PO, 2026-12-11):** per bot level: played, won, drawn, no best time; two-player games count nothing |
+| C11 | How the bot is weaker | **Decided (PO, 2026-12-11):** from overlooking moves at low levels (never a bad move on purpose) gradually to near-best picks with a small capped margin at high levels; level 10 its best move (§8.1) |
 | C12 | Pieces | **Decided (PO, 2026-12-11):** drawn in code in the app's style; the product owner picks from drawn options |
-| C13 | Openings | Proposed: no book; the bot's first move as White from a short list (§4) |
-| C14 | The bot's pace | Proposed: at least about 0.5–1.5 s per move (§8.5) |
+| C13 | Openings | **Decided (PO, 2026-12-11):** a small book; the higher the level, the more often and the deeper the bot follows it (§8.6). Proposed: weights from the CC0 lichess database, names list as a filter |
+| C14 | The bot's pace | **Decided (PO, 2026-12-11):** at least about 0.5–1.5 s per move (§8.7) |
 | C15 | Move preview | **Decided (PO, 2026-12-11):** dots on the squares a selected piece may move to, a ring on captures |
-| C16 | Rules code | Proposed: our own move generator, proved by perft; no package (§14) |
+| C16 | Rules code | **Decided (PO, 2026-12-11):** our own move generator, proved by perft; no package (§14) |
+| C17 | Level numbers (look-ahead, blind spots, margin, book chance and depth) | Proposed: the start values of §8.8, tuned by the ladder and by play; changing them never breaks a save |
