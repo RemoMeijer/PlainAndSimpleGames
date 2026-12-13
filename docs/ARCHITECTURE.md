@@ -236,7 +236,11 @@ Total well under 50 KB; nothing grows over time.
   typed field through it throws at runtime).
 - **State.** `lib/session/` holds the `SessionController extends ChangeNotifier`: it wraps a
   `Session`, saves after every move group and follows the app lifecycle. A game screen listens
-  only to it. The page shown when a game cannot be loaded (`load_failed_page.dart`) lives there
+  only to it. A game against the computer gives its `GameEntry` an `Opponent`: whenever it is
+  the computer's turn, the controller finds its move in an isolate it can stop (Undo, New game,
+  leaving) and plays it as a group of its own, no sooner than the opponent's pace; Undo takes
+  back to the player's turn with one save. That isolate and the deal of a game that deals on
+  its first move (§4) share `IsolateJob`. The page shown when a game cannot be loaded (`load_failed_page.dart`) lives there
   too. No state-management package.
 - **Settings** come in three kinds, all in `settings.json`. A game's **options** change its
   rules: they live in core `Rules`, count from the next deal and split the stats (Draw). A
