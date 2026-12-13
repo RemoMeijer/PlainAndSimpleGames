@@ -20,9 +20,9 @@ import 'stats.dart';
 /// [Session], and the toolbar's actions on it (New, Undo).
 ///
 /// A controller from [load] keeps its game in `saves/<game id>.json` (§7): every change that
-/// notifies listeners (below) is saved at once, a won or lost game included, and hiding the app
-/// writes the game again if the last save failed. The constructor makes one that keeps the game
-/// in memory only, as tests use it.
+/// notifies listeners (below) is saved at once, a finished game (won, lost or drawn) included,
+/// and hiding the app writes the game again if the last save failed. The constructor makes one
+/// that keeps the game in memory only, as tests use it.
 ///
 /// Listeners are called exactly when something a screen shows changed: after a group was played
 /// or undone, and after a new deal. A refused action changes nothing and
@@ -34,7 +34,7 @@ import 'stats.dart';
 /// (by default [Rules.defaultOptions]), so a changed default counts from the next deal.
 ///
 /// It keeps the game's play time ([elapsedMs]), which runs only while the game is Playing
-/// (started, not won or lost) and on screen (§6): from the first move until the game ends, the
+/// (started, not yet finished) and on screen (§6): from the first move until the game ends, the
 /// app is hidden or the controller is disposed, as its screen goes. And it records each game
 /// in [StatsController] once, when it ends: won, lost or drawn by a move, or abandoned by
 /// [newGame]. A game whose stats key is null (see [Rules.statsKey]) is never recorded.
@@ -533,7 +533,7 @@ final class SessionController<O, D, S, M> extends ChangeNotifier {
     }
   }
 
-  /// Queues the save of the game as it is now. A won or lost game is saved too, not deleted:
+  /// Queues the save of the game as it is now. A finished game is saved too, not deleted:
   /// [load] drops it without recording it again (§6), and until it lands the file must not
   /// fall back to the game before the end, which a kill could then give back to be won again.
   ///
