@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import 'board.dart';
+import 'move.dart';
 import 'options.dart';
 
 /// One node of a game's position history (docs/games/chess.md §3): a position key and the
@@ -39,11 +40,13 @@ final class ChessState {
     required this.quiet,
     required this.human,
     required this.history,
+    this.ply = 0,
+    this.lastMove,
   }) : assert(board.length == 64),
        board = board.asUnmodifiableView();
 
   /// The state of [b] as it stands, with [human] and a history that starts here.
-  ChessState.of(Board b, {required this.human})
+  ChessState.of(Board b, {required this.human, this.ply = 0, this.lastMove})
     : board = Uint8List.fromList(b.squares).asUnmodifiableView(),
       whiteToMove = b.whiteToMove,
       castling = b.castling,
@@ -71,6 +74,17 @@ final class ChessState {
 
   /// This position's key and the ones before it that could still repeat.
   final PositionHistory history;
+
+  /// Plies played since the game's start position: the bot's book depth counts them
+  /// (sheet §8.6).
+  ///
+  /// This and [lastMove] are not in the hash or the save: they don't change what is legal,
+  /// and a save rebuilds them by replaying its moves.
+  final int ply;
+
+  /// The move that led here, or null at the start: the bot sees moves near it more easily and
+  /// follows the exchange on its square (sheet §8.2, §8.4).
+  final ChessMove? lastMove;
 
   /// The position key (sheet §3).
   int get key => history.key;
