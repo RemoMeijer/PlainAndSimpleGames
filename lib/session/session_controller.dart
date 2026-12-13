@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:isolate';
 import 'dart:math';
 
 import 'package:flutter/foundation.dart';
@@ -13,6 +12,8 @@ import 'package:plainsimplegames_core/engine/session.dart';
 import 'package:plainsimplegames_core/engine/stats.dart';
 
 import '../platform/storage.dart';
+import 'isolate_job.dart';
+import 'opponent.dart';
 import 'stats.dart';
 
 /// The one thing a game screen listens to (docs/ARCHITECTURE.md §8): the current game as a core
@@ -42,6 +43,11 @@ import 'stats.dart';
 /// group makes the real deal off the UI thread (see [generating]), then becomes a new game of the
 /// same options and seed with that group played first. Other games never wait.
 ///
+/// A game against the computer has an [Opponent]. Whenever the game is being played and it is
+/// the computer's turn (after a player's group, or on load), the controller finds the computer's
+/// move off the UI thread (see [thinking]) and plays it as a group of its own, saved and
+/// notified like any other. [undo] takes back to the player's turn.
+///
 /// A result is recorded only once the save that ends the game has landed: the finished game's
 /// save, or for an abandoned one the new deal's. So when the stats hold a result, the save no
 /// longer holds that game as playing, and a kill can never give the game back to be counted
@@ -58,6 +64,7 @@ final class SessionController<O, D, S, M> extends ChangeNotifier {
   /// nothing. [nowMs] gives monotonic milliseconds for the clock; by default the time since the
   /// app first asked. [withoutCheck] gives, for a game that deals on its first move, the
   /// options of a quick deal for [playWithoutCheck] (Minesweeper: no-guess off); null offers none.
+  /// [opponent] is the computer the player plays against; null for a game without one.
   SessionController(
     Rules<O, D, S, M> rules, {
     int Function(O options, int? previous) newSeed = randomSeed,
@@ -65,6 +72,7 @@ final class SessionController<O, D, S, M> extends ChangeNotifier {
     StatsController? stats,
     int Function() nowMs = _monotonicMs,
     O Function(O options)? withoutCheck,
+    Opponent<O, D, S, M>? opponent,
   }) : this._(
          rules,
          newSeed,
@@ -72,6 +80,7 @@ final class SessionController<O, D, S, M> extends ChangeNotifier {
          stats,
          nowMs,
          withoutCheck,
+         opponent,
          null,
          null,
          0,
@@ -85,6 +94,7 @@ final class SessionController<O, D, S, M> extends ChangeNotifier {
     this._stats,
     this._nowMs,
     this._withoutCheck,
+    this._opponent,
     this._storage,
     Session<O, D, S, M>? session,
     int elapsedMs,
@@ -95,6 +105,8 @@ final class SessionController<O, D, S, M> extends ChangeNotifier {
       _savedElapsedMs = elapsedMs {
     _lifecycle = AppLifecycleListener(onHide: _hide, onShow: _show);
     _runClock();
+    // A game saved while the computer was thinking resumes with it to move (chess.md §10).
+    _thinkIfItsTurn();
   }
 
   /// Resumes the game of [rules] saved in [storage], or deals a new one and saves it at once.
@@ -115,6 +127,7 @@ final class SessionController<O, D, S, M> extends ChangeNotifier {
     StatsController? stats,
     int Function() nowMs = _monotonicMs,
     O Function(O options)? withoutCheck,
+    Opponent<O, D, S, M>? opponent,
   }) async {
     final options = newOptions ?? () => rules.defaultOptions;
     final json = await storage.readJson(_saveName(rules.id));
@@ -128,6 +141,7 @@ final class SessionController<O, D, S, M> extends ChangeNotifier {
         stats,
         nowMs,
         withoutCheck,
+        opponent,
         storage,
         saved.session,
         saved.elapsedMs,
@@ -141,6 +155,7 @@ final class SessionController<O, D, S, M> extends ChangeNotifier {
       stats,
       nowMs,
       withoutCheck,
+      opponent,
       storage,
       null,
       0,
@@ -185,14 +200,25 @@ final class SessionController<O, D, S, M> extends ChangeNotifier {
   ValueListenable<bool> get generating => _generating;
   final _generating = ValueNotifier(false);
 
-  /// The isolate making the deal while [generating]; null until it has started.
-  Isolate? _isolate;
-
-  /// Where the deal arrives while [generating]; closing it drops a deal that comes too late.
-  ReceivePort? _port;
+  /// The deal being made while [generating]; null otherwise.
+  IsolateJob<D>? _dealing;
 
   /// The first group, kept while [generating] for [playWithoutCheck].
   List<M>? _firstGroup;
+
+  final Opponent<O, D, S, M>? _opponent;
+
+  /// Whether the computer is finding its move: from the change that gave it the turn until its
+  /// move is played, or [undo], [newGame] or [dispose] stops it. Play is refused meanwhile. Its
+  /// own listenable, as it changes nothing on the board.
+  ValueListenable<bool> get thinking => _thinking;
+  final _thinking = ValueNotifier(false);
+
+  /// The computer's search while [thinking], until its move has arrived.
+  IsolateJob<M>? _search;
+
+  /// The rest of the computer's wait (see [Opponent.pace]) once its move has arrived early.
+  Timer? _pace;
 
   /// Where the game is saved; null for a game kept in memory only.
   final AppStorage? _storage;
@@ -259,8 +285,11 @@ final class SessionController<O, D, S, M> extends ChangeNotifier {
   /// deal around the group's first move (see [generating]). Once the deal arrives, the group is
   /// played on it as the first group of a new game, and listeners are called; if it is refused
   /// there too, the game stays fresh.
+  ///
+  /// Against the computer, it returns null too while it is the computer's turn: while it is
+  /// [thinking], and after its search failed, when only [undo] or [newGame] go on.
   List<S>? play(List<M> group) {
-    if (_generating.value || group.isEmpty) return null;
+    if (_generating.value || _opponentToMove || group.isEmpty) return null;
     if (_dealsOnFirstMove != null && !started) {
       _deal(group, _session.options);
       return null;
@@ -271,13 +300,27 @@ final class SessionController<O, D, S, M> extends ChangeNotifier {
   }
 
   /// Takes back the last group, auto-moves included. Returns whether it did.
-  bool undo() => _changedIf(_session.undo());
+  ///
+  /// Against the computer it takes back groups until it is the player's turn again
+  /// (docs/games/chess.md §9): while the computer is [thinking], it stops it and takes back the
+  /// player's group; otherwise the computer's reply and the player's group before it. Either way
+  /// it saves and notifies once, as for one group.
+  bool undo() {
+    if (!canUndo) return false;
+    _stopThinking();
+    do {
+      _session.undo();
+    } while (_opponentToMove && canUndo);
+    _changed();
+    return true;
+  }
 
   /// Deals a new game with a new deal number. Always allowed: asking before abandoning a started
   /// game is the screen's part (see [started]). A started game that isn't over is recorded as
   /// lost (§6); a fresh one is only re-dealt, and a finished one was recorded when it ended.
   void newGame() {
     _stopDeal();
+    _stopThinking();
     final abandoned = started && outcome == Outcome.playing
         ? _result(Outcome.lost)
         : null;
@@ -305,11 +348,14 @@ final class SessionController<O, D, S, M> extends ChangeNotifier {
     _deal(group, withoutCheck(_session.options));
   }
 
-  /// Stops the clock and making a deal, and saves the game's time: the screen is gone.
+  /// Stops the clock, making a deal and the computer, and saves the game's time: the screen is
+  /// gone.
   @override
   void dispose() {
     _stopDeal();
+    _stopThinking();
     _generating.dispose();
+    _thinking.dispose();
     _hide();
     _lifecycle.dispose();
     super.dispose();
@@ -324,78 +370,121 @@ final class SessionController<O, D, S, M> extends ChangeNotifier {
   /// can kill however long the search runs.
   void _deal(List<M> group, O options) {
     final seed = _session.seed;
-    final port = _port = ReceivePort();
     _firstGroup = group;
     _generating.value = true;
-    port.listen((message) {
-      _stopDeal();
-      // An uncaught error arrives as [error, stack] (strings) before the exit; the game stays fresh.
-      if (message case [final Object error, final String stack]) {
-        _reportDealError(error, StackTrace.fromString(stack));
-      }
-      if (message is! (D,)) return;
-      final session = Session(
-        rules: rules,
-        options: options,
-        seed: seed,
-        deal: message.$1,
-      );
-      if (session.play(group) == null) return;
-      _session = session;
-      _changed();
-    });
-    unawaited(
-      Isolate.spawn(
-        _dealIn<D>,
-        (
-          port.sendPort,
-          _dealOnFirstMove(_dealsOnFirstMove!, options, seed, group.first),
-        ),
-        onExit: port.sendPort,
-        onError: port.sendPort,
-      ).then(
-        (isolate) => _port == port
-            ? _isolate = isolate
-            : isolate.kill(priority: Isolate.immediate),
-        onError: (Object error, StackTrace stack) {
-          if (_port == port) _stopDeal();
-          _reportDealError(error, stack);
-        },
-      ),
+    _dealing = IsolateJob(
+      _dealOnFirstMove(_dealsOnFirstMove!, options, seed, group.first),
+      onResult: (deal) {
+        _stopDeal();
+        final session = Session(
+          rules: rules,
+          options: options,
+          seed: seed,
+          deal: deal,
+        );
+        if (session.play(group) == null) return;
+        _session = session;
+        _changed();
+      },
+      onError: (error, stack) {
+        // The game stays fresh.
+        _stopDeal();
+        _reportError(error, stack, 'while dealing the ${rules.id} game');
+      },
     );
   }
 
-  void _reportDealError(Object error, StackTrace stack) =>
+  /// Kills the deal being made, if any, and returns whether there was one.
+  bool _stopDeal() {
+    final dealing = _dealing;
+    if (dealing == null) return false;
+    dealing.stop();
+    _dealing = _firstGroup = null;
+    _generating.value = false;
+    return true;
+  }
+
+  bool get _opponentToMove => _opponent?.toMove(state) ?? false;
+
+  /// Starts the computer on its move when the game is being played and it is the computer's
+  /// turn: its search in an isolate of its own, which [_stopThinking] can kill however long it
+  /// runs. Its move is played once both the search and its pace are over (chess.md §8.7).
+  void _thinkIfItsTurn() {
+    final opponent = _opponent;
+    if (opponent == null ||
+        _thinking.value ||
+        outcome != Outcome.playing ||
+        !opponent.toMove(state)) {
+      return;
+    }
+    final before = state;
+    final since = Stopwatch()..start();
+    _thinking.value = true;
+    _search = IsolateJob(
+      _moveIn(opponent.move, _session.options, _session.deal, before),
+      onResult: (move) {
+        _search = null;
+        final wait = opponent.pace(before, move) - since.elapsed;
+        if (wait > Duration.zero) {
+          _pace = Timer(wait, () => _computerPlays(move));
+        } else {
+          _computerPlays(move);
+        }
+      },
+      onError: (error, stack) {
+        _stopThinking();
+        _reportError(error, stack, _thinkingContext);
+      },
+    );
+  }
+
+  /// Plays the computer's [move] as a group of its own.
+  void _computerPlays(M move) {
+    _stopThinking();
+    if (_session.play([move]) != null) {
+      _changed();
+      return;
+    }
+    // A bug in the game's opponent. Reported, or the player would wait for a move that never
+    // comes; Undo and New game still go on.
+    _reportError(
+      StateError(
+        'the computer chose a refused move: ${rules.encodeMove(move)}',
+      ),
+      StackTrace.current,
+      _thinkingContext,
+    );
+  }
+
+  String get _thinkingContext =>
+      "while finding the computer's move in the ${rules.id} game";
+
+  /// Stops the computer's search, or its wait, if it is [thinking].
+  void _stopThinking() {
+    if (!_thinking.value) return;
+    _search?.stop();
+    _search = null;
+    _pace?.cancel();
+    _pace = null;
+    _thinking.value = false;
+  }
+
+  void _reportError(Object error, StackTrace stack, String context) =>
       FlutterError.reportError(
         FlutterErrorDetails(
           exception: error,
           stack: stack,
           library: 'session',
-          context: ErrorDescription('while dealing the ${rules.id} game'),
+          context: ErrorDescription(context),
         ),
       );
-
-  /// Kills the deal being made, if any, and returns whether there was one.
-  bool _stopDeal() {
-    final port = _port;
-    if (port == null) return false;
-    _isolate?.kill(priority: Isolate.immediate);
-    port.close();
-    _isolate = _port = _firstGroup = null;
-    _generating.value = false;
-    return true;
-  }
-
-  bool _changedIf(bool changed) {
-    if (changed) _changed();
-    return changed;
-  }
 
   /// Saves, then records [abandoned] or the game's own end once that save has landed, so the
   /// stats never get ahead of the save (see the class comment). Both are queued before
   /// notifying, so a listener that throws cannot cost the player the move or the result.
   /// Only the group that ends the game gets here with a finished outcome: a finished game
-  /// takes no move or undo, so it is recorded once.
+  /// takes no move or undo, so it is recorded once. The computer starts before the screen is
+  /// told, so the screen never draws the computer's turn without [thinking].
   void _changed({_Result? abandoned}) {
     _revision++;
     _runClock();
@@ -408,6 +497,7 @@ final class SessionController<O, D, S, M> extends ChangeNotifier {
     } else {
       unawaited(saved);
     }
+    _thinkIfItsTurn();
     notifyListeners();
   }
 
@@ -483,14 +573,7 @@ final class SessionController<O, D, S, M> extends ChangeNotifier {
     } on Exception catch (exception, stack) {
       // Unless a newer save is on its way, the file is behind the game now.
       if (_savedRevision == revision) _savedRevision = -1;
-      FlutterError.reportError(
-        FlutterErrorDetails(
-          exception: exception,
-          stack: stack,
-          library: 'session',
-          context: ErrorDescription('while saving the ${rules.id} game'),
-        ),
-      );
+      _reportError(exception, stack, 'while saving the ${rules.id} game');
       return false;
     }
   }
@@ -526,8 +609,15 @@ D Function() _dealOnFirstMove<O, D, M>(
 ) =>
     () => rules.dealOnFirstMove(options, seed, first);
 
-/// The isolate's entry: sends the deal wrapped in a record, so it is told apart from the exit.
-void _dealIn<D>((SendPort, D Function()) job) => job.$1.send((job.$2(),));
+/// The computer's move to find in the isolate, built here for the same reason as
+/// [_dealOnFirstMove].
+M Function() _moveIn<O, D, S, M>(
+  M Function(O options, D deal, S state) move,
+  O options,
+  D deal,
+  S state,
+) =>
+    () => move(options, deal, state);
 
 /// `dart:math`'s [Random] is banned from core because its output may change between SDK
 /// releases, which would change what a deal number means. Picking the number is different: it

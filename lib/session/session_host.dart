@@ -5,6 +5,7 @@ import 'package:plainsimplegames_core/engine/rules.dart';
 
 import '../platform/storage.dart';
 import 'load_failed_page.dart';
+import 'opponent.dart';
 import 'session_controller.dart';
 import 'settings.dart';
 import 'sound_effects.dart';
@@ -35,6 +36,7 @@ class SessionHost<O, D, S, M> extends StatefulWidget {
     required this.screen,
     this.newSeed = randomSeed,
     this.withoutCheck,
+    this.opponent,
   });
 
   final Rules<O, D, S, M> rules;
@@ -60,6 +62,9 @@ class SessionHost<O, D, S, M> extends StatefulWidget {
 
   /// The options of a quick deal for "Play without check" (see [SessionController.load]).
   final O Function(O options)? withoutCheck;
+
+  /// The computer the player plays against (see [SessionController.load]).
+  final Opponent<O, D, S, M>? opponent;
 
   @override
   State<SessionHost<O, D, S, M>> createState() =>
@@ -89,6 +94,7 @@ class _SessionHostState<O, D, S, M> extends State<SessionHost<O, D, S, M>> {
         newOptions: () => widget.settings.optionsFor(widget.rules),
         stats: widget.stats,
         withoutCheck: widget.withoutCheck,
+        opponent: widget.opponent,
       );
       // Errors (bugs) too: whatever went wrong, the player gets a page with a way out rather
       // than an empty one, and the error is still reported.
