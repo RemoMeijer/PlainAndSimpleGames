@@ -76,12 +76,12 @@ final class ChessRules
     'Chess options are opponent bot or two, level 1–10 and side white, black or random',
   );
 
-  /// `level1` … `level10` against the bot (sheet §2).
+  /// `level1` … `level10` against the bot; null for two players, whose games record nothing
+  /// (sheet §2, E3).
   @override
-  String statsKey(ChessOptions o) => switch (o.opponent) {
+  String? statsKey(ChessOptions o) => switch (o.opponent) {
     ChessOpponent.bot => 'level${o.level}',
-    // TODO(#147): null once statsKey may return it (E3): two-player games record nothing.
-    ChessOpponent.two => 'two',
+    ChessOpponent.two => null,
   };
 
   @override

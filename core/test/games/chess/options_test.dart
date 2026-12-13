@@ -69,6 +69,6 @@ void main() {
         );
       }
     }
-    expect(rules.statsKey(twoPlayers), 'two');
+    expect(rules.statsKey(twoPlayers), isNull);
   });
 }
