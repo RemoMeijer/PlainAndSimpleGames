@@ -814,6 +814,36 @@ abstract class AppLocalizations {
   /// **'{count, plural, =1{1 mine} other{{count} mines}}'**
   String minesWinMines(int count);
 
+  /// The letter of a file (column) of the chess board, a to h from White's left: printed under the board and used in square names (chessSquare). Keep the keywords before the braces; translate the letters only where chess notation in the language uses other ones.
+  ///
+  /// In en, this message translates to:
+  /// **'{file, select, a{a} b{b} c{c} d{d} e{e} f{f} g{g} h{h} other{}}'**
+  String chessFile(String file);
+
+  /// What stands on a chess square, for chessSquare: a piece of either side, or nothing (empty). Translate each phrase; keep the keywords before the braces.
+  ///
+  /// In en, this message translates to:
+  /// **'{piece, select, whitePawn{white pawn} whiteKnight{white knight} whiteBishop{white bishop} whiteRook{white rook} whiteQueen{white queen} whiteKing{white king} blackPawn{black pawn} blackKnight{black knight} blackBishop{black bishop} blackRook{black rook} blackQueen{black queen} blackKing{black king} empty{empty} other{}}'**
+  String chessPiece(String piece);
+
+  /// Screen-reader label of one square of the chess board, such as "e4, white knight", "e5, empty, can move here" or "g8, black king, in check": the file letter (chessFile), the rank 1 to 8, what stands there (chessPiece) and what is marked: a king in check, a square the selected piece may move to, or a piece it may capture. Keep the keywords before the braces.
+  ///
+  /// In en, this message translates to:
+  /// **'{file}{rank}, {content}{mark, select, check{, in check} move{, can move here} capture{, can capture} other{}}'**
+  String chessSquare(String file, int rank, String content, String mark);
+
+  /// Caption of the small card that opens when a pawn reaches the last rank (shown in capitals), above the four pieces it may become.
+  ///
+  /// In en, this message translates to:
+  /// **'Promote to'**
+  String get chessPromoteTo;
+
+  /// Screen-reader label of a choice on the promotion card: the piece the pawn becomes. Keep the keywords before the braces.
+  ///
+  /// In en, this message translates to:
+  /// **'{piece, select, queen{Queen} rook{Rook} bishop{Bishop} knight{Knight} other{}}'**
+  String chessPromotionPiece(String piece);
+
   /// Shown instead of a game when its save is there but cannot be read (for example a disk error). The save is not changed.
   ///
   /// In en, this message translates to:
