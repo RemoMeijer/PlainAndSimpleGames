@@ -170,8 +170,7 @@ final class ChessRules
       quiet: board.quiet,
       human: s.human,
       history: PositionHistory(board.key, irreversible ? null : s.history),
-      ply: s.ply + 1,
-      lastMove: m,
+      line: MoveLine(m, s.line),
     );
   }
 

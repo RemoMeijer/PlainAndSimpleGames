@@ -47,6 +47,7 @@ final class Search {
         noiseSalt: seed.noiseSalt,
       ),
       _rootLastTo = state.lastMove?.to ?? -1,
+      _botIsWhite = state.whiteToMove,
       _gameKeys = _keysBefore(state),
       _tagLast = level.overlook != null || !level.fullQuiescence,
       budget = level.budget {
@@ -68,6 +69,7 @@ final class Search {
   final Overlook? _overlook;
   final Evaluator _evaluator;
   final int _rootLastTo;
+  final bool _botIsWhite;
 
   /// The keys of the game's positions before the root, newest first, as far back as one can
   /// still repeat.
@@ -139,13 +141,14 @@ final class Search {
     if (Overlook.alwaysSeen(board, move, lastTo)) return true;
     var z = overlook.hardness(board, move, lastTo);
     final key = board.key;
+    final bots = board.whiteToMove == _botIsWhite;
     board.make(move);
     final check = board.inCheck;
     if (check) z += OverlookWeights.check;
     var seen = !overlook.overlooked(key, move, z);
-    // A mate in one is always seen from level 2 (sheet §13). Only a check the roll would hide
-    // needs the test; the slot after the deepest ply's is free for it.
-    if (!seen && check && level.seesMateInOne) {
+    // From level 2 the bot always sees its own mate in one (sheet §13). Only a check the roll
+    // would hide needs the test; the slot after the deepest ply's is free for it.
+    if (!seen && check && bots && level.seesMateInOne) {
       seen =
           board.generate(_moves, (maxPly + 1) * maxMoves) ==
           (maxPly + 1) * maxMoves;
@@ -211,13 +214,23 @@ final class Search {
         break;
       }
       depth = d;
-      found.sort((a, b) => b.score.compareTo(a.score));
-      scores = found;
-      bestMove = found.first.move;
-      bestScore = found.first.score;
+      // The best move is the one whose exact score set [best]. A move that failed low may
+      // carry a bound equal to it, so ties go to exact scores, then to the earlier move (Dart's
+      // sort is not stable).
+      final order = List.generate(found.length, (i) => i)
+        ..sort((a, b) {
+          final x = found[a];
+          final y = found[b];
+          if (x.score != y.score) return y.score.compareTo(x.score);
+          if (x.exact != y.exact) return x.exact ? -1 : 1;
+          return a.compareTo(b);
+        });
+      scores = [for (final i in order) found[i]];
+      bestMove = moves[bestIndex];
+      bestScore = best;
       moves
         ..clear()
-        ..addAll(found.map((s) => s.move));
+        ..addAll(scores.map((s) => s.move));
       if (best.abs() >= mateBound && mateScore - best.abs() <= d) break;
     }
   }

@@ -37,8 +37,10 @@ final class BotLevel {
   /// features (`overlook.dart`) shift it. Null: it overlooks nothing (levels 8–10).
   final int? overlook;
 
-  /// Whether a move that mates at once is always seen, its own and its opponent's: from
-  /// level 2 (sheet §13, "mate in one with a check: found at every level from 2 up").
+  /// Whether a move of its own that mates at once is always seen, from level 2 (sheet §13,
+  /// "mate in one with a check: found at every level from 2 up"), wherever its search meets
+  /// it. Its opponent's mates are seen or overlooked like any move (§8.2): a check is easier
+  /// to see, but a beginner can still walk into a mate.
   final bool seesMateInOne;
 
   /// Near-best picks (sheet §8.3): it may play any move that its search scores at most this
@@ -68,9 +70,10 @@ final class BotLevel {
   /// beginner knows (sheet §8.5).
   final int checkBonus;
 
-  /// Whether the search prunes and reduces moves that look poor (null move, late moves).
-  /// Only for level 10: the pruning depends on the search window, so with it the scores of
-  /// near-best picks would no longer be exact (sheet §8.3).
+  /// Whether the search reduces late quiet moves (late move reductions), takes deeper table
+  /// entries and counts repetitions inside its own lines. Only for level 10: all three make a
+  /// score depend on the search window or the way it came to a position, so with them the
+  /// scores of near-best picks would no longer be exact (sheet §8.3).
   final bool prune;
 }
 

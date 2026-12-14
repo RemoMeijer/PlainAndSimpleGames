@@ -69,7 +69,7 @@ final class Overlook {
   /// Whether the side to move, not in check, always sees [move] on [board]: taking the piece
   /// that just moved (it stands on [lastTo]), or taking a piece that is undefended or worth
   /// more than the taker from at most two squares away. In check every move is seen; the
-  /// caller doesn't ask then.
+  /// caller doesn't ask then. Leaves [board] as it was.
   static bool alwaysSeen(Board board, int move, int lastTo) {
     final sq = board.squares;
     final from = move & 63;
@@ -84,7 +84,11 @@ final class Overlook {
     if (pieceValues[victim & 7] > pieceValues[taker] || taker == king) {
       return true;
     }
-    return !board.isAttacked(to, byWhite: victim < black);
+    // Asked with the capture made: a defender behind the taker, on the line it leaves, counts.
+    board.make(move);
+    final defended = board.isAttacked(to, byWhite: victim < black);
+    board.unmake();
+    return !defended;
   }
 
   /// The log-odds, in sixteenths, that [move] on [board] is overlooked, before knowing whether

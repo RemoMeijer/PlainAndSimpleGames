@@ -1,7 +1,7 @@
 import '../../../engine/rng.dart';
 
 /// What the deal's `bot` seed decides for one game (docs/games/chess.md §8.2, §8.3, §8.5,
-/// §8.6): the salts its rolls are mixed with, its taste, and how long it stays in the book.
+/// §8.6): the salts its rolls are mixed with, and its taste.
 ///
 /// Everything is drawn once from `Rng(seed)`, in this order. The rolls themselves are a hash
 /// of a salt, the position key and the move ([roll]), not a stream: the bot must give the same
@@ -17,7 +17,6 @@ final class BotSeed {
       pickSalt: salt(),
       noiseSalt: salt(),
       bookSalt: salt(),
-      bookThreshold: rng.nextUint32(),
       taste: Taste(
         pawnPush: pick(0, 4),
         earlyQueen: pick(0, 20),
@@ -33,7 +32,6 @@ final class BotSeed {
     required this.pickSalt,
     required this.noiseSalt,
     required this.bookSalt,
-    required this.bookThreshold,
     required this.taste,
   });
 
@@ -46,12 +44,9 @@ final class BotSeed {
   /// Mixed into the noise on the positional score of levels 1–3 (§8.5).
   final int noiseSalt;
 
-  /// Mixed into the roll that picks among the book moves of a position (§8.6).
+  /// Mixed into the rolls that decide whether the bot plays from the book and which book move
+  /// (§8.6).
   final int bookSalt;
-
-  /// The game's one book roll, uniform in [0, 2^32): the bot plays its k-th move from the
-  /// book while this stays below chance^k (§8.6, "once out, out", see `opening.dart`).
-  final int bookThreshold;
 
   /// This game's leanings (§8.5).
   final Taste taste;

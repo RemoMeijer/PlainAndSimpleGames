@@ -30,6 +30,12 @@ void main() {
       expected: 'd6e5',
     ),
     (
+      name: 'recaptures from across the board',
+      fen: '1b4k1/5ppp/8/4n3/8/8/5PPP/4R1K1 w - - 0 20',
+      moves: 'e1e5',
+      expected: 'b8e5',
+    ),
+    (
       name: 'gets out of check by taking the checking knight',
       fen: '3r2k1/pp4pp/8/3N4/8/8/PP4PP/R5K1 w - - 0 20',
       moves: 'd5f6',
@@ -40,6 +46,13 @@ void main() {
       name: 'gives no piece to a pawn',
       fen: 'r1bqkb1r/pppp1ppp/2n2n2/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 0 4',
       moves: 'd2d4',
+      expected: null,
+    ),
+    (
+      // Bg4, Bf5, Be6, Bxh3, Nxd5, Ng4 and Nc6 all give a piece to a pawn.
+      name: 'gives no piece to a pawn, with many chances to',
+      fen: 'rnbqkb1r/ppp2ppp/3p1n2/3Pp3/4P3/2N5/PPP2PPP/R1BQKBNR w KQkq - 0 5',
+      moves: 'h2h3',
       expected: null,
     ),
   ];
@@ -62,8 +75,8 @@ void main() {
     });
   }
 
-  // A mate in one is a quiet check that the blind spots could hide (a long rook move, a
-  // knight move); from level 2 the bot always plays it (sheet §13).
+  // A mate in one that the blind spots could hide (a long rook move, a knight move, a queen
+  // taking a defended pawn); from level 2 the bot always plays it (sheet §13).
   const mates = [
     (
       fen: '7k/5ppp/8/8/8/8/5PPP/R5K1 b - - 0 1',
@@ -71,6 +84,11 @@ void main() {
       mate: 'a1a8',
     ),
     (fen: '5r1k/6pp/8/6N1/8/8/6PP/7K b - - 0 1', moves: 'f8g8', mate: 'g5f7'),
+    (
+      fen: '6k1/p4ppp/8/8/6Q1/8/1B3PPP/6K1 b - - 0 1',
+      moves: 'a7a6',
+      mate: 'g4g7',
+    ),
   ];
   for (final m in mates) {
     test('mates in one from level 2 up: ${m.mate}', () {

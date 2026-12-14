@@ -29,6 +29,33 @@ final class PositionHistory {
   }
 }
 
+/// One node of the moves a game has played since its start position: a move and the node of
+/// the move before it. Like [PositionHistory], each new state adds one node and shares the rest.
+/// The bot replays it to know whether it is still in its opening book (docs/games/chess.md §8.6).
+final class MoveLine {
+  MoveLine(this.move, [this.previous]) : ply = (previous?.ply ?? 0) + 1;
+
+  /// The move that led to the position after this node.
+  final ChessMove move;
+
+  /// The move before [move], or null when [move] was the first.
+  final MoveLine? previous;
+
+  /// How many moves the line holds, this one included.
+  final int ply;
+
+  /// The moves, the first one first.
+  List<ChessMove> get moves {
+    final moves = List<ChessMove>.filled(ply, move);
+    var node = previous;
+    for (var i = ply - 2; i >= 0; i--) {
+      moves[i] = node!.move;
+      node = node.previous;
+    }
+    return moves;
+  }
+}
+
 /// A chess position as the game keeps it (sheet §3). Immutable: [board] is an unmodifiable
 /// view, and `apply` builds a new state around a fresh copy.
 final class ChessState {
@@ -40,19 +67,19 @@ final class ChessState {
     required this.quiet,
     required this.human,
     required this.history,
-    this.ply = 0,
-    this.lastMove,
+    this.line,
   }) : assert(board.length == 64),
        board = board.asUnmodifiableView();
 
   /// The state of [b] as it stands, with [human] and a history that starts here.
-  ChessState.of(Board b, {required this.human, this.ply = 0, this.lastMove})
+  ChessState.of(Board b, {required this.human})
     : board = Uint8List.fromList(b.squares).asUnmodifiableView(),
       whiteToMove = b.whiteToMove,
       castling = b.castling,
       enPassant = b.enPassant,
       quiet = b.quiet,
-      history = PositionHistory(b.key);
+      history = PositionHistory(b.key),
+      line = null;
 
   /// The piece on each square, 0–63 (`pieces.dart`).
   final Uint8List board;
@@ -75,16 +102,20 @@ final class ChessState {
   /// This position's key and the ones before it that could still repeat.
   final PositionHistory history;
 
-  /// Plies played since the game's start position: the bot's book depth counts them
-  /// (sheet §8.6).
+  /// The moves played to reach this position from where the state began, or null for none:
+  /// the start position of a game, or a position set up from FEN in a test. The bot reads its
+  /// book progress from it (sheet §8.6), and the last move, whose square it watches (§8.2,
+  /// §8.4).
   ///
-  /// This and [lastMove] are not in the hash or the save: they don't change what is legal,
-  /// and a save rebuilds them by replaying its moves.
-  final int ply;
+  /// Not in the hash or the save: it doesn't change what is legal, and a save rebuilds it by
+  /// replaying its moves.
+  final MoveLine? line;
 
-  /// The move that led here, or null at the start: the bot sees moves near it more easily and
-  /// follows the exchange on its square (sheet §8.2, §8.4).
-  final ChessMove? lastMove;
+  /// Plies played since the state began.
+  int get ply => line?.ply ?? 0;
+
+  /// The move that led here, or null at the start.
+  ChessMove? get lastMove => line?.move;
 
   /// The position key (sheet §3).
   int get key => history.key;
