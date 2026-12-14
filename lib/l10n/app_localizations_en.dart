@@ -569,6 +569,198 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get chessTitle => 'Chess';
+
+  @override
+  String get chessUndo => 'Undo';
+
+  @override
+  String get chessNewGame => 'New game';
+
+  @override
+  String get chessTwoPlayers => '2 players';
+
+  @override
+  String get chessBot => 'Bot';
+
+  @override
+  String get chessYou => 'You';
+
+  @override
+  String get chessWhite => 'White';
+
+  @override
+  String get chessBlack => 'Black';
+
+  @override
+  String chessLevelLabel(int level) {
+    return 'Level $level';
+  }
+
+  @override
+  String chessLevelNumber(int level) {
+    return '$level';
+  }
+
+  @override
+  String chessLevelButton(int level) {
+    return 'Level $level. Choose another';
+  }
+
+  @override
+  String get chessLevelLower => 'Lower level';
+
+  @override
+  String get chessLevelHigher => 'Higher level';
+
+  @override
+  String get chessLevelApply => 'Apply';
+
+  @override
+  String get chessSettingOpponent => 'Opponent';
+
+  @override
+  String get chessOpponentBotLabel => 'Opponent: bot';
+
+  @override
+  String get chessOpponentTwoLabel => 'Opponent: 2 players';
+
+  @override
+  String get chessSettingLevel => 'Level';
+
+  @override
+  String get chessSettingSide => 'Your side';
+
+  @override
+  String get chessSideRandom => 'Random';
+
+  @override
+  String get chessSideWhiteLabel => 'Your side: white';
+
+  @override
+  String get chessSideBlackLabel => 'Your side: black';
+
+  @override
+  String get chessSideRandomLabel => 'Your side: random';
+
+  @override
+  String chessAhead(int points) {
+    return '+$points';
+  }
+
+  @override
+  String chessSideLabel(String side, String pieces, int ahead) {
+    String _temp0 = intl.Intl.pluralLogic(
+      ahead,
+      locale: localeName,
+      other: ', $ahead points ahead',
+      one: ', 1 point ahead',
+      zero: '',
+    );
+    return '$side: captured $pieces$_temp0';
+  }
+
+  @override
+  String get chessCapturedNothing => 'nothing';
+
+  @override
+  String chessCapturedQueens(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count queens',
+      one: 'a queen',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String chessCapturedRooks(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count rooks',
+      one: 'a rook',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String chessCapturedBishops(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count bishops',
+      one: 'a bishop',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String chessCapturedKnights(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count knights',
+      one: 'a knight',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String chessCapturedPawns(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count pawns',
+      one: 'a pawn',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get chessThinking => 'Bot is thinking';
+
+  @override
+  String chessEnd(String end) {
+    String _temp0 = intl.Intl.selectLogic(end, {
+      'checkmate': 'Checkmate',
+      'stalemate': 'Stalemate',
+      'repetition': 'Repetition',
+      'fiftyMoves': 'Fifty moves',
+      'notEnoughPieces': 'Not enough pieces',
+      'other': '',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String chessResult(String result) {
+    String _temp0 = intl.Intl.selectLogic(result, {
+      'won': 'You won',
+      'lost': 'You lost',
+      'drawn': 'Draw',
+      'white': 'White wins',
+      'black': 'Black wins',
+      'other': '',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get chessWinMoves => 'Moves';
+
+  @override
+  String get chessResetMessage =>
+      'Played, won and drawn games of every level go back to zero.';
+
+  @override
+  String get chessCoverSubtitle => 'Classic · 10 levels';
+
+  @override
+  String get chessCoverPlayers => '1–2 players';
+
+  @override
   String get sessionLoadFailed =>
       'This game could not be opened. Its save is kept.';
 

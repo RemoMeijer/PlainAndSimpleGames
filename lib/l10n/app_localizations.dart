@@ -844,6 +844,234 @@ abstract class AppLocalizations {
   /// **'{piece, select, queen{Queen} rook{Rook} bishop{Bishop} knight{Knight} other{}}'**
   String chessPromotionPiece(String piece);
 
+  /// The name of the game chess: on its home cover, the game screen's title (in capitals), and the caption of its statistics and question cards.
+  ///
+  /// In en, this message translates to:
+  /// **'Chess'**
+  String get chessTitle;
+
+  /// The chess chip that takes back the last move (shown in capitals), and its screen-reader label. Against the bot it takes back the bot's reply and the player's move together.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo'**
+  String get chessUndo;
+
+  /// The chip that starts a new chess game (shown in capitals), and its screen-reader label; also the action of the result card and of the question asked before leaving a game being played.
+  ///
+  /// In en, this message translates to:
+  /// **'New game'**
+  String get chessNewGame;
+
+  /// Two people playing chess on one phone: under the screen's title (in capitals) and as a choice of the Opponent setting.
+  ///
+  /// In en, this message translates to:
+  /// **'2 players'**
+  String get chessTwoPlayers;
+
+  /// The computer the player plays chess against: a choice of the Opponent setting, and the name of the bot's row beside the board (in capitals).
+  ///
+  /// In en, this message translates to:
+  /// **'Bot'**
+  String get chessBot;
+
+  /// The name of the player's row beside the chess board when playing against the bot (in capitals).
+  ///
+  /// In en, this message translates to:
+  /// **'You'**
+  String get chessYou;
+
+  /// The white side in chess: a choice of the Your side setting, and the name of White's row beside the board between two players (in capitals).
+  ///
+  /// In en, this message translates to:
+  /// **'White'**
+  String get chessWhite;
+
+  /// The black side in chess: a choice of the Your side setting, and the name of Black's row beside the board between two players (in capitals).
+  ///
+  /// In en, this message translates to:
+  /// **'Black'**
+  String get chessBlack;
+
+  /// A bot level from 1 to 10: under the chess screen's title (in capitals), as a heading of the statistics panel, and what a screen reader says for the level slider.
+  ///
+  /// In en, this message translates to:
+  /// **'Level {level}'**
+  String chessLevelLabel(int level);
+
+  /// The bot level alone, as a number: on the Level chip of the settings menu and big on the level card.
+  ///
+  /// In en, this message translates to:
+  /// **'{level}'**
+  String chessLevelNumber(int level);
+
+  /// Screen-reader label of the chip in the chess settings that shows the bot's level of new games and opens the level card.
+  ///
+  /// In en, this message translates to:
+  /// **'Level {level}. Choose another'**
+  String chessLevelButton(int level);
+
+  /// Screen-reader label of the small minus chip left of the level slider on the chess level card.
+  ///
+  /// In en, this message translates to:
+  /// **'Lower level'**
+  String get chessLevelLower;
+
+  /// Screen-reader label of the small plus chip right of the level slider on the chess level card.
+  ///
+  /// In en, this message translates to:
+  /// **'Higher level'**
+  String get chessLevelHigher;
+
+  /// The chess level card's action chip (shown in capitals): new games get this level.
+  ///
+  /// In en, this message translates to:
+  /// **'Apply'**
+  String get chessLevelApply;
+
+  /// Label of the chess settings row that picks who the player plays against: the bot or a second player (shown in capitals).
+  ///
+  /// In en, this message translates to:
+  /// **'Opponent'**
+  String get chessSettingOpponent;
+
+  /// Screen-reader label of the Bot choice of the chess Opponent setting.
+  ///
+  /// In en, this message translates to:
+  /// **'Opponent: bot'**
+  String get chessOpponentBotLabel;
+
+  /// Screen-reader label of the 2 players choice of the chess Opponent setting.
+  ///
+  /// In en, this message translates to:
+  /// **'Opponent: 2 players'**
+  String get chessOpponentTwoLabel;
+
+  /// Label of the chess settings row that shows the bot's level of new games, and the caption of the card that picks it (shown in capitals).
+  ///
+  /// In en, this message translates to:
+  /// **'Level'**
+  String get chessSettingLevel;
+
+  /// Label of the chess settings row that picks which side the player plays against the bot (shown in capitals).
+  ///
+  /// In en, this message translates to:
+  /// **'Your side'**
+  String get chessSettingSide;
+
+  /// A choice of the chess Your side setting: each new game draws the player's side.
+  ///
+  /// In en, this message translates to:
+  /// **'Random'**
+  String get chessSideRandom;
+
+  /// Screen-reader label of the White choice of the chess Your side setting.
+  ///
+  /// In en, this message translates to:
+  /// **'Your side: white'**
+  String get chessSideWhiteLabel;
+
+  /// Screen-reader label of the Black choice of the chess Your side setting.
+  ///
+  /// In en, this message translates to:
+  /// **'Your side: black'**
+  String get chessSideBlackLabel;
+
+  /// Screen-reader label of the Random choice of the chess Your side setting.
+  ///
+  /// In en, this message translates to:
+  /// **'Your side: random'**
+  String get chessSideRandomLabel;
+
+  /// Beside the pieces a chess side has captured: how many points of material it is ahead (pawn 1, knight and bishop 3, rook 5, queen 9).
+  ///
+  /// In en, this message translates to:
+  /// **'+{points}'**
+  String chessAhead(int points);
+
+  /// Screen-reader label of one side's row beside the chess board: its name (chessBot, chessYou, chessWhite or chessBlack), what it has captured (chessCaptured… words joined, or chessCapturedNothing) and how many points of material it is ahead, if any.
+  ///
+  /// In en, this message translates to:
+  /// **'{side}: captured {pieces}{ahead, plural, =0{} =1{, 1 point ahead} other{, {ahead} points ahead}}'**
+  String chessSideLabel(String side, String pieces, int ahead);
+
+  /// In chessSideLabel: the side has captured no piece.
+  ///
+  /// In en, this message translates to:
+  /// **'nothing'**
+  String get chessCapturedNothing;
+
+  /// In chessSideLabel: the queens a side has captured.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{a queen} other{{count} queens}}'**
+  String chessCapturedQueens(int count);
+
+  /// In chessSideLabel: the rooks a side has captured.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{a rook} other{{count} rooks}}'**
+  String chessCapturedRooks(int count);
+
+  /// In chessSideLabel: the bishops a side has captured.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{a bishop} other{{count} bishops}}'**
+  String chessCapturedBishops(int count);
+
+  /// In chessSideLabel: the knights a side has captured.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{a knight} other{{count} knights}}'**
+  String chessCapturedKnights(int count);
+
+  /// In chessSideLabel: the pawns a side has captured.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{a pawn} other{{count} pawns}}'**
+  String chessCapturedPawns(int count);
+
+  /// Screen-reader label of the mark in the bot's row while it works out its move.
+  ///
+  /// In en, this message translates to:
+  /// **'Bot is thinking'**
+  String get chessThinking;
+
+  /// How a chess game ended, the caption of the result card (shown in capitals): checkmate, stalemate (draw), the same position a third time (draw), fifty moves without a capture or pawn move (draw), or neither side has the pieces to mate (draw). Keep the keywords before the braces.
+  ///
+  /// In en, this message translates to:
+  /// **'{end, select, checkmate{Checkmate} stalemate{Stalemate} repetition{Repetition} fiftyMoves{Fifty moves} notEnoughPieces{Not enough pieces} other{}}'**
+  String chessEnd(String end);
+
+  /// Headline of the chess result card: against the bot, whether the player won, lost or drew; between two players, which side won, or a draw. Keep the keywords before the braces.
+  ///
+  /// In en, this message translates to:
+  /// **'{result, select, won{You won} lost{You lost} drawn{Draw} white{White wins} black{Black wins} other{}}'**
+  String chessResult(String result);
+
+  /// Label under the number of moves on the chess result card (shown in capitals); a move is White's and Black's together.
+  ///
+  /// In en, this message translates to:
+  /// **'Moves'**
+  String get chessWinMoves;
+
+  /// Body of the Reset statistics question on the chess statistics panel: what the reset wipes.
+  ///
+  /// In en, this message translates to:
+  /// **'Played, won and drawn games of every level go back to zero.'**
+  String get chessResetMessage;
+
+  /// Subtitle on the chess cover on the home screen, shown in spaced capitals: plain chess, against a bot of ten levels.
+  ///
+  /// In en, this message translates to:
+  /// **'Classic · 10 levels'**
+  String get chessCoverSubtitle;
+
+  /// Tag at the top right of the chess cover on the home screen, shown in spaced capitals: how many people play (against the bot, or two on one phone).
+  ///
+  /// In en, this message translates to:
+  /// **'1–2 players'**
+  String get chessCoverPlayers;
+
   /// Shown instead of a game when its save is there but cannot be read (for example a disk error). The save is not changed.
   ///
   /// In en, this message translates to:

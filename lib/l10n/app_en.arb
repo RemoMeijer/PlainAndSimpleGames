@@ -797,6 +797,262 @@
     }
   },
 
+  "chessTitle": "Chess",
+  "@chessTitle": {
+    "description": "The name of the game chess: on its home cover, the game screen's title (in capitals), and the caption of its statistics and question cards."
+  },
+
+  "chessUndo": "Undo",
+  "@chessUndo": {
+    "description": "The chess chip that takes back the last move (shown in capitals), and its screen-reader label. Against the bot it takes back the bot's reply and the player's move together."
+  },
+
+  "chessNewGame": "New game",
+  "@chessNewGame": {
+    "description": "The chip that starts a new chess game (shown in capitals), and its screen-reader label; also the action of the result card and of the question asked before leaving a game being played."
+  },
+
+  "chessTwoPlayers": "2 players",
+  "@chessTwoPlayers": {
+    "description": "Two people playing chess on one phone: under the screen's title (in capitals) and as a choice of the Opponent setting."
+  },
+
+  "chessBot": "Bot",
+  "@chessBot": {
+    "description": "The computer the player plays chess against: a choice of the Opponent setting, and the name of the bot's row beside the board (in capitals)."
+  },
+
+  "chessYou": "You",
+  "@chessYou": {
+    "description": "The name of the player's row beside the chess board when playing against the bot (in capitals)."
+  },
+
+  "chessWhite": "White",
+  "@chessWhite": {
+    "description": "The white side in chess: a choice of the Your side setting, and the name of White's row beside the board between two players (in capitals)."
+  },
+
+  "chessBlack": "Black",
+  "@chessBlack": {
+    "description": "The black side in chess: a choice of the Your side setting, and the name of Black's row beside the board between two players (in capitals)."
+  },
+
+  "chessLevelLabel": "Level {level}",
+  "@chessLevelLabel": {
+    "description": "A bot level from 1 to 10: under the chess screen's title (in capitals), as a heading of the statistics panel, and what a screen reader says for the level slider.",
+    "placeholders": {
+      "level": {
+        "type": "int"
+      }
+    }
+  },
+
+  "chessLevelNumber": "{level}",
+  "@chessLevelNumber": {
+    "description": "The bot level alone, as a number: on the Level chip of the settings menu and big on the level card.",
+    "placeholders": {
+      "level": {
+        "type": "int"
+      }
+    }
+  },
+
+  "chessLevelButton": "Level {level}. Choose another",
+  "@chessLevelButton": {
+    "description": "Screen-reader label of the chip in the chess settings that shows the bot's level of new games and opens the level card.",
+    "placeholders": {
+      "level": {
+        "type": "int"
+      }
+    }
+  },
+
+  "chessLevelLower": "Lower level",
+  "@chessLevelLower": {
+    "description": "Screen-reader label of the small minus chip left of the level slider on the chess level card."
+  },
+
+  "chessLevelHigher": "Higher level",
+  "@chessLevelHigher": {
+    "description": "Screen-reader label of the small plus chip right of the level slider on the chess level card."
+  },
+
+  "chessLevelApply": "Apply",
+  "@chessLevelApply": {
+    "description": "The chess level card's action chip (shown in capitals): new games get this level."
+  },
+
+  "chessSettingOpponent": "Opponent",
+  "@chessSettingOpponent": {
+    "description": "Label of the chess settings row that picks who the player plays against: the bot or a second player (shown in capitals)."
+  },
+
+  "chessOpponentBotLabel": "Opponent: bot",
+  "@chessOpponentBotLabel": {
+    "description": "Screen-reader label of the Bot choice of the chess Opponent setting."
+  },
+
+  "chessOpponentTwoLabel": "Opponent: 2 players",
+  "@chessOpponentTwoLabel": {
+    "description": "Screen-reader label of the 2 players choice of the chess Opponent setting."
+  },
+
+  "chessSettingLevel": "Level",
+  "@chessSettingLevel": {
+    "description": "Label of the chess settings row that shows the bot's level of new games, and the caption of the card that picks it (shown in capitals)."
+  },
+
+  "chessSettingSide": "Your side",
+  "@chessSettingSide": {
+    "description": "Label of the chess settings row that picks which side the player plays against the bot (shown in capitals)."
+  },
+
+  "chessSideRandom": "Random",
+  "@chessSideRandom": {
+    "description": "A choice of the chess Your side setting: each new game draws the player's side."
+  },
+
+  "chessSideWhiteLabel": "Your side: white",
+  "@chessSideWhiteLabel": {
+    "description": "Screen-reader label of the White choice of the chess Your side setting."
+  },
+
+  "chessSideBlackLabel": "Your side: black",
+  "@chessSideBlackLabel": {
+    "description": "Screen-reader label of the Black choice of the chess Your side setting."
+  },
+
+  "chessSideRandomLabel": "Your side: random",
+  "@chessSideRandomLabel": {
+    "description": "Screen-reader label of the Random choice of the chess Your side setting."
+  },
+
+  "chessAhead": "+{points}",
+  "@chessAhead": {
+    "description": "Beside the pieces a chess side has captured: how many points of material it is ahead (pawn 1, knight and bishop 3, rook 5, queen 9).",
+    "placeholders": {
+      "points": {
+        "type": "int"
+      }
+    }
+  },
+
+  "chessSideLabel": "{side}: captured {pieces}{ahead, plural, =0{} =1{, 1 point ahead} other{, {ahead} points ahead}}",
+  "@chessSideLabel": {
+    "description": "Screen-reader label of one side's row beside the chess board: its name (chessBot, chessYou, chessWhite or chessBlack), what it has captured (chessCaptured… words joined, or chessCapturedNothing) and how many points of material it is ahead, if any.",
+    "placeholders": {
+      "side": {
+        "type": "String"
+      },
+      "pieces": {
+        "type": "String"
+      },
+      "ahead": {
+        "type": "int"
+      }
+    }
+  },
+
+  "chessCapturedNothing": "nothing",
+  "@chessCapturedNothing": {
+    "description": "In chessSideLabel: the side has captured no piece."
+  },
+
+  "chessCapturedQueens": "{count, plural, =1{a queen} other{{count} queens}}",
+  "@chessCapturedQueens": {
+    "description": "In chessSideLabel: the queens a side has captured.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+
+  "chessCapturedRooks": "{count, plural, =1{a rook} other{{count} rooks}}",
+  "@chessCapturedRooks": {
+    "description": "In chessSideLabel: the rooks a side has captured.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+
+  "chessCapturedBishops": "{count, plural, =1{a bishop} other{{count} bishops}}",
+  "@chessCapturedBishops": {
+    "description": "In chessSideLabel: the bishops a side has captured.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+
+  "chessCapturedKnights": "{count, plural, =1{a knight} other{{count} knights}}",
+  "@chessCapturedKnights": {
+    "description": "In chessSideLabel: the knights a side has captured.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+
+  "chessCapturedPawns": "{count, plural, =1{a pawn} other{{count} pawns}}",
+  "@chessCapturedPawns": {
+    "description": "In chessSideLabel: the pawns a side has captured.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+
+  "chessThinking": "Bot is thinking",
+  "@chessThinking": {
+    "description": "Screen-reader label of the mark in the bot's row while it works out its move."
+  },
+
+  "chessEnd": "{end, select, checkmate{Checkmate} stalemate{Stalemate} repetition{Repetition} fiftyMoves{Fifty moves} notEnoughPieces{Not enough pieces} other{}}",
+  "@chessEnd": {
+    "description": "How a chess game ended, the caption of the result card (shown in capitals): checkmate, stalemate (draw), the same position a third time (draw), fifty moves without a capture or pawn move (draw), or neither side has the pieces to mate (draw). Keep the keywords before the braces.",
+    "placeholders": {
+      "end": {
+        "type": "String"
+      }
+    }
+  },
+
+  "chessResult": "{result, select, won{You won} lost{You lost} drawn{Draw} white{White wins} black{Black wins} other{}}",
+  "@chessResult": {
+    "description": "Headline of the chess result card: against the bot, whether the player won, lost or drew; between two players, which side won, or a draw. Keep the keywords before the braces.",
+    "placeholders": {
+      "result": {
+        "type": "String"
+      }
+    }
+  },
+
+  "chessWinMoves": "Moves",
+  "@chessWinMoves": {
+    "description": "Label under the number of moves on the chess result card (shown in capitals); a move is White's and Black's together."
+  },
+
+  "chessResetMessage": "Played, won and drawn games of every level go back to zero.",
+  "@chessResetMessage": {
+    "description": "Body of the Reset statistics question on the chess statistics panel: what the reset wipes."
+  },
+
+  "chessCoverSubtitle": "Classic · 10 levels",
+  "@chessCoverSubtitle": {
+    "description": "Subtitle on the chess cover on the home screen, shown in spaced capitals: plain chess, against a bot of ten levels."
+  },
+
+  "chessCoverPlayers": "1–2 players",
+  "@chessCoverPlayers": {
+    "description": "Tag at the top right of the chess cover on the home screen, shown in spaced capitals: how many people play (against the bot, or two on one phone)."
+  },
+
   "sessionLoadFailed": "This game could not be opened. Its save is kept.",
   "@sessionLoadFailed": {
     "description": "Shown instead of a game when its save is there but cannot be read (for example a disk error). The save is not changed."

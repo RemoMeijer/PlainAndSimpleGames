@@ -1,5 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:plainsimplegames_core/engine/rules.dart';
+import 'package:plainsimplegames_core/games/chess/deal.dart';
+import 'package:plainsimplegames_core/games/chess/move.dart';
+import 'package:plainsimplegames_core/games/chess/options.dart';
+import 'package:plainsimplegames_core/games/chess/rules.dart';
+import 'package:plainsimplegames_core/games/chess/state.dart';
 import 'package:plainsimplegames_core/games/klondike/deal.dart';
 import 'package:plainsimplegames_core/games/klondike/move.dart';
 import 'package:plainsimplegames_core/games/klondike/options.dart';
@@ -16,6 +21,9 @@ import 'package:plainsimplegames_core/games/sudoku/options.dart';
 import 'package:plainsimplegames_core/games/sudoku/rules.dart';
 import 'package:plainsimplegames_core/games/sudoku/state.dart';
 
+import 'games/chess/computer.dart';
+import 'games/chess/cover.dart';
+import 'games/chess/screen.dart';
 import 'games/klondike/cover.dart';
 import 'games/klondike/deals.dart';
 import 'games/klondike/screen.dart';
@@ -67,7 +75,15 @@ final games = <GameEntry<Object?, Object?, Object?, Object?>>[
 
 /// Games still being built, shown only in debug builds. A game's line moves to [games] when the
 /// game is done.
-final debugGames = <GameEntry<Object?, Object?, Object?, Object?>>[];
+final debugGames = <GameEntry<Object?, Object?, Object?, Object?>>[
+  GameEntry<ChessOptions, ChessDeal, ChessState, ChessMove>(
+    const ChessRules(),
+    ChessScreen.new,
+    title: (l10n) => l10n.chessTitle,
+    cover: (context, options) => chessCover(context),
+    opponent: chessOpponent,
+  ),
+];
 
 /// Games that are not out yet, shown after the real ones in every build as covers that open
 /// nothing (docs/look.md §7.4). A line goes when its game moves to [games]. While the game is
