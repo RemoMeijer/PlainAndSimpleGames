@@ -156,6 +156,31 @@ void main() {
     });
   });
 
+  test('shows the deal and the groups played, as undo leaves them', () {
+    final c = _klondike()
+      ..play([_draw])
+      ..play([_draw, _draw]);
+    final options = _rules.defaultOptions;
+    expect(
+      _rules.encodeDeal(c.deal),
+      _rules.encodeDeal(_rules.deal(options, 4711)),
+    );
+    expect(c.groups, [
+      [_draw],
+      [_draw, _draw],
+    ]);
+    c.undo();
+    expect(c.groups, [
+      [_draw],
+    ]);
+    c.newGame();
+    expect(c.groups, isEmpty);
+    expect(
+      _rules.encodeDeal(c.deal),
+      _rules.encodeDeal(_rules.deal(options, 42)),
+    );
+  });
+
   group('a finished game', () {
     test(
       'takes no move or undo, notifies nobody, and only a new game leaves it',

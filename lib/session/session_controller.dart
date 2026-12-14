@@ -262,6 +262,14 @@ final class SessionController<O, D, S, M> extends ChangeNotifier {
   /// the player keeps playing this one (a screen shows this game's, as Sudoku's level).
   O get options => _session.options;
 
+  /// The deal of this game. A screen may show part of it: chess marks the computer's first
+  /// move, which its deal holds (docs/games/chess.md §4).
+  D get deal => _session.deal;
+
+  /// The groups played so far, oldest first, as the save holds them. A screen may count them
+  /// or mark the last move (chess's result card and last-move tint, also after a resume).
+  List<List<M>> get groups => _session.groups;
+
   /// Whether a group was ever played in this game; undo keeps it (§6). While it is
   /// true and [outcome] is still [Outcome.playing], a new game abandons this one, so the screen
   /// asks the player first.
