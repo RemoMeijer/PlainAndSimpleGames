@@ -17,8 +17,8 @@ void main() {
   });
 
   test('the missing pieces, most valuable first, and who is ahead', () {
-    // Black lost its queen, a knight and two pawns; White a rook and a bishop.
-    final m = _of('r1b1kb1r/pp3ppp/8/8/8/8/PPPPPPPP/1NBQK1NR w Kkq - 0 1');
+    // Black lost its queen, a knight and three pawns; White a rook and a bishop.
+    final m = _of('r1b1kbnr/pp3ppp/8/8/8/8/PPPPPPPP/1NBQK1NR w Kkq - 0 1');
     expect(m.capturedBy(ChessSide.white), [
       black | queen,
       black | knight,
