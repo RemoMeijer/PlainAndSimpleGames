@@ -289,6 +289,9 @@ class _ChessScreenState extends State<ChessScreen> {
                     room.biggest,
                     rowHeight,
                     list: listHeight,
+                    inset:
+                        math.max(f.left - f.edgeLeft, f.right - f.edgeRight) +
+                        GameFrame.homeInset,
                   );
                   return Stack(
                     children: [
@@ -311,6 +314,8 @@ class _ChessScreenState extends State<ChessScreen> {
                 },
               ),
       ),
+      // Upright: the board itself keeps out of drags from the side zones.
+      wideBoard: !f.sideways,
       title: GameTitle(
         title: l10n.chessTitle,
         status: _status(l10n),
@@ -500,13 +505,20 @@ class _ChessScreenState extends State<ChessScreen> {
 
 /// Where the board and the two sides' rows lie upright in the frame's board box (sheet §11):
 /// the top side's row, the board square, full width less the margins, the bottom side's row and
-/// the move list, together in the middle of the box's height.
+/// the move list, together in the middle of the box's height. The board reaches further out than
+/// the rest, which lines up with the Home and settings chips, clear of the gesture zones.
 @immutable
 final class ChessUprightLayout {
   /// For a box of [size], rows [row] high (see [ChessSideRow.heightFor]) and a move list
   /// [list] high. The board comes first: in a box so low that the list would take more than a
-  /// tenth of it (a split screen), there is no list.
-  factory ChessUprightLayout.fit(Size size, double row, {double list = 0}) {
+  /// tenth of it (a split screen), there is no list. The rows and the list keep [inset] from
+  /// the box's sides, or lie as wide as a board that is narrower than that.
+  factory ChessUprightLayout.fit(
+    Size size,
+    double row, {
+    double list = 0,
+    double inset = 0,
+  }) {
     double boardOver(double extra) => math.max(
       0,
       math.min(
@@ -522,18 +534,16 @@ final class ChessUprightLayout {
       (size.height - 2 * row - above - below - board - extra) / 2,
     );
     final x = (size.width - board) / 2;
+    final rowX = math.max(x, inset);
+    final width = math.max(0.0, size.width - 2 * rowX);
+    final bottom = y + row + above + board + below;
     return ChessUprightLayout._(
-      top: Rect.fromLTWH(x, y, board, row),
+      top: Rect.fromLTWH(rowX, y, width, row),
       board: Rect.fromLTWH(x, y + row + above, board, board),
-      bottom: Rect.fromLTWH(x, y + row + above + board + below, board, row),
+      bottom: Rect.fromLTWH(rowX, bottom, width, row),
       list: extra == 0
           ? null
-          : Rect.fromLTWH(
-              x,
-              y + 2 * row + above + board + below + beforeList,
-              board,
-              list,
-            ),
+          : Rect.fromLTWH(rowX, bottom + row + beforeList, width, list),
     );
   }
 
@@ -550,8 +560,8 @@ final class ChessUprightLayout {
   /// The move list's, or null where it has no room.
   final Rect? list;
 
-  /// At the board's sides: a 360 pt board on a 390 pt phone (look.md §13.4).
-  static const side = 15.0;
+  /// At the board's sides: a 374 pt board on a 390 pt phone (look.md §13.4).
+  static const side = 8.0;
 
   /// Above the top row and under the bottom one, at least.
   static const margin = 10.0;

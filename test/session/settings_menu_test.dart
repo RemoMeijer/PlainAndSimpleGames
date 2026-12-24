@@ -68,6 +68,14 @@ final _sideRow = SettingsRow<int>(
   onChanged: (_) {},
 );
 
+final _paceRow = SettingsRow<int>.button(
+  label: 'Pace',
+  buttonText: 'Steady',
+  buttonSemantics: 'Choose a pace',
+  onOpen: () {},
+  value: 0,
+);
+
 /// The storage folder of the test's settings, deleted after it.
 late AppStorage _storage;
 
@@ -118,7 +126,7 @@ Future<SettingsController> _pump(
             settings: settings,
             gameRows: (_) => [
               if (gameRows) ..._speedRow(settings, quick),
-              if (sideRow) _sideRow,
+              if (sideRow) ...[_sideRow, _paceRow],
             ],
             alignRight: alignRight,
           ),
@@ -325,20 +333,20 @@ void main() {
     }
   });
 
-  testWidgets("a game's wider label widens every tile, the app-wide ones too", (
-    tester,
-  ) async {
-    await _pump(tester, gameRows: false);
-    await _open(tester);
-    final alone = _tileWidth(tester, 'Night');
-    // A new screen, not the same one with its menu still open.
-    await tester.pumpWidget(const SizedBox());
+  testWidgets('a label too wide for the second column stacks every row, each '
+      'switch as wide as the card', (tester) async {
     await _pump(tester, quick: 'Quickest of all');
     await _open(tester);
-    final wide = _tileWidth(tester, 'Quickest of all');
-    expect(wide, greaterThan(alone));
-    for (final t in ['Slow', 'On', 'Off', 'Day', 'Night']) {
-      expect(_tileWidth(tester, t), wide, reason: t);
+    final card = tester.getRect(_menu);
+    expect(card.width, 270);
+    for (final row in [
+      find.byType(RetroChipSwitch<_Speed>),
+      find.byType(RetroChipSwitch<bool>),
+      find.byType(RetroChipSwitch<LookSetting>),
+    ]) {
+      final rect = tester.getRect(row);
+      expect(rect.left, moreOrLessEquals(card.left + 16));
+      expect(rect.right, moreOrLessEquals(card.right - 16));
     }
   });
 
@@ -346,7 +354,7 @@ void main() {
     for (final alignRight in [true, false]) {
       testWidgets(
         'three choices beside a wide label, the chip 44 pt in for the gesture '
-        'zones: on the screen, readable, one left edge '
+        'zones: one block, evenly placed, nothing shrunk '
         '(${width.toInt()} pt, right: $alignRight)',
         (tester) async {
           await _pump(
@@ -358,15 +366,28 @@ void main() {
             view: Size(width, 780),
           );
           await _open(tester);
+          // As far from both sides of the screen as the chip it hangs from.
           final card = tester.getRect(_menu);
-          expect(card.left, greaterThanOrEqualTo(14));
-          expect(card.right, lessThanOrEqualTo(width - 14));
-          // At full size where the labels fit; on the narrowest phones a little smaller.
-          final scale =
-              tester.getRect(find.text('RANDOM')).height /
-              tester.getRect(find.text('SLOW')).height;
-          expect(scale, width < 400 ? greaterThan(.85) : moreOrLessEquals(1));
-          for (final t in ['SPEED', 'YOUR SIDE', 'SOUND', 'LOOK']) {
+          expect(card.left, moreOrLessEquals(44));
+          expect(card.right, moreOrLessEquals(width - 44));
+          // One block: every row starts and ends with the card's padding, at full size.
+          for (final row in [
+            find.byType(RetroChipSwitch<_Speed>),
+            find.byType(RetroChipSwitch<int>),
+            _chip('Choose a pace'),
+            find.byType(RetroChipSwitch<bool>),
+            find.byType(RetroChipSwitch<LookSetting>),
+          ]) {
+            final rect = tester.getRect(row);
+            expect(rect.left, moreOrLessEquals(card.left + 16));
+            expect(rect.right, moreOrLessEquals(card.right - 16));
+          }
+          final height = tester.getRect(find.text('SLOW')).height;
+          for (final t in ['2 PLAYERS', 'RANDOM', 'STEADY']) {
+            final label = tester.getRect(find.text(t));
+            expect(label.height, moreOrLessEquals(height), reason: t);
+          }
+          for (final t in ['SPEED', 'YOUR SIDE', 'PACE', 'SOUND', 'LOOK']) {
             expect(
               tester.getRect(find.text(t)).left,
               card.left + 16,
@@ -377,6 +398,17 @@ void main() {
       );
     }
   }
+
+  testWidgets('a label lies closer to its own switch than to the row above', (
+    tester,
+  ) async {
+    await _pump(tester, quick: '2 players', sideRow: true);
+    await _open(tester);
+    final label = tester.getRect(find.text('YOUR SIDE'));
+    final above = tester.getRect(find.byType(RetroChipSwitch<_Speed>));
+    final own = tester.getRect(find.byType(RetroChipSwitch<int>));
+    expect(own.top - label.bottom, lessThan(label.top - above.bottom));
+  });
 
   testWidgets(
     'at 2× text the rows stack, stay aligned and fit inside the card',

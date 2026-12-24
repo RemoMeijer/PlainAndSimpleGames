@@ -39,6 +39,8 @@ final class GameFrame {
   GameFrame._({
     required this.left,
     required this.right,
+    required this.edgeLeft,
+    required this.edgeRight,
     required this.top,
     required this.bottom,
     required this.area,
@@ -92,6 +94,8 @@ final class GameFrame {
     return GameFrame._(
       left: left,
       right: right,
+      edgeLeft: padding.left,
+      edgeRight: padding.right,
       top: top,
       bottom: bottom,
       area: area,
@@ -113,6 +117,11 @@ final class GameFrame {
 
   /// The insets kept free on each side.
   final double left, right, top, bottom;
+
+  /// What covers the screen at its sides (a cutout, a bar), without the gesture zones: as far
+  /// as a board may reach that leaves drags from those zones to the system
+  /// (`GameScreen.wideBoard`).
+  final double edgeLeft, edgeRight;
 
   /// The board's area: the screen less the insets. Board coordinates start at its top left.
   final Size area;

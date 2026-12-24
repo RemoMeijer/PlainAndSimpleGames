@@ -26,6 +26,7 @@ class RetroChipButton extends StatefulWidget {
     this.alignStart = false,
     this.trailing,
     this.flatInk,
+    this.labelPadding = padding,
     super.key,
   }) : assert(label != null || icon != null, 'a chip shows a label or an icon');
 
@@ -59,6 +60,10 @@ class RetroChipButton extends StatefulWidget {
   /// The ink of a [flat] chip lying on a printed card rather than the table (the default ink,
   /// the chips', is light at night).
   final Color? flatInk;
+
+  /// The room left and right of the label, for a chip in a row too narrow for the usual
+  /// [padding].
+  final double labelPadding;
 
   /// The press, 90 ms ease (§10.6).
   static const pressDuration = Duration(milliseconds: 90);
@@ -195,7 +200,7 @@ class _RetroChipButtonState extends State<RetroChipButton>
                 ),
                 child: Padding(
                   padding: EdgeInsets.symmetric(
-                    horizontal: label == null ? 0 : RetroChipButton.padding,
+                    horizontal: label == null ? 0 : widget.labelPadding,
                   ),
                   child: toEnd
                       ? content

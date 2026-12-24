@@ -500,7 +500,9 @@ section only says how it looks.
 are every game's; `lib/session/game_frame.dart` and `game_screen.dart` build them once:
 
 - **Insets:** on each side the larger of the system's gesture zone and its padding (cutouts,
-  bars) stays free.
+  bars) stays free. Upright a game's board may lie over the side zones when that makes it bigger,
+  as chess's does (PO, December 2026): taps there are the game's, drags that start there stay
+  the system's.
 - **Upright:** a top bar of 78 pt with the status bar in it (lower under a taller status bar,
   taller for large text so the title clears the board): Home at its left, Statistics and
   Settings at its right, 14 pt in and 8 pt above its bottom; the title and the game's status
@@ -643,9 +645,12 @@ the home screen; the app-wide rows appear in every game's menu.
   `press` sound.
 - **The rows are equal.** Row labels are small caps (11 pt / 750 / 0.2 em, `ink`),
   left-aligned in one column; the switches start at the same x in a second column. Every chip
-  is as wide as the widest label of all the chips, so the switches are equally wide. At large
-  text, where a switch no longer fits beside its label, all of them drop under their labels
-  together. A menu taller than the room below the chip (stacked rows on a sideways phone)
+  is as wide as the widest label of all the chips, so the switches are equally wide. Where a
+  switch no longer fits beside its label (large text, three choices), all of them drop under
+  their labels together and fill the card, each switch divided evenly, so both edges line up;
+  a label then lies 6 pt above its switch and 14 pt under the row before it. The card grows for
+  three choices, up to as far from the other side of the screen as its chip is from its own:
+  upright from the Home chip to the settings chip. A menu taller than the room below the chip (stacked rows on a sideways phone)
   stops 10 pt above the bottom of the safe area and scrolls.
 - **Tap the lit one again for Auto.** Look has no Auto chip: with neither Day nor Night lit the
   app follows the system. Tapping the lit chip again turns it off, back to Auto. The Look row
@@ -1006,6 +1011,9 @@ Reused, by role:
 | Move dot, capture ring | `ink` at 24 % | `paper` at 34 % |
 | Check disc, check corner | `red` at 50 %; corner `sd-clash` `#BC3240` | `sd-clash` `#FF8A80` at 55 %; corner solid |
 
+- **Size:** upright the board keeps 8 pt from the screen's sides, a 374 pt board on a 390 pt
+  phone, over the system's gesture zones (§8.1). The side rows and the move list line up with
+  the Home and settings chips, clear of those zones.
 - **Board:** one card like Sudoku's: radius 10, its edge strip (4 pt at a 360 pt board) and the
   resting shadow, on the table. The squares sit in a **printed margin** of 12 pt, so a 360 pt board
   has squares of 42 pt. The eight files and ranks are printed in that margin, centred on their
@@ -1053,7 +1061,7 @@ Reused, by role:
   difference ("+1") in Nunito 800 at 11 pt, `hud-soft`. The thinking mark is in the bot's row.
 - **Move list:** Nunito 700 at 13 pt with tabular figures, moves in `hud`, their numbers in
   `hud-soft`, straight on the table without a card. The newest move is `ink` on a Butter patch,
-  radius 4, in the last move's colour. Upright one line as wide as the board and 24 pt high, 8 pt under
+  radius 4, in the last move's colour. Upright one line as wide as the side rows and 24 pt high, 8 pt under
   the lower side row, between two hairlines (`hud-soft` at 30 %); sideways a table at most 200 pt
   wide under one hairline, rows 24 pt high.
 - **Promotion picker:** opens over the pawn's square as a small printed card like the settings

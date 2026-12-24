@@ -53,10 +53,15 @@ final class SettingsRow<T> {
   /// Gets the value of the chip tapped, also when it is the lit one.
   final ValueChanged<T> onChanged;
 
-  /// The row's switch, its chips [tileWidth] wide. Built here, where [T] is known: the menu
+  /// The row's switch, its chips [tileWidth] wide with [labelPadding] beside their labels, or
+  /// its button, [width] wide. Built here, where [T] is known: the menu
   /// holds rows of several types as `SettingsRow<Object?>`, and reading [onChanged] through
   /// that type would fail its runtime type check.
-  Widget _control(double tileWidth, double width) => switch (onOpen) {
+  Widget _control({
+    required double tileWidth,
+    required double labelPadding,
+    required double width,
+  }) => switch (onOpen) {
     final open? => SizedBox(
       // As wide as the switches (the menu makes room for its text), the › at its far end.
       width: width,
@@ -72,6 +77,7 @@ final class SettingsRow<T> {
       value: value,
       choices: choices,
       tileWidth: tileWidth,
+      labelPadding: labelPadding,
       onChanged: onChanged,
     ),
   };
@@ -196,8 +202,9 @@ class _SettingsButtonState extends State<SettingsButton>
   /// How high: from the menu's top down to the screen's bottom inset, keeping as far from it as
   /// the menu lies below the chip. Stacked rows (large text) can need more on a sideways phone:
   /// the menu then scrolls rather than run off the screen. How wide: from the chip's edge it
-  /// hangs from to [SettingsButton.sideMargin] before the screen's other side; the chip itself
-  /// lies further in where the system keeps gesture zones.
+  /// hangs from to as far from the screen's other side, so that upright a wide card runs from
+  /// the Home chip to this one. A card of the usual width may come closer, up to
+  /// [SettingsButton.sideMargin], where the system's gesture zones push the chip far in.
   Size _roomUnderChip() {
     final chip = _chip.currentContext!.findRenderObject()! as RenderBox;
     final corner = chip.localToGlobal(
@@ -205,11 +212,13 @@ class _SettingsButtonState extends State<SettingsButton>
     );
     final screen = MediaQuery.sizeOf(context);
     final padding = MediaQuery.paddingOf(context);
-    final width = widget.alignRight
-        ? corner.dx - padding.left
-        : screen.width - padding.right - corner.dx;
+    final (toSide, inset) = widget.alignRight
+        ? (corner.dx - padding.left, screen.width - corner.dx)
+        : (screen.width - padding.right - corner.dx, corner.dx);
+    final most = math.max(0.0, toSide - SettingsButton.sideMargin);
+    final even = screen.width - 2 * inset;
     return Size(
-      math.max(0, width - SettingsButton.sideMargin),
+      math.min(most, math.max(SettingsButton.menuWidth, even)),
       math.max(
         0,
         screen.height - padding.bottom - corner.dy - 2 * SettingsButton.drop,
@@ -304,6 +313,12 @@ class SettingsMenu extends StatelessWidget {
   /// The gap between the label column and the switches.
   static const _gap = 12.0;
 
+  /// Stacked: a label lies closer to its own switch than to the row above it.
+  static const _underLabel = 6.0, _stackedGap = 14.0;
+
+  /// Stacked: the least room beside a label in its chip, before the whole switch shrinks.
+  static const _leastPadding = 4.0;
+
   @override
   Widget build(BuildContext context) => CustomPaint(
     painter: PrintedCardPainter(
@@ -387,27 +402,27 @@ class SettingsMenu extends StatelessWidget {
     }
 
     final all = [...game, ...app];
-    // The tile a row's own widest label needs, with the chip's padding and the tracking it adds
-    // on the left.
-    double ownTile(SettingsRow<Object?> row) => [
-      RetroShape.minTouchTarget,
-      for (final choice in row.choices)
-        textWidth(choice.label) +
-            2 * RetroChipButton.padding +
-            style.letterSpacing!,
-    ].reduce(math.max);
+    // A row's widest label, with the tracking the chip adds on its left.
+    double widestLabel(SettingsRow<Object?> row) =>
+        [for (final choice in row.choices) textWidth(choice.label)]
+            .fold(0.0, math.max) +
+        style.letterSpacing!;
     // Every tile of every row is as wide as the widest label, so the switches match.
-    final tile = all.map(ownTile).reduce(math.max);
+    final tile = math.max(
+      RetroShape.minTouchTarget,
+      all.map(widestLabel).reduce(math.max) + 2 * RetroChipButton.padding,
+    );
+    // A button row's chip: its label, the › and the chip's padding.
+    double buttonNeeds(String text) =>
+        textWidth(text) +
+        2 * RetroChipButton.padding +
+        style.letterSpacing! +
+        RetroShape.minTouchTarget;
     final switchWidth = [
       for (final row in all)
         row.choices.length * tile + 2 * RetroChipSwitch.inset,
-      // A button row's chip: its label, the › and the chip's padding.
       for (final row in all)
-        if (row.buttonText case final text?)
-          textWidth(text) +
-              2 * RetroChipButton.padding +
-              style.letterSpacing! +
-              RetroShape.minTouchTarget,
+        if (row.buttonText case final text?) buttonNeeds(text),
     ].reduce(math.max);
     final labelWidth = [for (final row in all) textWidth(row.label)]
         .reduce(math.max);
@@ -421,18 +436,34 @@ class SettingsMenu extends StatelessWidget {
     ].reduce(math.max);
     final width = math.min(room, math.max(SettingsButton.menuWidth, widest));
     final inside = width - 32;
-    // Where that room is too narrow for such a switch (chess's Your side, beside the wide
-    // "2 players"), its own tiles give way first, as far as their labels allow.
-    double tileOf(SettingsRow<Object?> row) {
-      final count = row.choices.length;
-      if (count <= 2) return tile;
-      final share = (inside - 2 * RetroChipSwitch.inset) / count;
-      return share >= tile ? tile : math.max(share, ownTile(row));
+    // At large text, or with three choices, the switches no longer fit beside their labels: all
+    // of them drop under theirs together, each as wide as the card, so both edges line up.
+    final stacked = labelWidth + _gap + switchWidth > inside;
+    Widget controlOf(SettingsRow<Object?> row) {
+      if (!stacked) {
+        return row._control(
+          tileWidth: tile,
+          labelPadding: RetroChipButton.padding,
+          width: switchWidth,
+        );
+      }
+      if (row.buttonText case final text?) {
+        return row._control(
+          tileWidth: tile,
+          labelPadding: RetroChipButton.padding,
+          width: math.max(inside, buttonNeeds(text)),
+        );
+      }
+      final label = widestLabel(row);
+      final share = (inside - 2 * RetroChipSwitch.inset) / row.choices.length;
+      final own = math.max(share, label + 2 * _leastPadding);
+      return row._control(
+        tileWidth: own,
+        labelPadding: math.min(RetroChipButton.padding, (own - label) / 2),
+        width: inside,
+      );
     }
 
-    // At large text the switches no longer fit beside their labels: all of them drop under
-    // theirs together, so they stay aligned.
-    final stacked = labelWidth + _gap + switchWidth > inside;
     Widget row(SettingsRow<Object?> row) {
       // Shrinks if even alone on its line it is too wide (at the largest text).
       final control = ConstrainedBox(
@@ -440,7 +471,7 @@ class SettingsMenu extends StatelessWidget {
         child: FittedBox(
           fit: BoxFit.scaleDown,
           alignment: Alignment.centerLeft,
-          child: row._control(tileOf(row), switchWidth),
+          child: controlOf(row),
         ),
       );
       final text = Semantics(
@@ -452,7 +483,11 @@ class SettingsMenu extends StatelessWidget {
         child: stacked
             ? Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
-                children: [text, const SizedBox(height: 4), control],
+                children: [
+                  text,
+                  const SizedBox(height: _underLabel),
+                  control,
+                ],
               )
             : Row(
                 children: [
@@ -465,7 +500,7 @@ class SettingsMenu extends StatelessWidget {
 
     List<Widget> spaced(List<SettingsRow<Object?>> rows) => [
       for (final (i, r) in rows.indexed) ...[
-        if (i > 0) const SizedBox(height: 8),
+        if (i > 0) SizedBox(height: stacked ? _stackedGap : 8),
         row(r),
       ],
     ];
@@ -478,13 +513,13 @@ class SettingsMenu extends StatelessWidget {
         ...spaced(game),
         // The game's own settings above, the app-wide ones below; no headings.
         if (game.isNotEmpty) ...[
-          const SizedBox(height: 10),
+          SizedBox(height: stacked ? _stackedGap : 10),
           SizedBox(
             height: 1,
             width: double.infinity,
             child: ColoredBox(color: colors.paperEdge),
           ),
-          const SizedBox(height: 10),
+          SizedBox(height: stacked ? _stackedGap : 10),
         ],
         ...spaced(app),
       ],

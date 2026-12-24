@@ -106,8 +106,8 @@ void main() {
     final square = tester.getRect(find.byType(ChessBoard));
     expect(bot.bottom, lessThanOrEqualTo(square.top));
     expect(you.top, greaterThanOrEqualTo(square.bottom));
-    // A 360 pt board on a 390 pt phone (look.md §13.4).
-    expect(square.width, closeTo(360, 1e-6));
+    // A 374 pt board on a 390 pt phone (look.md §13.4).
+    expect(square.width, closeTo(374, 1e-6));
     expect(_enabled(tester, 'Undo'), isFalse);
     expect(find.byType(ThinkingMark), findsNothing);
   });
@@ -663,6 +663,42 @@ void main() {
     expect(find.text('LEVEL 1'), findsOneWidget);
     expect(find.text('DRAWN'), findsWidgets);
     expect(find.text('BEST TIME'), findsNothing);
+  });
+
+  testWidgets("upright the board lies over the system's side zones; what is "
+      'around it lines up with the chips clear of them', (tester) async {
+    final h = await pumpChess(
+      tester,
+      screen: const Size(411, 914),
+      gestures: 30,
+      options: twoPlayers,
+    );
+    await playByTaps(tester, 'a2', 'a4');
+    expect(h.game.groups, hasLength(1), reason: 'a tap in the zone plays');
+    final board = tester.getRect(find.byType(ChessBoard));
+    expect(board.left, closeTo(8, 1e-6));
+    expect(board.right, closeTo(411 - 8, 1e-6));
+    final left = tester.getRect(chip('Home')).left;
+    final right = tester.getRect(chip('Settings')).right;
+    expect(left, 30 + 14);
+    for (final around in [
+      _row('White'),
+      _row('Black'),
+      find.byType(ChessMoveList),
+    ]) {
+      expect(tester.getRect(around).left, closeTo(left, 1e-6));
+      expect(tester.getRect(around).right, closeTo(right, 1e-6));
+    }
+  });
+
+  testWidgets('sideways the board and the rails stay clear of the side zones', (
+    tester,
+  ) async {
+    await pumpChess(tester, screen: const Size(914, 411), gestures: 30);
+    final board = tester.getRect(find.byType(ChessBoard));
+    expect(board.height, closeTo(411 - 20, 1e-6));
+    expect(board.center.dx, closeTo(914 / 2, 1e-6));
+    expect(tester.getRect(chip('Home')).left, greaterThanOrEqualTo(30));
   });
 
   group('fits (sheet §11)', () {

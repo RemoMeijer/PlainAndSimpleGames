@@ -51,11 +51,13 @@ Finder chip(String label) => find.byWidgetPredicate(
 );
 
 /// Shows the chess screen with new games dealt with [options] (the default ones when null)
-/// against [opponent] (the registry's when null).
+/// against [opponent] (the registry's when null). The system keeps [gestures] wide zones at the
+/// sides for its own swipes.
 Future<ChessHarness> pumpChess(
   WidgetTester tester, {
   Size screen = const Size(390, 844),
   EdgeInsets padding = EdgeInsets.zero,
+  double gestures = 0,
   double textScale = 1,
   ChessOptions? options,
   BotOpponent? opponent,
@@ -68,7 +70,8 @@ Future<ChessHarness> pumpChess(
       top: padding.top,
       right: padding.right,
       bottom: padding.bottom,
-    );
+    )
+    ..systemGestureInsets = FakeViewPadding(left: gestures, right: gestures);
   addTearDown(tester.view.reset);
   final storage = AppStorage(Directory.systemTemp.createTempSync('chess'));
   addTearDown(() => storage.directory.deleteSync(recursive: true));

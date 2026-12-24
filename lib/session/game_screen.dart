@@ -57,6 +57,7 @@ class GameScreen extends StatelessWidget {
     this.start,
     this.end,
     this.startOnRight = false,
+    this.wideBoard = false,
     this.inert = false,
     this.ended = false,
     this.win,
@@ -81,6 +82,11 @@ class GameScreen extends StatelessWidget {
   /// Laid over the whole area between the insets; a game that keeps to its box pads it by
   /// [GameFrame.boardBox].
   final Widget board;
+
+  /// Whether the [board] lies over the system's gesture zones at the sides too, up to
+  /// [GameFrame.edgeLeft] and [GameFrame.edgeRight]. It must leave drags that start there to
+  /// the system (docs/ARCHITECTURE.md §8).
+  final bool wideBoard;
 
   /// The title and status, a `GameTitle`.
   final Widget title;
@@ -183,8 +189,8 @@ class GameScreen extends StatelessWidget {
         children: [
           Positioned(
             top: f.top,
-            left: f.left,
-            right: f.right,
+            left: wideBoard ? f.edgeLeft : f.left,
+            right: wideBoard ? f.edgeRight : f.right,
             bottom: f.bottom,
             child: board,
           ),
