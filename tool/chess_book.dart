@@ -178,7 +178,8 @@ Counts countLines(
 }
 
 /// The level 10 search of a single position, with a margin of [maxLoss], so that every move
-/// within it gets an exact score.
+/// within it gets a score of its own, not just a bound. Level 10 prunes, which makes those
+/// scores a little less than exact but the search deeper, and depth is what finds a trap.
 Judged judge(String fen, List<int> codes, int budget) {
   final full = botLevel(10);
   final level = BotLevel(

@@ -25,7 +25,8 @@ final class ChessDeal {
   /// order, frozen forever: the side (only for Random), the bot's seed, its first move. The
   /// first move is the book's when the level and the bot's seed say so ([bookMove], which also
   /// decides the bot's later moves, so the two agree), and one of eight drawn from the `Rng`
-  /// otherwise.
+  /// otherwise. So a new book or level table can change the first move of a seed; a saved game
+  /// keeps its own, because the save holds the deal.
   factory ChessDeal.dealt(ChessOptions o, int seed) {
     if (o.opponent == ChessOpponent.two) return twoPlayers;
     final rng = Rng(seed);

@@ -73,6 +73,7 @@ level; two-player games don't.
   - `history`: the position keys since the last capture, pawn move or loss of a castling right
     (nothing before such a move can repeat), as an immutable chain that each new state extends
     by one node and shares with the state before it.
+  - `line`: the moves that led here, the same kind of chain (the book rule needs them, §8.6).
 - **Position key** (repetition and the bot): 64-bit Zobrist key over board, side to move,
   castling rights and en-passant square. The key table is made once from `Rng` with a fixed
   seed and frozen by a test vector. (Dart `int` is 64-bit on Android and iOS; the app has no
@@ -232,7 +233,8 @@ Each move gets a chance of being overlooked from what makes a move easy or hard 
   clock: `core` has no time, and a budget makes every move reproducible in tests. The deepest
   level is sized so a mid-range phone answers within about 2 s (measured on the emulator and
   a phone, as Minesweeper's cap was). At the other levels the budget often runs out before the
-  last ply is done; then the bot plays from the last ply it finished.
+  last ply is done; then the bot plays from the last ply it finished or,
+  at the levels without a margin, a better move it already found in the one it was on.
 - After the last move it looks at, it follows captures until the position is quiet
   (quiescence). Levels 1–4 follow only the exchange on the square of the last move (taking the
   piece that just moved, and recaptures there), so they misjudge exchanges spread over several
@@ -280,8 +282,9 @@ Each move gets a chance of being overlooked from what makes a move easy or hard 
 - **It answers the player:** the book is looked up by the position on the board, so a book move
   is always a known answer to what the player just played. A player who plays something the
   book doesn't know takes the bot out of the book, and from there it thinks for itself.
-- The tree is turned into a table by position key the first time it is used (microseconds), so
-  a book position reached in another move order is still found.
+- The tree is turned into a table by position key the first time it is used, so a book position
+  reached in another move order is still found. For the whole list that takes some 50 ms on a
+  phone (an estimate from 9 ms on a PC), once per run of the app.
 - **Per level** (PO, 2026-12-11), two numbers: the **chance** that the bot plays from the book
   on a move where it can, and the **depth** (in plies of the game) it may follow it. The higher
   the level, the more often and the deeper; level 10 always, as far as the book goes (§8.8).
