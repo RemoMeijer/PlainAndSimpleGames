@@ -20,6 +20,11 @@ const maxPly = 64;
 
 const _infinity = 32000;
 
+/// How many captures in a row quiescence follows across the whole board; after that only the
+/// exchange on the last square. Ordinary positions settle sooner; without it a board with
+/// many queens would use up the budget before the first ply is done.
+const _wideCaptures = 6;
+
 /// A root move as the last completed search iteration saw it.
 typedef RootScore = ({int move, int score, bool exact});
 
@@ -33,7 +38,8 @@ typedef RootScore = ({int move, int score, bool exact});
 /// order. Below level 10 every score is a function of the position, the last move's square
 /// and the depth alone, so a score inside the search window is exact whatever the window was
 /// (the transposition table takes an entry only at its own depth, and nothing is pruned by
-/// the window): the near-best picks (§8.3) rely on it.
+/// the window): the near-best picks (§8.3) rely on it. The one gap, left for speed: after the
+/// last ply, a stalemated side that is well ahead is taken at its material, not as a draw.
 final class Search {
   Search(ChessState state, this.level, BotSeed seed)
     : board = state.toBoard(),
@@ -171,10 +177,9 @@ final class Search {
   /// margin below the best (§8.3), so the scores within it are exact. Afterwards [bestMove],
   /// [bestScore], [scores] and [depth] tell the result.
   void run() {
-    final moves = List.of(rootMoves);
+    final moves = _likelyFirst(rootMoves);
     bestMove = moves.first;
-    final rootKey = board.key;
-    _pathKeys[0] = rootKey;
+    _pathKeys[0] = board.key;
     for (var d = 1; d <= level.depth; d++) {
       final found = <RootScore>[];
       var best = -_infinity;
@@ -206,8 +211,11 @@ final class Search {
       }
       if (_aborted) {
         // A move that beat the previous best on a full search at the new depth is better than
-        // what the last full iteration knew; the near-best picks need a whole iteration.
-        if (level.margin == 0 && bestIndex > 0) {
+        // what the last full iteration knew; the near-best picks need a whole iteration. When
+        // even the first one was cut short (a board full of queens), its best so far is all
+        // there is.
+        if (bestIndex >= 0 &&
+            (d == 1 || (level.margin == 0 && bestIndex > 0))) {
           bestMove = moves[bestIndex];
           bestScore = best;
         }
@@ -235,6 +243,14 @@ final class Search {
     }
   }
 
+  /// [moves] with the captures of the biggest pieces first, so that a search cut short has
+  /// looked at those.
+  List<int> _likelyFirst(List<int> moves) {
+    _moves.setAll(0, moves);
+    _orderMoves(0, moves.length, 0, 0);
+    return [for (var i = 0; i < moves.length; i++) _pickNext(i, moves.length)];
+  }
+
   /// Exact scores of every root move the bot sees, each by its own full-window search to
   /// [depth] plies: the reference the near-best picks are checked against (sheet §13).
   List<RootScore> fullWindowScores(int depth) {
@@ -258,8 +274,8 @@ final class Search {
     ];
   }
 
-  /// Whether the position at [ply] is a draw by the fifty-move rule or because it repeats one
-  /// of the game (once is enough inside a search).
+  /// Whether the position at [ply] repeats an earlier one: a draw (once is enough inside a
+  /// search).
   ///
   /// Only level 10 also counts a repeat of a position earlier in the line being searched:
   /// that makes a score depend on the way the search came to a position, and the near-best
@@ -267,7 +283,6 @@ final class Search {
   /// root and the game's positions are the same for every line, so they count everywhere.
   bool _repeats(int ply) {
     final quiet = board.quiet;
-    if (quiet >= 100) return true;
     final key = board.key;
     if (level.prune) {
       for (var back = 2; back <= quiet && back <= ply; back += 2) {
@@ -285,8 +300,14 @@ final class Search {
 
   int _search(int depth, int ply, int alpha, int beta, int lastTo) {
     _pathKeys[ply] = board.key;
-    if (_repeats(ply)) return 0;
     final inCheck = board.inCheck;
+    if (_repeats(ply)) return 0;
+    if (board.quiet >= 100) {
+      // The fifty-move draw, unless the hundredth ply mated (sheet §6).
+      final mated =
+          inCheck && board.generate(_moves, ply * maxMoves) == ply * maxMoves;
+      return mated ? -mateScore + ply : 0;
+    }
     if (inCheck) depth++;
     if (depth <= 0 || ply >= maxPly) {
       return _quiesce(ply, alpha, beta, lastTo);
@@ -296,7 +317,9 @@ final class Search {
       return 0;
     }
 
-    final key = _tagLast ? board.key ^ _lastTags[lastTo + 1] : board.key;
+    var key = _tagLast ? board.key ^ _lastTags[lastTo + 1] : board.key;
+    // Where a line could still reach the fifty-move draw, how far away it is decides the score.
+    if (board.quiet > 100 - maxPly) key ^= roll(_quietTag, board.quiet, 0);
     final slot = key & _ttMask;
     var ttMove = 0;
     if (_ttKeys[slot] == key) {
@@ -387,9 +410,13 @@ final class Search {
 
   /// Captures until the position is quiet (§8.4): every capture and queen promotion at the
   /// levels with full quiescence, only the exchange on the last move's square below. In
-  /// check, every way out. Captures that give up the taker for less on a defended square are
-  /// left out: they only lose.
-  int _quiesce(int ply, int alpha, int beta, int lastTo) {
+  /// check, every way out. [captures] counts the plies since quiescence began.
+  ///
+  /// A capture that gives up the taker for less on a defended square mostly loses and is left
+  /// out. Not so on the last move's square, at the levels whose scores know that square: a
+  /// queen may well take a defended knight there when another piece backs her up, and the bot
+  /// must never overlook that its moved piece can be taken (§8.2).
+  int _quiesce(int ply, int alpha, int beta, int lastTo, [int captures = 0]) {
     _pathKeys[ply] = board.key;
     if (++nodes > budget) {
       _aborted = true;
@@ -408,7 +435,7 @@ final class Search {
     if (inCheck && ply >= maxPly) return _evaluator.evaluate(board);
 
     final sq = board.squares;
-    final full = level.fullQuiescence;
+    final full = level.fullQuiescence && captures < _wideCaptures;
     // Keep only the moves quiescence looks at, scored for order.
     var kept = base;
     for (var i = base; i < end; i++) {
@@ -424,8 +451,7 @@ final class Search {
         }
         if ((move >> 12) & 7 != 0 && !queening) continue;
         final taker = sq[move & 63] & 7;
-        if (pieceValues[taker] > pieceValues[victim] + 50 &&
-            board.isAttacked(to, byWhite: !board.whiteToMove)) {
+        if ((to != lastTo || !_tagLast) && _givesUp(taker, victim, to)) {
           continue;
         }
       }
@@ -440,7 +466,8 @@ final class Search {
       final move = _pickNext(i, end);
       if (overlook != null && !_sees(overlook, move, lastTo)) continue;
       board.make(move);
-      final score = -_quiesce(ply + 1, -beta, -alpha, (move >> 6) & 63);
+      final to = (move >> 6) & 63;
+      final score = -_quiesce(ply + 1, -beta, -alpha, to, captures + 1);
       board.unmake();
       if (_aborted) return 0;
       if (score > best) {
@@ -456,9 +483,16 @@ final class Search {
     return best;
   }
 
+  /// Whether [taker] taking [victim] on [to] is worth clearly more than it takes and can be
+  /// taken back there.
+  bool _givesUp(int taker, int victim, int to) =>
+      pieceValues[taker] > pieceValues[victim] + 50 &&
+      board.isAttacked(to, byWhite: !board.whiteToMove);
+
   /// Scores the moves at `base ..< end` for order: the table's move first, then captures by
   /// the value of the piece taken (cheapest taker first) and queen promotions, then the two
-  /// killer moves of this ply, then the rest by their history.
+  /// killer moves of this ply, then captures that give up the taker for less, then the rest by
+  /// their history.
   void _orderMoves(int base, int end, int ttMove, int ply) {
     final sq = board.squares;
     final killer1 = _killers[2 * ply];
@@ -472,8 +506,8 @@ final class Search {
       if (move == ttMove) {
         score = 1 << 30;
       } else if (victim != empty || (move >> 12) & 7 == 4) {
-        score =
-            (1 << 24) + victim * 64 - (sq[from] & 7) + ((move >> 12) & 7) * 8;
+        final rank = _givesUp(sq[from] & 7, victim, to) ? 1 << 21 : 1 << 24;
+        score = rank + victim * 64 - (sq[from] & 7) + ((move >> 12) & 7) * 8;
       } else if (move == killer1) {
         score = (1 << 22) + 1;
       } else if (move == killer2) {
@@ -513,7 +547,7 @@ final class Search {
     }
     final at = (move & 63) << 6 | (move >> 6) & 63;
     final value = _history[at] + depth * depth;
-    _history[at] = value < (1 << 21) ? value : 1 << 21;
+    _history[at] = value < (1 << 20) ? value : 1 << 20;
   }
 
   /// Mate scores are stored as distances from the node, not from the root, so an entry fits
@@ -534,6 +568,10 @@ final class Search {
 const _exact = 0;
 const _lowerBound = 1;
 const _upperBound = 2;
+
+/// Mixed with the count of quiet plies into a position's key for the table near the fifty-move
+/// limit.
+const _quietTag = 0x50F1F7;
 
 /// Mixed into a position's key for the table when scores depend on the last move's square:
 /// one value per square, and one for no last move.

@@ -51,21 +51,33 @@ bool forcesMateInTwo(ChessState s, ChessMove m) {
   final board = s.toBoard();
   board.make(board.withFlags(m.code));
   if (isMate(board)) return true;
-  final replies = Int32List(maxMoves);
-  final count = board.generate(replies, 0);
-  if (count == 0) return false;
-  final mates = Int32List(maxMoves);
-  for (var i = 0; i < count; i++) {
-    board.make(replies[i]);
-    final n = board.generate(mates, 0);
-    var found = false;
-    for (var j = 0; j < n && !found; j++) {
-      board.make(mates[j]);
-      found = isMate(board);
-      board.unmake();
-    }
+  return _matedWithin(board, 1);
+}
+
+/// Whether the side to move in [board] forces mate within [moves] of its own moves, by trying
+/// everything.
+bool matesWithin(Board board, int moves) {
+  final mine = Int32List(maxMoves);
+  final n = board.generate(mine, 0);
+  for (var i = 0; i < n; i++) {
+    board.make(mine[i]);
+    final forced =
+        isMate(board) || (moves > 1 && _matedWithin(board, moves - 1));
     board.unmake();
-    if (!found) return false;
+    if (forced) return true;
   }
-  return true;
+  return false;
+}
+
+/// Whether every move of the side to move lets the other side mate within [moves].
+bool _matedWithin(Board board, int moves) {
+  final replies = Int32List(maxMoves);
+  final n = board.generate(replies, 0);
+  for (var i = 0; i < n; i++) {
+    board.make(replies[i]);
+    final forced = matesWithin(board, moves);
+    board.unmake();
+    if (!forced) return false;
+  }
+  return n > 0;
 }
