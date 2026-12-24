@@ -94,7 +94,9 @@ Chess has no random position. What the deal holds is the game's random choices, 
   1. the player's side, `nextInt(2)` (0 = White), only when Your side is Random;
   2. `bot`: `nextUint32()`, the bot's own seed for this game (its blind spots and its taste,
      §8.2, §8.5);
-  3. when the bot has White, its **first move**, by the book rule of §8.6 **[C13]**.
+  3. when the bot has White, its **first move**, by the book rule of §8.6 **[C13]**: the
+     book's answer for the start position (level, `bot` seed), and only when there is none,
+     one of the eight moves drawn from the same `Rng`.
 
   JSON: `{"side": "white", "bot": 3141592653}` or `{"side": "black", "bot": 3141592653,
   "first": 1804}` (1804 = e2–e4, §5).
@@ -286,9 +288,10 @@ Each move gets a chance of being overlooked from what makes a move easy or hard 
   who has run out of theory. A weak bot drifts out of the opening early; a strong one plays it
   through.
 - Among the book moves of a position it picks by weight.
-- **The bot's first move as White** (in the deal, §4) follows the same rule, drawn from the
-  deal's `Rng`: a book move by weight when the level's chance says so, otherwise one of e4, d4,
-  c4, Nf3, e3, d3, Nc3, g3 evenly (and then out of the book for the game).
+- **The bot's first move as White** (in the deal, §4) follows the same rule, with the same
+  rolls from the `bot` seed as every later turn, so the two never disagree: a book move by
+  weight when the level's chance says so, otherwise one of e4, d4, c4, Nf3, e3, d3, Nc3, g3
+  evenly, drawn from the deal's `Rng` (and then out of the book for the game).
 
 ### 8.7 Pace
 

@@ -1,4 +1,8 @@
 import 'package:plainsimplegames_core/engine/rng.dart';
+import 'package:plainsimplegames_core/games/chess/book.dart';
+import 'package:plainsimplegames_core/games/chess/bot/levels.dart';
+import 'package:plainsimplegames_core/games/chess/bot/opening.dart';
+import 'package:plainsimplegames_core/games/chess/bot/seed.dart';
 import 'package:plainsimplegames_core/games/chess/deal.dart';
 import 'package:plainsimplegames_core/games/chess/fen.dart';
 import 'package:plainsimplegames_core/games/chess/options.dart';
@@ -9,32 +13,69 @@ import 'fixtures.dart';
 ChessOptions _bot(ChessSidePick side, {int level = 3}) =>
     ChessOptions(opponent: ChessOpponent.bot, level: level, side: side);
 
-/// Frozen: these freeze the deal's draw order (sheet §4) and the `Rng` use. Until the opening
-/// book (#154) the level doesn't change a deal, so one table holds for every level band; with
-/// the book, the bot's first move depends on the level and the Black rows are frozen anew per
-/// band. A saved game keeps its own deal, so a change here breaks no save, but it must be on
-/// purpose.
+/// Frozen: these freeze the deal's draw order (sheet §4), the `Rng` use and, for the bot as
+/// White, the book's answer, which depends on the level: one table per level band. A saved
+/// game keeps its own deal, so a change here breaks no save, but it must be on purpose (a new
+/// book changes the Black rows).
+const _white = {
+  0: {'side': 'white', 'bot': 1203932051},
+  1: {'side': 'white', 'bot': 2607537577},
+  7: {'side': 'white', 'bot': 2757016003},
+  42: {'side': 'white', 'bot': 2707161783},
+  4294967295: {'side': 'white', 'bot': 406254218},
+};
+
 const _vectors = {
-  ChessSidePick.white: {
-    0: {'side': 'white', 'bot': 1203932051},
-    1: {'side': 'white', 'bot': 2607537577},
-    7: {'side': 'white', 'bot': 2757016003},
-    42: {'side': 'white', 'bot': 2707161783},
-    4294967295: {'side': 'white', 'bot': 406254218},
+  1: {
+    ChessSidePick.white: _white,
+    ChessSidePick.black: {
+      0: {'side': 'black', 'bot': 1203932051, 'first': 1422},
+      1: {'side': 'black', 'bot': 2607537577, 'first': 1804},
+      7: {'side': 'black', 'bot': 2757016003, 'first': 1674},
+      42: {'side': 'black', 'bot': 2707161783, 'first': 1739},
+      4294967295: {'side': 'black', 'bot': 406254218, 'first': 1674},
+    },
+    ChessSidePick.random: {
+      0: {'side': 'black', 'bot': 3113183783, 'first': 1153},
+      1: {'side': 'black', 'bot': 204602440, 'first': 1422},
+      7: {'side': 'black', 'bot': 1815248828, 'first': 1227},
+      42: {'side': 'black', 'bot': 2068313097, 'first': 1804},
+      4294967295: {'side': 'white', 'bot': 1097992594},
+    },
   },
-  ChessSidePick.black: {
-    0: {'side': 'black', 'bot': 1203932051, 'first': 1422},
-    1: {'side': 'black', 'bot': 2607537577, 'first': 1804},
-    7: {'side': 'black', 'bot': 2757016003, 'first': 1292},
-    42: {'side': 'black', 'bot': 2707161783, 'first': 1739},
-    4294967295: {'side': 'black', 'bot': 406254218, 'first': 1674},
+  5: {
+    ChessSidePick.white: _white,
+    ChessSidePick.black: {
+      0: {'side': 'black', 'bot': 1203932051, 'first': 1422},
+      1: {'side': 'black', 'bot': 2607537577, 'first': 1739},
+      7: {'side': 'black', 'bot': 2757016003, 'first': 1674},
+      42: {'side': 'black', 'bot': 2707161783, 'first': 1739},
+      4294967295: {'side': 'black', 'bot': 406254218, 'first': 1674},
+    },
+    ChessSidePick.random: {
+      0: {'side': 'black', 'bot': 3113183783, 'first': 1804},
+      1: {'side': 'black', 'bot': 204602440, 'first': 1804},
+      7: {'side': 'black', 'bot': 1815248828, 'first': 1227},
+      42: {'side': 'black', 'bot': 2068313097, 'first': 1804},
+      4294967295: {'side': 'white', 'bot': 1097992594},
+    },
   },
-  ChessSidePick.random: {
-    0: {'side': 'black', 'bot': 3113183783, 'first': 1153},
-    1: {'side': 'black', 'bot': 204602440, 'first': 1422},
-    7: {'side': 'black', 'bot': 1815248828, 'first': 1227},
-    42: {'side': 'black', 'bot': 2068313097, 'first': 1804},
-    4294967295: {'side': 'white', 'bot': 1097992594},
+  10: {
+    ChessSidePick.white: _white,
+    ChessSidePick.black: {
+      0: {'side': 'black', 'bot': 1203932051, 'first': 1804},
+      1: {'side': 'black', 'bot': 2607537577, 'first': 1739},
+      7: {'side': 'black', 'bot': 2757016003, 'first': 1674},
+      42: {'side': 'black', 'bot': 2707161783, 'first': 1674},
+      4294967295: {'side': 'black', 'bot': 406254218, 'first': 1739},
+    },
+    ChessSidePick.random: {
+      0: {'side': 'black', 'bot': 3113183783, 'first': 1804},
+      1: {'side': 'black', 'bot': 204602440, 'first': 1804},
+      7: {'side': 'black', 'bot': 1815248828, 'first': 1739},
+      42: {'side': 'black', 'bot': 2068313097, 'first': 1804},
+      4294967295: {'side': 'white', 'bot': 1097992594},
+    },
   },
 };
 
@@ -42,8 +83,8 @@ void main() {
   test(
     'deal vectors: fixed seeds give frozen deals per side and level band',
     () {
-      for (final MapEntry(key: side, value: bySeed) in _vectors.entries) {
-        for (final level in [1, 5, 10]) {
+      for (final MapEntry(key: level, value: bySide) in _vectors.entries) {
+        for (final MapEntry(key: side, value: bySeed) in bySide.entries) {
           for (final MapEntry(key: seed, value: frozen) in bySeed.entries) {
             expect(
               rules.encodeDeal(rules.deal(_bot(side, level: level), seed)),
@@ -65,7 +106,14 @@ void main() {
         final deal = rules.deal(_bot(ChessSidePick.random), seed);
         expect(deal.side, side);
         expect(deal.bot, rng.nextUint32());
-        if (side == ChessSide.black) expect(deal.first, openingMove(rng));
+        if (side == ChessSide.black) {
+          final state = fromFen(startFen, human: ChessSide.black);
+          expect(
+            deal.first,
+            bookMove(state, botLevel(3), BotSeed(deal.bot), chessBook) ??
+                openingMove(rng),
+          );
+        }
         expect(
           rules.deal(_bot(ChessSidePick.white), seed).bot,
           Rng(seed).nextUint32(),
@@ -75,11 +123,11 @@ void main() {
   );
 
   test(
-    'the bot opens with one of the eight moves of sheet §8.6, each of them',
+    'out of the book the bot opens with one of the eight moves of sheet §8.6, '
+    'each of them',
     () {
       final seen = {
-        for (var seed = 0; seed < 200; seed++)
-          rules.deal(_bot(ChessSidePick.black), seed).first!.code,
+        for (var seed = 0; seed < 200; seed++) openingMove(Rng(seed)).code,
       };
       expect(seen, {
         for (final m in 'e2e4 d2d4 c2c4 g1f3 e2e3 d2d3 b1c3 g2g3'.split(' '))
@@ -145,7 +193,8 @@ void main() {
 
     test('the bot as White has played its first move', () {
       final options = _bot(ChessSidePick.black);
-      final s = rules.start(options, rules.deal(options, 1));
+      final deal = rules.decodeDeal({'side': 'black', 'bot': 5, 'first': 1804});
+      final s = rules.start(options, deal);
       expect(
         fenOf(s.toBoard()),
         'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1',

@@ -1,6 +1,12 @@
 import '../../engine/rng.dart';
+import 'book.dart';
+import 'bot/levels.dart';
+import 'bot/opening.dart';
+import 'bot/seed.dart';
+import 'fen.dart';
 import 'move.dart';
 import 'options.dart';
+import 'state.dart';
 
 /// A chess deal (docs/games/chess.md §4): the game's random choices, made once. Chess has no
 /// random position, so this is only who plays which side, the bot's own seed and, when the bot
@@ -16,7 +22,10 @@ final class ChessDeal {
   static const twoPlayers = ChessDeal._();
 
   /// The deal for [o] from [seed] (sheet §4): against the bot, drawn from `Rng(seed)` in this
-  /// order, frozen forever: the side (only for Random), the bot's seed, its first move.
+  /// order, frozen forever: the side (only for Random), the bot's seed, its first move. The
+  /// first move is the book's when the level and the bot's seed say so ([bookMove], which also
+  /// decides the bot's later moves, so the two agree), and one of eight drawn from the `Rng`
+  /// otherwise.
   factory ChessDeal.dealt(ChessOptions o, int seed) {
     if (o.opponent == ChessOpponent.two) return twoPlayers;
     final rng = Rng(seed);
@@ -29,7 +38,9 @@ final class ChessDeal {
     return ChessDeal._(
       side: side,
       bot: bot,
-      first: side == ChessSide.black ? openingMove(rng) : null,
+      first: side == ChessSide.black
+          ? _bookOpening(o.level, bot) ?? openingMove(rng)
+          : null,
     );
   }
 
@@ -79,10 +90,16 @@ final class ChessDeal {
   };
 }
 
-/// The bot's first move as White. Sheet §8.6 makes it a book move by weight when the level's
-/// book chance says so, and one of these eight evenly otherwise; until the book exists (#154)
-/// it is always one of the eight. When the book lands, the frozen deals of games where the bot
-/// has White change, so their vectors get frozen again; saved games keep their own deal.
+/// The book move the bot opens with at [level] with [seed], or null when it isn't playing
+/// from the book.
+ChessMove? _bookOpening(int level, int seed) => bookMove(
+  ChessState.of(boardFromFen(startFen), human: ChessSide.black),
+  botLevel(level),
+  BotSeed(seed),
+  chessBook,
+);
+
+/// The bot's first move as White when it isn't a book move (sheet §8.6): one of eight, evenly.
 ChessMove openingMove(Rng rng) =>
     _openingMoves[rng.nextInt(_openingMoves.length)];
 

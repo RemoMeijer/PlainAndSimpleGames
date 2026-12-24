@@ -2,6 +2,7 @@
 library;
 
 import '../board.dart';
+import '../book.dart';
 import '../move.dart';
 import '../state.dart';
 import 'levels.dart';
@@ -69,7 +70,7 @@ BotThought botThink(
 }) {
   final settings = botLevel(level);
   final botSeed = BotSeed(seed);
-  final fromBook = bookMove(state, settings, botSeed, book ?? standInBook);
+  final fromBook = bookMove(state, settings, botSeed, book ?? chessBook);
   if (fromBook != null) {
     return BotThought(move: fromBook, source: BotSource.book);
   }
