@@ -50,7 +50,12 @@ class ChessPromotionOverlay extends StatelessWidget {
             dimension: board,
             child: CustomSingleChildLayout(
               delegate: _OverSquare(square),
-              child: ChessPromotionPicker(white: white, onPick: onPick),
+              // A board narrower than the card (a small phone sideways, a split screen) gets a
+              // smaller card: what hangs over the board's side would take no taps.
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: ChessPromotionPicker(white: white, onPick: onPick),
+              ),
             ),
           ),
         ),

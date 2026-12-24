@@ -98,7 +98,7 @@ void paintPieceShadows(
 }
 
 /// One piece as a widget, filling its box, without a shadow: the promotion card's choices and
-/// (later) the captured pieces beside the board.
+/// the captured pieces beside the board.
 class ChessPieceView extends StatelessWidget {
   const ChessPieceView({required this.piece, required this.size, super.key});
 

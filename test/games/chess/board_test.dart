@@ -83,6 +83,7 @@ Widget _host(
   Brightness brightness = Brightness.light,
   bool reducedMotion = false,
   EdgeInsets gestureInsets = EdgeInsets.zero,
+  double side = _side,
 }) => MediaQuery(
   data: MediaQueryData(
     size: const Size(400, 800),
@@ -96,7 +97,7 @@ Widget _host(
     child: Overlay.wrap(
       child: Align(
         alignment: Alignment.topLeft,
-        child: SizedBox.square(dimension: _side, child: board),
+        child: SizedBox.square(dimension: side, child: board),
       ),
     ),
   ),
@@ -110,6 +111,7 @@ Future<_Log> _pump(
   bool enabled = true,
   bool reducedMotion = false,
   EdgeInsets gestureInsets = EdgeInsets.zero,
+  double side = _side,
 }) async {
   final log = _Log();
   await tester.pumpWidget(
@@ -117,14 +119,15 @@ Future<_Log> _pump(
       _Game(_fen(fen), log, flipped: flipped, enabled: enabled),
       reducedMotion: reducedMotion,
       gestureInsets: gestureInsets,
+      side: side,
     ),
   );
   return log;
 }
 
 /// Where [square] lies on screen (the board is at the top left).
-Offset _at(String square, {bool flipped = false}) =>
-    ChessBoardGeometry(_side, flipped: flipped).squareRect(_sq(square)).center;
+Offset _at(String square, {bool flipped = false, double side = _side}) =>
+    ChessBoardGeometry(side, flipped: flipped).squareRect(_sq(square)).center;
 
 Finder _chip(String label) => find.byWidgetPredicate(
   (w) => w is RetroChipButton && w.semanticLabel == label,
@@ -304,6 +307,51 @@ void main() {
       await tester.tap(_chip('Queen'));
       await tester.pumpAndSettle();
       expect(log.moves, [_move('e7', 'd8', promotion: promoteToQueen)]);
+    });
+
+    // A small phone sideways has a board of 212 pt, a split screen about 200.
+    for (final side in [200.0, 212.0, 236.0]) {
+      testWidgets('on a board of $side pt every piece can still be picked', (
+        tester,
+      ) async {
+        for (final (label, promotion) in [
+          ('Queen', promoteToQueen),
+          ('Rook', promoteToRook),
+          ('Bishop', promoteToBishop),
+          ('Knight', promoteToKnight),
+        ]) {
+          await tester.pumpWidget(const SizedBox());
+          final log = await _pump(tester, _promotion, side: side);
+          await tester.tapAt(_at('e7', side: side));
+          await tester.pump();
+          await tester.tapAt(_at('e8', side: side));
+          await tester.pumpAndSettle();
+          expect(tester.takeException(), isNull, reason: label);
+          final card = tester.getRect(find.byType(ChessPromotionPicker));
+          expect(card.right, lessThanOrEqualTo(side + 1e-6));
+          await tester.tap(_chip(label));
+          await tester.pumpAndSettle();
+          expect(log.moves, [_move('e7', 'e8', promotion: promotion)]);
+        }
+      });
+    }
+
+    testWidgets('it goes when the position changes under it', (tester) async {
+      Widget on(ChessState state) => _host(
+        ChessBoard(state: state, onMove: (_) => fail('no move'), enabled: true),
+      );
+      await tester.pumpWidget(on(_fen(_promotion)));
+      await tester.tapAt(_at('e7'));
+      await tester.pump();
+      await tester.tapAt(_at('e8'));
+      await tester.pumpAndSettle();
+      expect(find.byType(ChessPromotionPicker), findsOneWidget);
+      // As Undo with another finger does: the board is given a new state while the card is up.
+      await tester.pumpWidget(on(_fen(_check)));
+      expect(tester.takeException(), isNull);
+      expect(find.byType(ChessPromotionPicker), findsNothing);
+      await tester.pumpAndSettle();
+      expect(find.byType(ModalBarrier), findsNothing);
     });
   });
 

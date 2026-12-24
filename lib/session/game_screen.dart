@@ -139,6 +139,7 @@ class GameScreen extends StatelessWidget {
     final settingsChip = IgnorePointer(
       ignoring: inert,
       child: SettingsButton(
+        inert: inert,
         settings: settings,
         gameRows: settingsRows,
         alignRight: !f.sideways,

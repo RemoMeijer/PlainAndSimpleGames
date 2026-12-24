@@ -150,7 +150,10 @@ class _ChessBoardState extends State<ChessBoard> with TickerProviderStateMixin {
     _held.value = null;
     if (_promotion != null) {
       _promotion = null;
-      _portal.hide();
+      // This runs during a build, where a portal can't be hidden; until then it shows nothing.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && _promotion == null) _portal.hide();
+      });
     }
   }
 

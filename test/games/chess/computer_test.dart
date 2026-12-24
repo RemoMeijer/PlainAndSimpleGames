@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:plainsimplegames/games/chess/computer.dart';
+import 'package:plainsimplegames_core/games/chess/book.dart';
 import 'package:plainsimplegames_core/games/chess/deal.dart';
 import 'package:plainsimplegames_core/games/chess/fen.dart';
 import 'package:plainsimplegames_core/games/chess/move.dart';
@@ -74,11 +75,19 @@ void main() {
     test('the same position and move wait the same; others vary', () {
       final start = _fen(startFen);
       final moves = _rules.legalMoves(start);
+      final known = {for (final m in chessBook.movesAt(start.key)) m.move};
       final waits = {for (final m in moves) _ms(start, m)};
       for (final m in moves) {
         expect(_ms(start, m), _ms(start, m));
-        expect(_ms(start, m), inInclusiveRange(900, 1500));
+        // An opening move from the book comes quickly too.
+        expect(
+          _ms(start, m),
+          known.contains(m)
+              ? inInclusiveRange(500, 800)
+              : inInclusiveRange(900, 1500),
+        );
       }
+      expect(known, contains(_move('e2', 'e4')));
       expect(waits.length, greaterThan(5));
     });
   });

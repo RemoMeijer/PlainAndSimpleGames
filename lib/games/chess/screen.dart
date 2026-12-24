@@ -63,6 +63,7 @@ class _ChessScreenState extends State<ChessScreen> {
   /// new game is not.
   late List<List<ChessMove>> _groups;
   late ChessState _shown;
+  late Outcome _outcome;
   late int _shownSeed;
 
   @override
@@ -83,6 +84,7 @@ class _ChessScreenState extends State<ChessScreen> {
   void _remember(List<List<ChessMove>> groups) {
     _groups = groups;
     _shown = _game.state;
+    _outcome = _game.outcome;
     _shownSeed = _game.seed;
   }
 
@@ -93,7 +95,20 @@ class _ChessScreenState extends State<ChessScreen> {
         widget.sound.play(effect);
       }
     }
+    if (_outcome == Outcome.playing && _game.outcome != Outcome.playing) {
+      _closeCards();
+    }
     setState(() => _remember(groups));
+  }
+
+  /// Closes a question, the level card or the statistics when the bot's move ends the game
+  /// under them: the result is the one card over the table (look.md §8.8), and a question like
+  /// "This game isn't finished" is no longer true. Closing one answers no. The settings menu
+  /// closes itself (`GameScreen.inert`).
+  void _closeCards() {
+    final screen = ModalRoute.of(context);
+    if (screen == null || !screen.isActive || screen.isCurrent) return;
+    Navigator.of(context).popUntil((route) => route == screen);
   }
 
   void _onThinking() => setState(() {});

@@ -97,6 +97,7 @@ class SettingsButton extends StatefulWidget {
     required this.alignRight,
     this.label,
     this.alignStart = false,
+    this.inert = false,
     super.key,
   });
 
@@ -114,6 +115,10 @@ class SettingsButton extends StatefulWidget {
 
   /// See [RetroChipButton.alignStart].
   final bool alignStart;
+
+  /// Whether another card is up. An open menu closes when this turns true (§8.8): a game's bot
+  /// can end the game while the player is in the menu.
+  final bool inert;
 
   /// Opening, and closing the same way backwards (§8.6).
   static const openDuration = Duration(milliseconds: 160);
@@ -157,6 +162,16 @@ class _SettingsButtonState extends State<SettingsButton>
 
   /// The most room the menu may take, worked out as it opens.
   Size _room = Size.infinite;
+
+  @override
+  void didUpdateWidget(SettingsButton old) {
+    super.didUpdateWidget(old);
+    if (!widget.inert || old.inert) return;
+    // Not during the build: the overlay's portal can't be hidden there.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && widget.inert && _isOpen) _toggle();
+    });
+  }
 
   @override
   void dispose() {

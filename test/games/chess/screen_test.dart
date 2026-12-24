@@ -2,12 +2,15 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:plainsimplegames/games/chess/board.dart';
 import 'package:plainsimplegames/games/chess/computer.dart';
+import 'package:plainsimplegames/games/chess/screen.dart';
 import 'package:plainsimplegames/games/chess/side_row.dart';
 import 'package:plainsimplegames/platform/sound.dart';
 import 'package:plainsimplegames/retro/chip_button.dart';
 import 'package:plainsimplegames/session/game_title.dart';
 import 'package:plainsimplegames/session/opponent.dart';
 import 'package:plainsimplegames/session/win_card.dart';
+import 'package:plainsimplegames/session/settings_menu.dart';
+import 'package:plainsimplegames/session/stats_panel.dart';
 import 'package:plainsimplegames_core/engine/rules.dart';
 import 'package:plainsimplegames_core/games/chess/deal.dart';
 import 'package:plainsimplegames_core/games/chess/fen.dart';
@@ -388,6 +391,83 @@ void main() {
       expect(find.text('CHECKMATE'), findsOneWidget);
       expect(find.text('You lost'), findsOneWidget);
       expect(find.text('2'), findsOneWidget);
+    });
+  });
+
+  group("the bot's mate closes what the player has open", () {
+    /// Plays into Fool's Mate, opens a card with [open] while the bot waits with its mate, and
+    /// lets it play.
+    Future<ChessHarness> mated(
+      WidgetTester tester,
+      Future<void> Function() open,
+    ) async {
+      final asked = <ChessMove>[];
+      final h = await pumpChess(
+        tester,
+        screen: const Size(412, 915),
+        opponent: Opponent(
+          toMove: chessBotToMove,
+          move: _foolsMate,
+          pace: (state, reply) {
+            asked.add(reply);
+            return Duration(seconds: asked.length == 1 ? 0 : 60);
+          },
+        ),
+      );
+      await playByTaps(tester, 'f2', 'f3');
+      await untilBotAnswers(tester, () => asked.length == 1);
+      await tester.pumpAndSettle();
+      await playByTaps(tester, 'g2', 'g4');
+      await untilBotAnswers(tester, () => asked.length == 2);
+      await open();
+      await tester.pumpAndSettle();
+      expect(h.game.outcome, Outcome.playing);
+      await tester.pump(const Duration(seconds: 60));
+      await tester.pumpAndSettle();
+      expect(h.game.outcome, Outcome.lost);
+      expect(find.byType(ChessScreen), findsOneWidget);
+      expect(find.text('You lost'), findsOneWidget);
+      return h;
+    }
+
+    testWidgets('the settings menu', (tester) async {
+      await mated(tester, () async {
+        await tester.tap(chip('Settings'));
+        await tester.pumpAndSettle();
+        expect(find.byType(SettingsMenu), findsOneWidget);
+      });
+      expect(find.byType(SettingsMenu), findsNothing);
+    });
+
+    testWidgets('the question of New game, as a no', (tester) async {
+      final h = await mated(tester, () async {
+        await tester.tap(chip('New game'));
+        await tester.pumpAndSettle();
+        expect(find.text(_question), findsOneWidget);
+      });
+      expect(find.text(_question), findsNothing);
+      expect(h.game.seed, 0, reason: 'no new game was dealt');
+    });
+
+    testWidgets('the level card, changing nothing', (tester) async {
+      final h = await mated(tester, () async {
+        await _setting(tester, 'Level 3. Choose another');
+        await tester.tap(chip('Higher level'));
+        await tester.pump();
+        expect(chip('Apply'), findsOneWidget);
+      });
+      expect(chip('Apply'), findsNothing);
+      expect(h.settings.optionsFor(h.game.rules).level, 3);
+      expect(h.game.seed, 0);
+    });
+
+    testWidgets('the statistics', (tester) async {
+      await mated(tester, () async {
+        await tester.tap(chip('Statistics'));
+        await tester.pumpAndSettle();
+        expect(find.byType(StatsPanel), findsOneWidget);
+      });
+      expect(find.byType(StatsPanel), findsNothing);
     });
   });
 
