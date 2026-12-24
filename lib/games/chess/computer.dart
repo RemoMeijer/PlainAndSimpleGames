@@ -1,4 +1,5 @@
 import 'package:plainsimplegames_core/engine/rng.dart';
+import 'package:plainsimplegames_core/games/chess/bot/bot.dart';
 import 'package:plainsimplegames_core/games/chess/deal.dart';
 import 'package:plainsimplegames_core/games/chess/move.dart';
 import 'package:plainsimplegames_core/games/chess/options.dart';
@@ -30,11 +31,7 @@ ChessMove chessComputerMove(
   ChessOptions options,
   ChessDeal deal,
   ChessState state,
-) {
-  // A stand-in until the bot lands (#149); swap this line for
-  // `return botMove(state, level: options.level, seed: deal.bot);` from bot/bot.dart.
-  return _rules.legalMoves(state).first;
-}
+) => botMove(state, level: options.level, seed: deal.bot);
 
 /// How long the bot takes at least for [move] in [state] (sheet §8.7): about 0.5–0.8 s for a
 /// forcing move (a capture, a check, a way out of check), which a person also plays quickly,
