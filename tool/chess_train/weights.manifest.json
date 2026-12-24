@@ -1,0 +1,44 @@
+{
+  "positions": {
+    "source": "lichess_db_eval.jsonl.zst",
+    "source_sha256": "55d6c50ce86a6a45bb65e1938763fbb0270bd9b099c46872f6522a521078233a",
+    "licence": "CC0 (database.lichess.org)",
+    "manifest_sha256": "689f7d362f8e910b5131af85327c6c8854c465f81243a09c04617a8f1fc5497b"
+  },
+  "export": {
+    "source": "evals_50pm.tsv",
+    "features": 407,
+    "max_cp": 1000,
+    "quiet_margin": 50,
+    "positions": {
+      "kept": 12271218,
+      "badLine": 0,
+      "refusedFen": 42,
+      "mate": 2512197,
+      "overCap": 445999,
+      "check": 1147042,
+      "capture": 3393810,
+      "noMaterial": 0,
+      "tooMany": 13
+    }
+  },
+  "tuner": {
+    "max_cp": 1000,
+    "held_out_percent": 5,
+    "prior": 5000,
+    "clip": 200,
+    "random_seed": null
+  },
+  "train_positions": 11657236,
+  "held_out_positions": 613982,
+  "k": {
+    "target": 0.00368208,
+    "before": 0.003212,
+    "after": 0.002989
+  },
+  "held_out_error": {
+    "before": 0.01781,
+    "after": 0.015939
+  },
+  "clipped_weights": 0
+}
