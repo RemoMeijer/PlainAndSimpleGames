@@ -134,7 +134,14 @@ class _ChessMoveListState extends State<ChessMoveList> {
     Widget cell(int ply) => Align(
       alignment: Alignment.centerLeft,
       child: ply < widget.notes.length
-          ? FittedBox(fit: BoxFit.scaleDown, child: _move(l10n, colors, ply))
+          // Its own node: a row's two moves would be read as one.
+          ? Semantics(
+              container: true,
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: _move(l10n, colors, ply),
+              ),
+            )
           : null,
     );
     return ListView.builder(

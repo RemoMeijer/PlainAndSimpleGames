@@ -5,6 +5,7 @@ import 'package:plainsimplegames/games/klondike/drag.dart';
 import 'package:plainsimplegames/games/klondike/layout.dart';
 import 'package:plainsimplegames/games/klondike/motion.dart';
 import 'package:plainsimplegames/l10n/app_localizations.dart';
+import 'package:plainsimplegames/shell/large_screen_scale.dart';
 
 import 'harness.dart';
 
@@ -13,16 +14,18 @@ import 'harness.dart';
 
 const _ms = Duration(milliseconds: 1);
 
-/// A bare board on the whole view, showing [motion], with [gestureInsets] at its sides.
+/// A bare board on the whole view, [screen] big, showing [motion], with [gestureInsets] at its
+/// sides.
 Future<void> _pumpBoard(
   WidgetTester tester,
   BoardMotion motion, {
   ValueChanged<int>? onCardTap,
   ValueChanged<CardDrop>? onCardDrop,
   double gestureInsets = 0,
+  Size screen = const Size(360, 780),
 }) async {
   tester.view
-    ..physicalSize = const Size(360, 780) * 3
+    ..physicalSize = screen * 3
     ..devicePixelRatio = 3
     ..systemGestureInsets = FakeViewPadding(
       left: gestureInsets * 3,
@@ -33,6 +36,7 @@ Future<void> _pumpBoard(
     MaterialApp(
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
+      builder: (context, child) => LargeScreenScale(child: child!),
       home: KlondikeBoard(
         motion: motion,
         onCardTap: onCardTap ?? (_) {},
@@ -66,6 +70,29 @@ void main() {
     expect(drops, hasLength(1), reason: 'only the drag from outside the zone');
     expect(drops.single.pile, 6);
   });
+
+  testWidgets(
+    'on a tablet, where the app is drawn bigger, every column lifts',
+    (tester) async {
+      final shown = dealt(6);
+      final motion = BoardMotion(vsync: tester, shown: shown);
+      addTearDown(motion.dispose);
+      final drops = <CardDrop>[];
+      await _pumpBoard(
+        tester,
+        motion,
+        onCardDrop: drops.add,
+        gestureInsets: 24,
+        screen: const Size(800, 1280),
+      );
+      for (var pile = 6; pile <= 12; pile++) {
+        final top = shownRect(tester, shown.piles[pile].last).center;
+        await tester.dragFrom(top, const Offset(0, 100));
+        await tester.pumpAndSettle();
+      }
+      expect([for (final d in drops) d.pile], [6, 7, 8, 9, 10, 11, 12]);
+    },
+  );
 
   group('during a group, the board where it ends decides', () {
     // The first step uncovers K♦ but leaves it face down; it turns up only in the second.
@@ -152,13 +179,5 @@ void main() {
     test('is null over no pile', () {
       expect(dropTarget(l, state, at(l.slots[6], 0, 500)), isNull);
     });
-  });
-
-  test('inGestureZone: only the strips at the sides', () {
-    const insets = EdgeInsets.only(left: 20, right: 30);
-    expect(inGestureZone(const Offset(10, 5), 400, insets), isTrue);
-    expect(inGestureZone(const Offset(20, 5), 400, insets), isFalse);
-    expect(inGestureZone(const Offset(370, 5), 400, insets), isFalse);
-    expect(inGestureZone(const Offset(371, 5), 400, insets), isTrue);
   });
 }

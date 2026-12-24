@@ -13,6 +13,7 @@ import 'package:plainsimplegames/session/opponent.dart';
 import 'package:plainsimplegames/session/session_controller.dart';
 import 'package:plainsimplegames/session/settings.dart';
 import 'package:plainsimplegames/session/sound_effects.dart';
+import 'package:plainsimplegames/shell/large_screen_scale.dart';
 import 'package:plainsimplegames_core/games/chess/deal.dart';
 import 'package:plainsimplegames_core/games/chess/fen.dart';
 import 'package:plainsimplegames_core/games/chess/move.dart';
@@ -106,7 +107,8 @@ Future<void> showScreen(
     builder: (context, child) => MediaQuery(
       data: MediaQuery.of(context)
           .copyWith(textScaler: TextScaler.linear(textScale)),
-      child: child!,
+      // As the app does (lib/app.dart): tablets draw it bigger.
+      child: LargeScreenScale(child: child!),
     ),
     home: ChessScreen(h.game, h.settings, SoundEffects(h.settings, h.sound)),
   ),

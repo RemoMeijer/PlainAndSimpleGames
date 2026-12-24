@@ -12,6 +12,7 @@ import '../../retro/card_drawings.dart';
 import '../../retro/card_face.dart';
 import '../../retro/colors.dart';
 import '../../retro/slot.dart';
+import '../../session/screen_space.dart';
 import 'card_motion.dart';
 import 'card_names.dart';
 import 'cascade.dart';
@@ -147,10 +148,7 @@ class _KlondikeBoardState extends State<KlondikeBoard> {
     // Not [_drag]: a held card's recognizer that goes away with its handler (another finger
     // covered it) never ends its drag.
     if (_held != null || motion.isDealing) return null;
-    final width = MediaQuery.sizeOf(context).width;
-    if (inGestureZone(at, width, MediaQuery.systemGestureInsetsOf(context))) {
-      return null;
-    }
+    if (inGestureZone(context, at)) return null;
     final state = motion.states.last;
     motion.show(state);
     final from = locate(state, card);

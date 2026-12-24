@@ -8,6 +8,7 @@ import 'package:plainsimplegames_core/games/chess/rules.dart';
 import 'package:plainsimplegames_core/games/chess/state.dart';
 
 import '../../l10n/app_localizations.dart';
+import '../../session/screen_space.dart';
 import 'board_painter.dart';
 import 'colors.dart';
 import 'input.dart';
@@ -292,7 +293,7 @@ class _ChessBoardState extends State<ChessBoard> with TickerProviderStateMixin {
   void _dragStart(DragStartDetails details) {
     _dragging = false;
     if (!widget.enabled || _promotion != null) return;
-    if (_inGestureZone(details.globalPosition)) return;
+    if (inGestureZone(context, details.globalPosition)) return;
     final square = _geometry.squareAt(details.localPosition);
     if (square == null) return;
     // A finger that slips on a dot or ring still means it.
@@ -329,14 +330,6 @@ class _ChessBoardState extends State<ChessBoard> with TickerProviderStateMixin {
       _geometry.squareRect(held.square).center + held.offset,
     );
     _apply(dropPiece(_moves, held.square, over), dropped: true);
-  }
-
-  /// Whether [at] (global) lies in the system's gesture zones at the screen's sides: a drag
-  /// starting there belongs to the system (docs/ARCHITECTURE.md §8), as in Solitaire.
-  bool _inGestureZone(Offset at) {
-    final insets = MediaQuery.systemGestureInsetsOf(context);
-    final width = MediaQuery.sizeOf(context).width;
-    return at.dx < insets.left || at.dx > width - insets.right;
   }
 
   /// The pawn on [from] goes over [to] and the card asks what it becomes (sheet §9, C7).

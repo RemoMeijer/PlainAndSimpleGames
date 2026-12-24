@@ -29,11 +29,6 @@ int? dropTarget(KlondikeLayout layout, KlondikeState state, Rect grabbed) {
   return best;
 }
 
-/// Whether [at] lies in the system's gesture zones at the left and right of a screen [width]
-/// wide, by [insets]: a drag starting there belongs to the system (docs/ARCHITECTURE.md §8).
-bool inGestureZone(Offset at, double width, EdgeInsets insets) =>
-    at.dx < insets.left || at.dx > width - insets.right;
-
 /// Cards a finger holds up (sheet §7): card [index] of [pile] in [state] and every card on top
 /// of it, moved [offset] so far. A [Drag] the card's gesture recognizer moves.
 final class CardDrag implements Drag {

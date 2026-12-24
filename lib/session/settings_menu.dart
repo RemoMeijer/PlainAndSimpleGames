@@ -10,6 +10,7 @@ import '../retro/colors.dart';
 import '../retro/printed_card.dart';
 import '../retro/shape.dart';
 import '../retro/type.dart';
+import 'screen_space.dart';
 import 'settings.dart';
 
 /// One row of the settings menu (docs/look.md §8.6): a label, an optional screen-reader [hint]
@@ -209,6 +210,7 @@ class _SettingsButtonState extends State<SettingsButton>
     final chip = _chip.currentContext!.findRenderObject()! as RenderBox;
     final corner = chip.localToGlobal(
       Offset(widget.alignRight ? chip.size.width : 0, chip.size.height),
+      ancestor: appScreen(context),
     );
     final screen = MediaQuery.sizeOf(context);
     final padding = MediaQuery.paddingOf(context);

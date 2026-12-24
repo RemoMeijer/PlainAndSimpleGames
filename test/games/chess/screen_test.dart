@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:plainsimplegames/games/chess/board.dart';
 import 'package:plainsimplegames/games/chess/computer.dart';
+import 'package:plainsimplegames/games/chess/layout.dart';
 import 'package:plainsimplegames/games/chess/move_list.dart';
 import 'package:plainsimplegames/games/chess/screen.dart';
 import 'package:plainsimplegames/games/chess/side_row.dart';
@@ -534,6 +535,22 @@ void main() {
       expect(_listed(tester), isEmpty);
     });
 
+    testWidgets('sideways a screen reader gets each move on its own', (
+      tester,
+    ) async {
+      final semantics = tester.ensureSemantics();
+      await pumpChess(
+        tester,
+        screen: const Size(800, 360),
+        options: twoPlayers,
+      );
+      await playByTaps(tester, 'e2', 'e4');
+      await playByTaps(tester, 'd7', 'd5');
+      expect(find.bySemanticsLabel('1, white: pawn e2 to e4'), findsOneWidget);
+      expect(find.bySemanticsLabel('1, black: pawn d7 to d5'), findsOneWidget);
+      semantics.dispose();
+    });
+
     testWidgets("starts with the bot's first move from the deal", (
       tester,
     ) async {
@@ -690,6 +707,64 @@ void main() {
       expect(tester.getRect(around).right, closeTo(right, 1e-6));
     }
   });
+
+  testWidgets(
+    'with a cutout on one side the rows still line up with the chips',
+    (tester) async {
+      await pumpChess(
+        tester,
+        padding: const EdgeInsets.only(left: 40),
+        gestures: 24,
+      );
+      for (final around in [_row('Bot'), find.byType(ChessMoveList)]) {
+        final rect = tester.getRect(around);
+        expect(rect.left, closeTo(tester.getRect(chip('Home')).left, 1e-6));
+        expect(
+          rect.right,
+          closeTo(tester.getRect(chip('Settings')).right, 1e-6),
+        );
+      }
+    },
+  );
+
+  testWidgets('on a tablet, where the app is drawn bigger, a drag plays '
+      'anywhere on the board', (tester) async {
+    final h = await pumpChess(
+      tester,
+      screen: const Size(800, 1280),
+      gestures: 24,
+      options: twoPlayers,
+    );
+    final played = [('h2', 'h4'), ('a7', 'a5'), ('g2', 'g4')];
+    for (final (from, to) in played) {
+      final board = tester.getRect(find.byType(ChessBoard));
+      final g = ChessBoardGeometry(board.shortestSide, flipped: false);
+      Offset at(String square) =>
+          board.topLeft + g.squareRect(squareNamed(square)).center;
+      await tester.dragFrom(at(from), at(to) - at(from));
+      await tester.pumpAndSettle();
+    }
+    expect(h.game.groups, [
+      for (final (from, to) in played) [move(from, to)],
+    ]);
+  });
+
+  for (final (screen, textScale) in [
+    (const Size(480, 240), 2.0),
+    (const Size(640, 200), 1.0),
+  ]) {
+    testWidgets('a low window ($screen, ${textScale}x text) shrinks the row in '
+        'the right rail', (tester) async {
+      await pumpChess(
+        tester,
+        screen: screen,
+        padding: const EdgeInsets.symmetric(vertical: 24),
+        textScale: textScale,
+      );
+      expect(tester.takeException(), isNull);
+      expect(tester.getRect(_row('Bot')).bottom, lessThan(screen.height));
+    });
+  }
 
   testWidgets('sideways the board and the rails stay clear of the side zones', (
     tester,

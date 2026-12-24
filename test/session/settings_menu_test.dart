@@ -12,6 +12,7 @@ import 'package:plainsimplegames/retro/chip_switch.dart';
 import 'package:plainsimplegames/retro/colors.dart';
 import 'package:plainsimplegames/session/settings.dart';
 import 'package:plainsimplegames/session/settings_menu.dart';
+import 'package:plainsimplegames/shell/large_screen_scale.dart';
 
 import 'real_io.dart';
 
@@ -143,7 +144,8 @@ Future<SettingsController> _pump(
           disableAnimations: reduceMotion,
           textScaler: TextScaler.linear(textScale),
         ),
-        child: child!,
+        // As the app does (lib/app.dart): tablets draw it bigger.
+        child: LargeScreenScale(child: child!),
       ),
       home: overHome ? const Text('home') : screen,
     ),
@@ -397,6 +399,27 @@ void main() {
         },
       );
     }
+  }
+
+  for (final textScale in [1.0, 2.0]) {
+    testWidgets('on a tablet, where the app is drawn bigger, it stays on the '
+        'screen (${textScale}x text)', (tester) async {
+      await _pump(
+        tester,
+        quick: '2 players',
+        sideRow: true,
+        inset: 38,
+        textScale: textScale,
+        view: const Size(600, 960),
+      );
+      await _open(tester);
+      expect(tester.takeException(), isNull);
+      final card = tester.getRect(_menu);
+      final chip = tester.getRect(_chip('Settings'));
+      expect(card.right, moreOrLessEquals(chip.right, epsilon: 1e-6));
+      expect(card.left, greaterThanOrEqualTo(600 - chip.right - 1e-6));
+      expect(card.bottom, lessThanOrEqualTo(960));
+    });
   }
 
   testWidgets('a label lies closer to its own switch than to the row above', (

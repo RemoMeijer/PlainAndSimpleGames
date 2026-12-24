@@ -289,9 +289,8 @@ class _ChessScreenState extends State<ChessScreen> {
                     room.biggest,
                     rowHeight,
                     list: listHeight,
-                    inset:
-                        math.max(f.left - f.edgeLeft, f.right - f.edgeRight) +
-                        GameFrame.homeInset,
+                    left: f.left - f.edgeLeft + GameFrame.homeInset,
+                    right: f.right - f.edgeRight + GameFrame.homeInset,
                   );
                   return Stack(
                     children: [
@@ -337,26 +336,27 @@ class _ChessScreenState extends State<ChessScreen> {
       end: newGame,
       middle: f.sideways ? row(bottom, stacked: true) : null,
       railContent: f.sideways
-          ? Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                row(top, stacked: true),
-                Flexible(
-                  child: LayoutBuilder(
-                    // Two rows of the table at least, or none.
-                    builder: (context, room) =>
-                        room.maxHeight < tableGap + 2.5 * listHeight
-                        ? const SizedBox.shrink()
-                        : Padding(
-                            padding: const EdgeInsets.only(top: tableGap),
-                            child: ChessMoveList(
-                              notes: _log.notes,
-                              stacked: true,
-                            ),
-                          ),
-                  ),
-                ),
-              ],
+          ? LayoutBuilder(
+              builder: (context, room) {
+                final side = row(top, stacked: true);
+                final table =
+                    room.maxHeight -
+                    ChessSideRow.stackedHeightFor(scaler) -
+                    tableGap;
+                // Two rows of the table at least, or none: the side's row alone shrinks to a
+                // low window.
+                if (table < 2.5 * listHeight) return side;
+                return Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    side,
+                    const SizedBox(height: tableGap),
+                    Flexible(
+                      child: ChessMoveList(notes: _log.notes, stacked: true),
+                    ),
+                  ],
+                );
+              },
             )
           : null,
       // Only one card over the table (look.md §8.8): no menu or panel over the result.
@@ -511,13 +511,14 @@ class _ChessScreenState extends State<ChessScreen> {
 final class ChessUprightLayout {
   /// For a box of [size], rows [row] high (see [ChessSideRow.heightFor]) and a move list
   /// [list] high. The board comes first: in a box so low that the list would take more than a
-  /// tenth of it (a split screen), there is no list. The rows and the list keep [inset] from
-  /// the box's sides, or lie as wide as a board that is narrower than that.
+  /// tenth of it (a split screen), there is no list. The rows and the list keep [left] and
+  /// [right] from the box's sides, or lie as wide as a board that is narrower than that.
   factory ChessUprightLayout.fit(
     Size size,
     double row, {
     double list = 0,
-    double inset = 0,
+    double left = 0,
+    double right = 0,
   }) {
     double boardOver(double extra) => math.max(
       0,
@@ -534,8 +535,8 @@ final class ChessUprightLayout {
       (size.height - 2 * row - above - below - board - extra) / 2,
     );
     final x = (size.width - board) / 2;
-    final rowX = math.max(x, inset);
-    final width = math.max(0.0, size.width - 2 * rowX);
+    final rowX = math.max(x, left);
+    final width = math.max(0.0, size.width - rowX - math.max(x, right));
     final bottom = y + row + above + board + below;
     return ChessUprightLayout._(
       top: Rect.fromLTWH(rowX, y, width, row),

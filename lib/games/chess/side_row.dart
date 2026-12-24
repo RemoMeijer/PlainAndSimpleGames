@@ -112,6 +112,12 @@ class ChessSideRow extends StatelessWidget {
   static double heightFor(TextScaler scaler) =>
       math.max(pieceSize, scaler.scale(_aheadStyle.fontSize!) * 1.4);
 
+  /// The height of a [stacked] row with [scaler]: the name, and the pieces under it.
+  static double stackedHeightFor(TextScaler scaler) =>
+      scaler.scale(_nameStyle.fontSize!) * 1.4 + _underName + heightFor(scaler);
+
+  static const _underName = 6.0;
+
   /// The label style of look.md §13.4: Nunito 750, 10 pt, 0.24 em.
   static const _nameStyle = TextStyle(
     fontFamily: RetroType.fontFamily,
@@ -172,7 +178,11 @@ class ChessSideRow extends StatelessWidget {
           ? Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
-              children: [label, const SizedBox(height: 6), taken],
+              children: [
+                label,
+                const SizedBox(height: _underName),
+                taken,
+              ],
             )
           : Row(
               mainAxisSize: MainAxisSize.min,
