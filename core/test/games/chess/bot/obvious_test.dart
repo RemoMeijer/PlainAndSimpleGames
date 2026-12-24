@@ -7,8 +7,9 @@ import 'bot_fixtures.dart';
 /// The moves the product owner called "instantly obvious" (docs/games/chess.md §8.2, §13): at
 /// every level the bot takes a piece left plainly free, recaptures, gets out of check, and
 /// never gives a piece to a pawn for nothing. Levels 1–7 overlook moves by the seed, so they
-/// run 100 seeds each; from level 8 nothing is overlooked and a seed only tilts the taste, so
-/// one seed shows it (level 10 spends its whole budget on every move: about half a second).
+/// run many: 100, but 25 at levels 6 and 7, which overlook little and think longer. From level
+/// 8 nothing is overlooked and a seed only tilts the taste, so one seed shows it (level 10
+/// spends its whole budget on every move: about half a second).
 void main() {
   const positions = [
     (
@@ -61,7 +62,7 @@ void main() {
     test('${p.name}, at every level', () {
       final state = after(p.fen, p.moves);
       for (var level = 1; level <= 10; level++) {
-        final seeds = level <= 7 ? 100 : 1;
+        final seeds = level <= 5 ? 100 : (level <= 7 ? 25 : 1);
         for (var seed = 0; seed < seeds; seed++) {
           final move = botMove(state, level: level, seed: seed);
           final where = 'level $level, seed $seed: ${uciOf(move)}';
@@ -75,14 +76,25 @@ void main() {
     });
   }
 
+  test('leaves no piece where a bigger one takes it with support', () {
+    // Nxf5 wins a pawn, and the queen on h5 guards the knight there. But Black's queen takes
+    // it all the same: after Qxf5 the bishop on c8 takes back.
+    final state = after(
+      'r1b1kbnr/pppqp1pp/8/3p1p1Q/3N4/4P3/PPPN1PPP/R1B1KB1R b KQ - 0 1',
+      'e8d8',
+    );
+    for (var level = 1; level <= 10; level++) {
+      for (var seed = 0; seed < (level <= 4 ? 100 : 1); seed++) {
+        final move = botMove(state, level: level, seed: seed);
+        expect(uciOf(move), isNot('d4f5'), reason: 'level $level, seed $seed');
+      }
+    }
+  });
+
   // A mate in one that the blind spots could hide (a long rook move, a knight move, a queen
   // taking a defended pawn); from level 2 the bot always plays it (sheet §13).
   const mates = [
-    (
-      fen: '7k/5ppp/8/8/8/8/5PPP/R5K1 b - - 0 1',
-      moves: 'h8g8',
-      mate: 'a1a8',
-    ),
+    (fen: '7k/5ppp/8/8/8/8/5PPP/R5K1 b - - 0 1', moves: 'h8g8', mate: 'a1a8'),
     (fen: '5r1k/6pp/8/6N1/8/8/6PP/7K b - - 0 1', moves: 'f8g8', mate: 'g5f7'),
     (
       fen: '6k1/p4ppp/8/8/6Q1/8/1B3PPP/6K1 b - - 0 1',

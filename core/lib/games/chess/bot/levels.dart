@@ -29,7 +29,10 @@ final class BotLevel {
   final int depth;
 
   /// The most positions it may visit for one move (sheet §8.4): a count, never a clock, so a
-  /// move is the same on every device. Level 10's is sized for about 2 s on a mid-range phone.
+  /// move is the same on every device. Sized for a mid-range phone, taken as visiting some
+  /// 250,000 a second: about 2 s for level 10 and 1 s at most for the others. Levels 1–8
+  /// finish their depth well within it in any ordinary position; level 9 finishes its sixth
+  /// ply in the simpler ones and falls back to its fifth in the rest.
   final int budget;
 
   /// How easily it overlooks a move (sheet §8.2), as the log-odds in sixteenths that it
@@ -182,7 +185,7 @@ const botLevels = [
   BotLevel(
     level: 7,
     depth: 4,
-    budget: 250000,
+    budget: 200000,
     overlook: -50,
     seesMateInOne: true,
     margin: 45,
@@ -198,7 +201,7 @@ const botLevels = [
   BotLevel(
     level: 8,
     depth: 5,
-    budget: 400000,
+    budget: 220000,
     overlook: null,
     seesMateInOne: true,
     margin: 30,
@@ -214,7 +217,7 @@ const botLevels = [
   BotLevel(
     level: 9,
     depth: 6,
-    budget: 600000,
+    budget: 200000,
     overlook: null,
     seesMateInOne: true,
     margin: 15,
@@ -230,7 +233,7 @@ const botLevels = [
   BotLevel(
     level: 10,
     depth: 64,
-    budget: 800000,
+    budget: 500000,
     overlook: null,
     seesMateInOne: true,
     margin: 0,
