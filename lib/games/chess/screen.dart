@@ -27,6 +27,8 @@ import '../../session/win_card.dart';
 import 'board.dart';
 import 'computer.dart';
 import 'level_picker.dart';
+import 'move_list.dart';
+import 'move_log.dart';
 import 'side_row.dart';
 import 'sounds.dart';
 
@@ -40,7 +42,8 @@ const _rules = ChessRules();
 /// player's side is at the bottom and the bot's row shows its thinking mark while it finds
 /// its move; between two players White is at the bottom and nothing turns. Sideways the board
 /// lies between the rails at full height, the bottom side's row in the left rail above Undo and
-/// the top side's in the right rail under the title.
+/// the top side's in the right rail under the title. The moves played stand in a line under the
+/// lower row, sideways in a table under the top side's.
 ///
 /// It only listens to [controller], which `SessionHost` owns. Its constructor fits
 /// `GameEntry`'s screen function: `ChessScreen.new`.
@@ -65,6 +68,7 @@ class _ChessScreenState extends State<ChessScreen> {
   late ChessState _shown;
   late Outcome _outcome;
   late int _shownSeed;
+  final _log = ChessMoveLog();
 
   @override
   void initState() {
@@ -86,6 +90,7 @@ class _ChessScreenState extends State<ChessScreen> {
     _shown = _game.state;
     _outcome = _game.outcome;
     _shownSeed = _game.seed;
+    _log.follow(_shown);
   }
 
   void _onGameChanged() {
@@ -255,7 +260,11 @@ class _ChessScreenState extends State<ChessScreen> {
       onPressed: () => unawaited(_newGame()),
     );
     final box = f.boardBox;
-    final rowHeight = ChessSideRow.heightFor(MediaQuery.textScalerOf(context));
+    final scaler = MediaQuery.textScalerOf(context);
+    final rowHeight = ChessSideRow.heightFor(scaler);
+    final listHeight = ChessMoveList.heightFor(scaler);
+    // Between the top side's row and the move table in the right rail.
+    const tableGap = 12.0;
     return GameScreen(
       frame: f,
       name: l10n.chessTitle,
@@ -279,6 +288,7 @@ class _ChessScreenState extends State<ChessScreen> {
                   final layout = ChessUprightLayout.fit(
                     room.biggest,
                     rowHeight,
+                    list: listHeight,
                   );
                   return Stack(
                     children: [
@@ -291,6 +301,11 @@ class _ChessScreenState extends State<ChessScreen> {
                         rect: layout.bottom,
                         child: row(bottom, stacked: false),
                       ),
+                      if (layout.list case final list?)
+                        Positioned.fromRect(
+                          rect: list,
+                          child: ChessMoveList(notes: _log.notes),
+                        ),
                     ],
                   );
                 },
@@ -316,7 +331,29 @@ class _ChessScreenState extends State<ChessScreen> {
       start: undo,
       end: newGame,
       middle: f.sideways ? row(bottom, stacked: true) : null,
-      railContent: f.sideways ? row(top, stacked: true) : null,
+      railContent: f.sideways
+          ? Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                row(top, stacked: true),
+                Flexible(
+                  child: LayoutBuilder(
+                    // Two rows of the table at least, or none.
+                    builder: (context, room) =>
+                        room.maxHeight < tableGap + 2.5 * listHeight
+                        ? const SizedBox.shrink()
+                        : Padding(
+                            padding: const EdgeInsets.only(top: tableGap),
+                            child: ChessMoveList(
+                              notes: _log.notes,
+                              stacked: true,
+                            ),
+                          ),
+                  ),
+                ),
+              ],
+            )
+          : null,
       // Only one card over the table (look.md §8.8): no menu or panel over the result.
       inert: ended,
       ended: ended,
@@ -462,28 +499,41 @@ class _ChessScreenState extends State<ChessScreen> {
 }
 
 /// Where the board and the two sides' rows lie upright in the frame's board box (sheet §11):
-/// the top side's row, the board square, full width less the margins, and the bottom side's
-/// row, together in the middle of the box's height.
+/// the top side's row, the board square, full width less the margins, the bottom side's row and
+/// the move list, together in the middle of the box's height.
 @immutable
 final class ChessUprightLayout {
-  /// For a box of [size] and rows [row] high (see [ChessSideRow.heightFor]).
-  factory ChessUprightLayout.fit(Size size, double row) {
-    final board = math.max(
-      0.0,
+  /// For a box of [size], rows [row] high (see [ChessSideRow.heightFor]) and a move list
+  /// [list] high. The board comes first: in a box so low that the list would take more than a
+  /// tenth of it (a split screen), there is no list.
+  factory ChessUprightLayout.fit(Size size, double row, {double list = 0}) {
+    double boardOver(double extra) => math.max(
+      0,
       math.min(
         size.width - 2 * side,
-        size.height - 2 * margin - 2 * row - above - below,
+        size.height - 2 * margin - 2 * row - above - below - extra,
       ),
     );
+    var extra = list == 0 ? 0.0 : beforeList + list;
+    if (boardOver(extra) < .9 * boardOver(0)) extra = 0;
+    final board = boardOver(extra);
     final y = math.max(
       0.0,
-      (size.height - 2 * row - above - below - board) / 2,
+      (size.height - 2 * row - above - below - board - extra) / 2,
     );
     final x = (size.width - board) / 2;
     return ChessUprightLayout._(
       top: Rect.fromLTWH(x, y, board, row),
       board: Rect.fromLTWH(x, y + row + above, board, board),
       bottom: Rect.fromLTWH(x, y + row + above + board + below, board, row),
+      list: extra == 0
+          ? null
+          : Rect.fromLTWH(
+              x,
+              y + 2 * row + above + board + below + beforeList,
+              board,
+              list,
+            ),
     );
   }
 
@@ -491,10 +541,14 @@ final class ChessUprightLayout {
     required this.top,
     required this.board,
     required this.bottom,
+    required this.list,
   });
 
   /// In the box's coordinates.
   final Rect top, board, bottom;
+
+  /// The move list's, or null where it has no room.
+  final Rect? list;
 
   /// At the board's sides: a 360 pt board on a 390 pt phone (look.md §13.4).
   static const side = 15.0;
@@ -507,6 +561,9 @@ final class ChessUprightLayout {
 
   /// Under the board, past its edge strip and shadow, before the bottom row.
   static const below = 10.0;
+
+  /// Between the bottom row and the move list.
+  static const beforeList = 8.0;
 
   /// Sideways: around the board between the rails.
   static const sidewaysMargin = 10.0;

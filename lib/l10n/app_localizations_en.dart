@@ -722,6 +722,128 @@ class AppLocalizationsEn extends AppLocalizations {
   String get chessThinking => 'Bot is thinking';
 
   @override
+  String get chessMoves => 'Moves';
+
+  @override
+  String chessMoveNumber(int number) {
+    return '$number';
+  }
+
+  @override
+  String chessPieceLetter(String piece) {
+    String _temp0 = intl.Intl.selectLogic(piece, {
+      'knight': 'N',
+      'bishop': 'B',
+      'rook': 'R',
+      'queen': 'Q',
+      'king': 'K',
+      'other': '',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String chessMoveText(
+    String piece,
+    String from,
+    String takes,
+    String square,
+    String promotion,
+    String mark,
+  ) {
+    String _temp0 = intl.Intl.selectLogic(takes, {'true': 'x', 'other': ''});
+    String _temp1 = intl.Intl.selectLogic(promotion, {
+      'none': '',
+      'other': '=$promotion',
+    });
+    String _temp2 = intl.Intl.selectLogic(mark, {
+      'check': '+',
+      'checkmate': '#',
+      'other': '',
+    });
+    return '$piece$from$_temp0$square$_temp1$_temp2';
+  }
+
+  @override
+  String chessCastlingText(String way, String mark) {
+    String _temp0 = intl.Intl.selectLogic(way, {
+      'short': 'O-O',
+      'long': 'O-O-O',
+      'other': '',
+    });
+    String _temp1 = intl.Intl.selectLogic(mark, {
+      'check': '+',
+      'checkmate': '#',
+      'other': '',
+    });
+    return '$_temp0$_temp1';
+  }
+
+  @override
+  String chessMoveLabel(
+    int number,
+    String side,
+    String piece,
+    String from,
+    String takes,
+    String square,
+    String promotion,
+    String mark,
+  ) {
+    String _temp0 = intl.Intl.selectLogic(side, {
+      'white': 'white',
+      'black': 'black',
+      'other': '',
+    });
+    String _temp1 = intl.Intl.selectLogic(piece, {
+      'pawn': 'pawn',
+      'knight': 'knight',
+      'bishop': 'bishop',
+      'rook': 'rook',
+      'queen': 'queen',
+      'king': 'king',
+      'other': '',
+    });
+    String _temp2 = intl.Intl.selectLogic(takes, {
+      'true': 'takes',
+      'other': 'to',
+    });
+    String _temp3 = intl.Intl.selectLogic(promotion, {
+      'knight': ', becomes a knight',
+      'bishop': ', becomes a bishop',
+      'rook': ', becomes a rook',
+      'queen': ', becomes a queen',
+      'other': '',
+    });
+    String _temp4 = intl.Intl.selectLogic(mark, {
+      'check': ', check',
+      'checkmate': ', checkmate',
+      'other': '',
+    });
+    return '$number, $_temp0: $_temp1 $from $_temp2 $square$_temp3$_temp4';
+  }
+
+  @override
+  String chessCastlingLabel(int number, String side, String way, String mark) {
+    String _temp0 = intl.Intl.selectLogic(side, {
+      'white': 'white',
+      'black': 'black',
+      'other': '',
+    });
+    String _temp1 = intl.Intl.selectLogic(way, {
+      'short': 'king side',
+      'long': 'queen side',
+      'other': '',
+    });
+    String _temp2 = intl.Intl.selectLogic(mark, {
+      'check': ', check',
+      'checkmate': ', checkmate',
+      'other': '',
+    });
+    return '$number, $_temp0: castles $_temp1$_temp2';
+  }
+
+  @override
   String chessEnd(String end) {
     String _temp0 = intl.Intl.selectLogic(end, {
       'checkmate': 'Checkmate',

@@ -13,8 +13,9 @@ everything a replay or a save depends on is.
 
 **What players get, in one paragraph.** Plain chess on one phone: against the bot at a level
 from 1 to 10, or two players taking turns. Tap a piece (or pick it up and drag it) and dots show
-where it may go. The last move and a king in check are marked. No clock, no move list, no
-analysis, no hints, no review after the game (PO, 2026-12-11). The bot plays like a person at
+where it may go. The last move and a king in check are marked. The moves played are
+listed in chess notation. No clock, no analysis, no hints, no review after the game (PO,
+2026-12-11). The bot plays like a person at
 its level (§8): at low levels it never plays a bad move on purpose, it is weaker because it
 overlooks things; at high levels it sees everything and now and then picks a slightly weaker
 move, as strong players do. Stronger levels play book openings more often and further. Undo
@@ -385,6 +386,12 @@ product owner from drawn options, before the UI is built. This is only what is w
   game in the bottom corners, as in Solitaire. Fits 360 × 640.
 - **Landscape:** the board at full height between the rails; the two side rows go into the
   rails (top side's in the right rail, bottom side's in the left).
+- **Move list:** the moves in standard notation ("Nf3", "exd5", "O-O", "e8=Q", + check, #
+  mate), the newest one marked. Portrait: one line between the bottom side's row and Undo; when
+  it is full it keeps the newest move in sight, and a swipe shows earlier ones. Landscape: a
+  table (number, White, Black) in the right rail under the top side's row. It is only to read: a
+  tap does nothing. The board keeps its size first: where the line would cost it more than a
+  tenth (a split screen), or the rail has no room for two rows, there is no list.
 - The board is **one `CustomPainter`** with one gesture detector; a touch maps to a square by
   arithmetic. Pieces are drawn from `Path`s cached per size (look.md). It repaints only when
   the state, the selection, a drag or the theme changes.
@@ -396,8 +403,8 @@ product owner from drawn options, before the UI is built. This is only what is w
 - Settings menu, game rows: Opponent (Bot | 2 players); Level (1–10, a slider or − / +, as
   Minesweeper's board card); Your side (White | Black | Random); then the app rows.
 - **Screen readers:** one node per square through `semanticsBuilder` ("e4, white knight",
-  "e5, empty, can move here", "g8, black king, in check") with a tap action. No spoken
-  announcements (D46).
+  "e5, empty, can move here", "g8, black king, in check") with a tap action. Each move of the
+  list in words ("3, white: knight b1 to c3"). No spoken announcements (D46).
 
 ## 12. Engine and app changes this game needs (PO approves E1–E3)
 
@@ -489,7 +496,7 @@ scan for it. A move generator is a few hundred lines, and perft (§13) proves it
 | C3 | Default side | **Decided (PO, 2026-12-11):** White |
 | C4 | Repetition and fifty moves end the game by themselves (no claim) | **Decided (PO, 2026-12-11):** yes |
 | C5 | Undo against the bot (your move and its reply) | **Decided (PO, 2026-12-11):** yes, unlimited, not after the end |
-| C6 | Clock, move list, hints, analysis, review after the game | **Decided (PO, 2026-12-11):** none |
+| C6 | Clock, move list, hints, analysis, review after the game | **Decided (PO, 2026-12-11):** none. **Changed (PO, 2026-12-24):** a move list, to read only (§11); stepping back through a game would be review and stays out |
 | C7 | Promotion | **Decided (PO, 2026-12-11):** a picker of four; no auto-queen setting |
 | C8 | Moving pieces | **Decided (PO, 2026-12-11):** tap then tap, and drag; both always on |
 | C9 | Board orientation | **Decided (PO, 2026-12-11):** two players: White at the bottom, nothing turns; against the bot, your side at the bottom |

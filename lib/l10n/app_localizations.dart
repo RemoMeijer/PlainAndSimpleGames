@@ -1036,6 +1036,64 @@ abstract class AppLocalizations {
   /// **'Bot is thinking'**
   String get chessThinking;
 
+  /// Screen-reader label of the list of the game's moves beside or under the chess board.
+  ///
+  /// In en, this message translates to:
+  /// **'Moves'**
+  String get chessMoves;
+
+  /// The number before a pair of moves (White's and Black's) in the move list, 1 for the first.
+  ///
+  /// In en, this message translates to:
+  /// **'{number}'**
+  String chessMoveNumber(int number);
+
+  /// The capital letter chess notation uses for a piece, printed in the move list (chessMoveText). Use the letters players of the language write (German S, L, T, D, K). A pawn has none. Keep the keywords before the braces.
+  ///
+  /// In en, this message translates to:
+  /// **'{piece, select, knight{N} bishop{B} rook{R} queen{Q} king{K} other{}}'**
+  String chessPieceLetter(String piece);
+
+  /// A move in chess notation, such as "Nf3", "Nbxd7+", "e8=Q": the piece's letter (chessPieceLetter, nothing for a pawn), the file or rank it came from where another could go there too, x for a capture, the square, the letter of the piece a pawn became (none for no promotion), + for check or # for checkmate.
+  ///
+  /// In en, this message translates to:
+  /// **'{piece}{from}{takes, select, true{x} other{}}{square}{promotion, select, none{} other{={promotion}}}{mark, select, check{+} checkmate{#} other{}}'**
+  String chessMoveText(
+    String piece,
+    String from,
+    String takes,
+    String square,
+    String promotion,
+    String mark,
+  );
+
+  /// Castling in chess notation, on the king's side (short) or the queen's side (long), with + for check or # for checkmate. The same in nearly every language; capital letters O.
+  ///
+  /// In en, this message translates to:
+  /// **'{way, select, short{O-O} long{O-O-O} other{}}{mark, select, check{+} checkmate{#} other{}}'**
+  String chessCastlingText(String way, String mark);
+
+  /// Screen-reader label of one move in the move list, such as "3, white: knight b1 to c3" or "12, black: queen d8 takes h4, checkmate". Keep the keywords before the braces.
+  ///
+  /// In en, this message translates to:
+  /// **'{number}, {side, select, white{white} black{black} other{}}: {piece, select, pawn{pawn} knight{knight} bishop{bishop} rook{rook} queen{queen} king{king} other{}} {from} {takes, select, true{takes} other{to}} {square}{promotion, select, knight{, becomes a knight} bishop{, becomes a bishop} rook{, becomes a rook} queen{, becomes a queen} other{}}{mark, select, check{, check} checkmate{, checkmate} other{}}'**
+  String chessMoveLabel(
+    int number,
+    String side,
+    String piece,
+    String from,
+    String takes,
+    String square,
+    String promotion,
+    String mark,
+  );
+
+  /// Screen-reader label of a castling move in the move list, such as "5, white: castles king side". Keep the keywords before the braces.
+  ///
+  /// In en, this message translates to:
+  /// **'{number}, {side, select, white{white} black{black} other{}}: castles {way, select, short{king side} long{queen side} other{}}{mark, select, check{, check} checkmate{, checkmate} other{}}'**
+  String chessCastlingLabel(int number, String side, String way, String mark);
+
   /// How a chess game ended, the caption of the result card (shown in capitals): checkmate, stalemate (draw), the same position a third time (draw), fifty moves without a capture or pawn move (draw), or neither side has the pieces to mate (draw). Keep the keywords before the braces.
   ///
   /// In en, this message translates to:

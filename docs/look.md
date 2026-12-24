@@ -1051,6 +1051,11 @@ Reused, by role:
   spacing, `hud`), then the pieces that side has **captured at 20 pt**, in the captured side's
   colours, from the most valuable down, overlapping with a 13 pt step, then the material
   difference ("+1") in Nunito 800 at 11 pt, `hud-soft`. The thinking mark is in the bot's row.
+- **Move list:** Nunito 700 at 13 pt with tabular figures, moves in `hud`, their numbers in
+  `hud-soft`, straight on the table without a card. The newest move is `ink` on a Butter patch,
+  radius 4, in the last move's colour. Upright one line as wide as the board and 24 pt high, 8 pt under
+  the lower side row, between two hairlines (`hud-soft` at 30 %); sideways a table at most 200 pt
+  wide under one hairline, rows 24 pt high.
 - **Promotion picker:** opens over the pawn's square as a small printed card like the settings
   menu (§8.6): `paper` + grain, radius `radiusLid` (18), the 5 pt `paper-edge` edge strip and
   the win card's shadow. Four chips with their edges (`chip` tokens): queen, rook, bishop, knight,
@@ -1062,7 +1067,8 @@ Reused, by role:
   black pieces on dark wood 5.2 : 1 light, and at night the rim (2.1 : 1 on dark wood, 2.6 : 1
   on the board card) carries them; white pieces on light wood are 1.4 : 1 light, so the ink
   outline carries them, and 3.2 : 1 on night's light wood. Coordinates 6.0 : 1 light on `paper`,
-  7.5 : 1 night on `ms-tile`. The board card on the stone table is 1.3 : 1 light and 1.5 : 1 night:
+  7.5 : 1 night on `ms-tile`. The move list: moves 7.8 : 1 light and 11.2 : 1 night, numbers
+  4.5 : 1 and 4.3 : 1, the newest move on its patch 12.0 : 1 and 4.6 : 1. The board card on the stone table is 1.3 : 1 light and 1.5 : 1 night:
   its edge strip and shadow set it off, as with Sudoku's.
 - **Never colour alone:** check has the corner; a move square and a capture have different
   shapes (dot, ring); the screen reader says all of it (sheet §11).

@@ -2,8 +2,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:plainsimplegames/games/chess/board.dart';
 import 'package:plainsimplegames/games/chess/computer.dart';
+import 'package:plainsimplegames/games/chess/move_list.dart';
 import 'package:plainsimplegames/games/chess/screen.dart';
 import 'package:plainsimplegames/games/chess/side_row.dart';
+import 'package:plainsimplegames/l10n/app_localizations.dart';
 import 'package:plainsimplegames/platform/sound.dart';
 import 'package:plainsimplegames/retro/chip_button.dart';
 import 'package:plainsimplegames/session/game_title.dart';
@@ -31,6 +33,10 @@ const _notCounted = 'This game isn\'t finished.';
 Finder _status(String text) =>
     find.descendant(of: find.byType(GameTitle), matching: find.text(text));
 
+/// [text] on the result card: move numbers stand in the list too.
+Finder _onCard(String text) =>
+    find.descendant(of: find.byType(WinCard), matching: find.text(text));
+
 Finder _row(String name) =>
     find.byWidgetPredicate((w) => w is ChessSideRow && w.name == name);
 
@@ -39,6 +45,16 @@ ChessSideRow _rowOf(WidgetTester tester, String name) =>
 
 bool _enabled(WidgetTester tester, String label) =>
     tester.widget<RetroChipButton>(chip(label)).onPressed != null;
+
+/// The moves the list holds, as they are printed.
+List<String> _listed(WidgetTester tester) {
+  final list = find.byType(ChessMoveList);
+  final l10n = AppLocalizations.of(tester.element(list));
+  return [
+    for (final note in tester.widget<ChessMoveList>(list).notes)
+      chessMoveText(l10n, note),
+  ];
+}
 
 /// The bot that answers as [move] does, and notes each move whose pace it was asked for.
 BotOpponent _bot(
@@ -340,7 +356,7 @@ void main() {
       expect(find.byType(WinCard), findsOneWidget);
       expect(find.text('CHECKMATE'), findsOneWidget);
       expect(find.text('Black wins'), findsOneWidget);
-      expect(find.text('2'), findsOneWidget);
+      expect(_onCard('2'), findsOneWidget);
       expect(find.text('MOVES'), findsOneWidget);
       expect(find.text('TIME'), findsNothing);
       expect(h.board(tester).enabled, isFalse);
@@ -370,7 +386,7 @@ void main() {
       expect(h.sound.played, [SoundEffect.place]);
       expect(find.text('REPETITION'), findsOneWidget);
       expect(find.text('Draw'), findsOneWidget);
-      expect(find.text('4'), findsOneWidget);
+      expect(_onCard('4'), findsOneWidget);
     });
 
     testWidgets('a mate by the bot: you lost, no win sound', (tester) async {
@@ -390,7 +406,7 @@ void main() {
       expect(h.sound.played, [SoundEffect.place]);
       expect(find.text('CHECKMATE'), findsOneWidget);
       expect(find.text('You lost'), findsOneWidget);
-      expect(find.text('2'), findsOneWidget);
+      expect(_onCard('2'), findsOneWidget);
     });
   });
 
@@ -493,6 +509,123 @@ void main() {
     );
     expect(find.semantics.byLabel('Black: captured nothing'), findsOneWidget);
     semantics.dispose();
+  });
+
+  group('the move list', () {
+    testWidgets('shows each move as it is played, and Undo takes it back', (
+      tester,
+    ) async {
+      final h = await pumpChess(tester, options: twoPlayers);
+      expect(_listed(tester), isEmpty);
+      await playByTaps(tester, 'e2', 'e4');
+      await playByTaps(tester, 'd7', 'd5');
+      await playByTaps(tester, 'e4', 'd5');
+      expect(_listed(tester), ['e4', 'd5', 'exd5']);
+      await tester.tap(chip('Undo'));
+      await tester.pumpAndSettle();
+      expect(_listed(tester), ['e4', 'd5']);
+      await playByTaps(tester, 'b1', 'c3');
+      expect(_listed(tester), ['e4', 'd5', 'Nc3']);
+      // A screen opened on the same game later lists it all again.
+      await showScreen(tester, h);
+      expect(_listed(tester), ['e4', 'd5', 'Nc3']);
+      h.game.newGame();
+      await tester.pumpAndSettle();
+      expect(_listed(tester), isEmpty);
+    });
+
+    testWidgets("starts with the bot's first move from the deal", (
+      tester,
+    ) async {
+      final h = await pumpChess(
+        tester,
+        options: const ChessOptions(
+          opponent: ChessOpponent.bot,
+          level: 3,
+          side: ChessSidePick.black,
+        ),
+      );
+      expect(_listed(tester), hasLength(1));
+      expect(h.game.groups, isEmpty);
+    });
+
+    for (final (screen, stacked) in [
+      (const Size(360, 640), false),
+      (const Size(800, 360), true),
+    ]) {
+      testWidgets('on $screen: in its place, the newest in sight', (
+        tester,
+      ) async {
+        final h = await pumpChess(tester, screen: screen, options: twoPlayers);
+        final board = tester.getRect(find.byType(ChessBoard));
+        const round = [('g1', 'f3'), ('g8', 'f6'), ('f3', 'g1'), ('f6', 'g8')];
+        // Pawn moves between the knights' rounds, or the third would be a draw.
+        for (final pawn in ['a', 'b', 'c', 'd', 'e']) {
+          for (final (from, to) in [
+            (('${pawn}2', '${pawn}3')),
+            (('${pawn}7', '${pawn}6')),
+            ...round,
+          ]) {
+            h.game.play([move(from, to)]);
+          }
+        }
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        expect(
+          tester.getRect(find.byType(ChessBoard)),
+          board,
+          reason: 'the board stays where it was',
+        );
+        final list = find.byType(ChessMoveList);
+        final rect = tester.getRect(list);
+        expect(tester.widget<ChessMoveList>(list).stacked, stacked);
+        expect((Offset.zero & screen).contains(rect.topLeft), isTrue);
+        expect(rect.bottom, lessThanOrEqualTo(screen.height));
+        expect(rect.right, lessThanOrEqualTo(screen.width));
+        for (final other in [
+          find.byType(ChessBoard),
+          _row('White'),
+          _row('Black'),
+          chip('Undo'),
+          chip('New game'),
+          find.byType(GameTitle),
+        ]) {
+          expect(rect.overlaps(tester.getRect(other)), isFalse);
+        }
+        final numbers = find.descendant(of: list, matching: find.text('15'));
+        final first = find.descendant(of: list, matching: find.text('1'));
+        expect(rect.contains(tester.getCenter(numbers)), isTrue);
+        expect(first, findsNothing);
+        // A swipe brings the first moves; the next move brings the newest back.
+        await tester.fling(
+          list,
+          stacked ? const Offset(0, 900) : const Offset(900, 0),
+          4000,
+        );
+        await tester.pumpAndSettle();
+        expect(rect.contains(tester.getCenter(first)), isTrue);
+        h.game.play([move('h2', 'h3')]);
+        await tester.pumpAndSettle();
+        expect(
+          rect.contains(
+            tester.getCenter(
+              find.descendant(of: list, matching: find.text('16')),
+            ),
+          ),
+          isTrue,
+        );
+      });
+    }
+
+    testWidgets('a split screen has none, and keeps its board', (tester) async {
+      await pumpChess(
+        tester,
+        screen: const Size(411, 440),
+        options: twoPlayers,
+      );
+      expect(tester.takeException(), isNull);
+      expect(find.byType(ChessMoveList), findsNothing);
+    });
   });
 
   testWidgets('a screen reader hears the squares, the rows and the thinking '
