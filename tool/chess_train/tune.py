@@ -14,8 +14,8 @@ What it minimises, over the positions with |cp| up to --max-cp:
 
 The second term is the winning chance lichess shows for a Stockfish score, fitted by lichess to
 real games. K turns our centipawns into the same chance: it is fitted first with the hand-set
-weights (the error to beat), then again together with the weights, because a K that has to
-make up for poor weights comes out too low.
+weights (the error to beat), then again together with the weights, because the K that fits best
+depends on them.
 
 Held out: the positions whose FEN hashes into the first --held-out of 100 buckets. They never
 enter the fit; the errors in the manifest are theirs (the mean of the square above).
@@ -29,7 +29,7 @@ Two things keep the numbers sane:
   through typical games: whoever is material down in them often has something for it
   (gambits, sound sacrifices). Left free, the fit prices a rook at 334 in the opening. Their
   mix of game phases needs no such care: it is close to that of real games (compared with 6,000
-  games of players above 1800), with fewer openings, where the bot has its book.
+  games between players of 1800 and up), with fewer openings, where the bot has its book.
 - Every weight is pulled towards its hand-set value (start_weights.json) as if --prior more
   positions had voted for that value: nothing for a square used in a million positions, a lot
   for one that is hardly ever used.
