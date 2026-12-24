@@ -506,6 +506,69 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String chessFile(String file) {
+    String _temp0 = intl.Intl.selectLogic(file, {
+      'a': 'a',
+      'b': 'b',
+      'c': 'c',
+      'd': 'd',
+      'e': 'e',
+      'f': 'f',
+      'g': 'g',
+      'h': 'h',
+      'other': '',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String chessPiece(String piece) {
+    String _temp0 = intl.Intl.selectLogic(piece, {
+      'whitePawn': 'white pawn',
+      'whiteKnight': 'white knight',
+      'whiteBishop': 'white bishop',
+      'whiteRook': 'white rook',
+      'whiteQueen': 'white queen',
+      'whiteKing': 'white king',
+      'blackPawn': 'black pawn',
+      'blackKnight': 'black knight',
+      'blackBishop': 'black bishop',
+      'blackRook': 'black rook',
+      'blackQueen': 'black queen',
+      'blackKing': 'black king',
+      'empty': 'empty',
+      'other': '',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String chessSquare(String file, int rank, String content, String mark) {
+    String _temp0 = intl.Intl.selectLogic(mark, {
+      'check': ', in check',
+      'move': ', can move here',
+      'capture': ', can capture',
+      'other': '',
+    });
+    return '$file$rank, $content$_temp0';
+  }
+
+  @override
+  String get chessPromoteTo => 'Promote to';
+
+  @override
+  String chessPromotionPiece(String piece) {
+    String _temp0 = intl.Intl.selectLogic(piece, {
+      'queen': 'Queen',
+      'rook': 'Rook',
+      'bishop': 'Bishop',
+      'knight': 'Knight',
+      'other': '',
+    });
+    return '$_temp0';
+  }
+
+  @override
   String get sessionLoadFailed =>
       'This game could not be opened. Its save is kept.';
 

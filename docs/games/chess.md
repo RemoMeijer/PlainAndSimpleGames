@@ -48,7 +48,8 @@ level; two-player games don't.
   `"random"`. All three are always present (a 2-player game keeps the last level and side, so
   switching back restores them). Anything else is a `FormatException`.
 - **Stats keys** (fixed): `level1` … `level10`. Per key: played, won, drawn (E2, §12); **no
-  best time** (how fast a game against a bot was won says nothing). Your side is not part of
+  best time shown** (how fast a game against a bot was won says nothing; the file may hold one,
+  as for Minesweeper's custom boards, but the panel never shows it). Your side is not part of
   the key. **Two-player games record nothing** (PO, 2026-12-11): `statsKey` returns null (E3).
 
 ## 3. State layout (`core`)
@@ -413,9 +414,8 @@ exists, so E1 compiles everywhere and every use must be checked by hand):
 ## 13. Tests
 
 - **Perft** (the move generator's main proof): node counts from the Chess Programming Wiki's
-  "Perft Results" page: the start position to depth 4 (197,281) and positions 2 ("Kiwipete",
-  depth 3: 97,862), 3, 4, 5 and 6 to depth 3 in `check.sh`; the start position to depth 5
-  (4,865,609) and the others to depth 4 in a slower run by hand (`--tags slow`). Together they
+  "Perft Results" page: the start position to depth 5 (4,865,609) and positions 2 ("Kiwipete"),
+  3, 4, 5 and 6 to depth 4, all in the normal run (about 3 s with the fast board). Together they
   cover castling, en passant, promotion, pins and checks.
 - `decodeMove`: every code in [0, 2^15) is null or encodes back to itself.
 - **Legality table:** castling (each right, through check, out of check, into check, rook
@@ -479,7 +479,7 @@ scan for it. A move generator is a few hundred lines, and perft (§13) proves it
 | C7 | Promotion | **Decided (PO, 2026-12-11):** a picker of four; no auto-queen setting |
 | C8 | Moving pieces | **Decided (PO, 2026-12-11):** tap then tap, and drag; both always on |
 | C9 | Board orientation | **Decided (PO, 2026-12-11):** two players: White at the bottom, nothing turns; against the bot, your side at the bottom |
-| C10 | Statistics | **Decided (PO, 2026-12-11):** per bot level: played, won, drawn, no best time; two-player games count nothing |
+| C10 | Statistics | **Decided (PO, 2026-12-11):** per bot level: played, won, drawn, no best time shown; two-player games count nothing |
 | C11 | How the bot is weaker | **Decided (PO, 2026-12-11):** from overlooking moves at low levels (never a bad move on purpose) gradually to near-best picks with a small capped margin at high levels; level 10 its best move (§8.1) |
 | C12 | Pieces | **Decided (PO, 2026-12-11):** drawn in code in the app's style; the product owner picks from drawn options |
 | C13 | Openings | **Decided (PO, 2026-12-11):** a small book; the higher the level, the more often and the deeper the bot follows it (§8.6). Proposed: the CC0 lichess opening-names list, weights = named lines through a move, every move checked sound by our bot; no game database |

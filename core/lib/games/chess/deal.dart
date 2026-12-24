@@ -15,18 +15,6 @@ final class ChessDeal {
   /// The 2-player deal: nothing. JSON `{}`.
   static const twoPlayers = ChessDeal._();
 
-  /// A deal against the bot. [first] is the bot's first move, given exactly when the player
-  /// has Black.
-  factory ChessDeal.bot({
-    required ChessSide side,
-    required int bot,
-    ChessMove? first,
-  }) {
-    assert(bot >= 0 && bot < seedCount, 'a uint32 seed');
-    assert((side == ChessSide.black) == (first != null));
-    return ChessDeal._(side: side, bot: bot, first: first);
-  }
-
   /// The deal for [o] from [seed] (sheet §4): against the bot, drawn from `Rng(seed)` in this
   /// order, frozen forever: the side (only for Random), the bot's seed, its first move.
   factory ChessDeal.dealt(ChessOptions o, int seed) {
