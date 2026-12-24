@@ -27,6 +27,7 @@ import 'games/sudoku/screen.dart';
 import 'l10n/app_localizations.dart';
 import 'platform/storage.dart';
 import 'retro/cover_art.dart';
+import 'session/opponent.dart';
 import 'session/session_controller.dart';
 import 'session/session_host.dart';
 import 'session/settings.dart';
@@ -106,6 +107,7 @@ final class GameEntry<O, D, S, M> {
     required this._cover,
     this._newSeed = randomSeed,
     this._withoutCheck,
+    this._opponent,
   });
 
   final Rules<O, D, S, M> _rules;
@@ -128,6 +130,10 @@ final class GameEntry<O, D, S, M> {
   /// The options of a quick deal for "Play without check" (see [SessionController]); null for
   /// a game that deals at once.
   final O Function(O options)? _withoutCheck;
+
+  /// The computer the player plays against (see [SessionController]); null for a game without
+  /// one.
+  final Opponent<O, D, S, M>? _opponent;
 
   /// The game's id ([Rules.id]), stable forever: saves and stats are keyed by it.
   String get id => _rules.id;
@@ -160,5 +166,6 @@ final class GameEntry<O, D, S, M> {
     screen: _screen,
     newSeed: _newSeed,
     withoutCheck: _withoutCheck,
+    opponent: _opponent,
   );
 }
