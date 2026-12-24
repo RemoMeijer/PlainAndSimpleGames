@@ -212,14 +212,14 @@ Each move gets a chance of being overlooked from what makes a move easy or hard 
   thinks through, and the next game has other blind spots. A test can repeat any game exactly.
 - The chance falls with the level (§8.8); from level 8 on nothing is overlooked.
 
-### 8.3 Near-best picks (levels 5–9)
+### 8.3 Near-best picks (levels 5–8)
 
 - On its last search iteration the bot scores every root move against a window that reaches
   the level's **margin** below the best, so each move inside the margin gets an exact score
   (a few per cent more nodes). It then plays one of those moves, chosen with weights that
   favour the better ones, rolled from the `bot` seed and the position key like the blind spots.
-- The margin shrinks as the level rises: about 80 centipawns at level 5 down to 15 at level 9
-  (start values; 100 = one pawn). Losing a piece is worth 300 or more, so a move that drops a
+- The margin shrinks as the level rises: 70 centipawns at level 5 down to 30 at level 8
+  (100 = one pawn); levels 9 and 10 always play the best move they find. Losing a piece is worth 300 or more, so a move that drops a
   piece by the bot's own search is never inside any margin.
 - When only one move stays inside the margin (the others lose more), it plays that one; a
   forced mate it sees is always played.
@@ -231,11 +231,14 @@ Each move gets a chance of being overlooked from what makes a move easy or hard 
 - Alpha-beta search with iterative deepening, limited by a **node budget** per level, not a
   clock: `core` has no time, and a budget makes every move reproducible in tests. The deepest
   level is sized so a mid-range phone answers within about 2 s (measured on the emulator and
-  a phone, as Minesweeper's cap was).
+  a phone, as Minesweeper's cap was). At the other levels the budget often runs out before the
+  last ply is done; then the bot plays from the last ply it finished.
 - After the last move it looks at, it follows captures until the position is quiet
   (quiescence). Levels 1–4 follow only the exchange on the square of the last move (taking the
   piece that just moved, and recaptures there), so they misjudge exchanges spread over several
-  squares, as beginners do. The blind spots apply here too, apart from the always-seen moves.
+  squares, as beginners do. The higher levels follow every capture for six in a row and then
+  only that exchange, or a board full of queens would use up the budget. The blind spots apply
+  here too, apart from the always-seen moves.
 
 ### 8.5 How it judges a position
 
@@ -302,23 +305,26 @@ same either way.
 
 ### 8.8 Levels
 
-Start values, tuned by playing (§13 ladder, then the product owner's play notes). Later, the
-evaluation's numbers and this table may be fitted from public game data (the lichess database,
-CC0) by scripts in `tool/` that write generated files; the repo keeps the scripts and a manifest
-of the data, never the data. The app shows only the number; no rating is claimed.
+Tuned by the ladder (§13); the product owner's play notes come next. The evaluation's numbers
+are fitted to public data (positions of the lichess evaluation database, CC0) by the scripts in
+`tool/chess_train/`; the repo keeps the scripts and a manifest of the data, never the data. The
+app shows only the number; no rating is claimed.
 
-| Level | Looks ahead (plies) | Overlooks | Near-best margin | Book: chance, depth |
-|-------|---------------------|-----------|------------------|---------------------|
-| 1 | 1 | many quiet moves and most of your threats | — | 25 %, 2 plies |
-| 2 | 2 | often | — | 30 %, 3 |
-| 3 | 2 | often | — | 40 %, 4 |
-| 4 | 3 | sometimes | — | 50 %, 5 |
-| 5 | 3 | sometimes | 80 | 60 %, 6 |
-| 6 | 4 | now and then | 60 | 70 %, 8 |
-| 7 | 4 | rarely | 45 | 80 %, 10 |
-| 8 | 5 | never | 30 | 90 %, 12 |
-| 9 | 5–6 | never | 15 | 95 %, 14 |
-| 10 | as deep as the budget allows (about 6 or more) | never | 0: the best move | 100 %, the whole book |
+| Level | Looks ahead (plies, at most) | Positions per move, at most | Overlooks | Near-best margin | Book: chance, depth | Beats the level below |
+|-------|-----|-----|-----------|------------------|---------------------|-----|
+| 1 | 2 | 100 | many quiet moves and many of your threats | — | 25 %, 2 plies | |
+| 2 | 2 | 300 | often | — | 30 %, 3 | 84 % |
+| 3 | 3 | 700 | often | — | 40 %, 4 | 87 % |
+| 4 | 4 | 2,200 | sometimes | — | 50 %, 5 | 81 % |
+| 5 | 4 | 11,000 | sometimes | 70 | 60 %, 6 | 77 % |
+| 6 | 5 | 20,000 | now and then | 60 | 70 %, 8 | 78 % |
+| 7 | 5 | 50,000 | rarely | 45 | 80 %, 10 | 81 % |
+| 8 | 6 | 90,000 | never | 30 | 90 %, 12 | 84 % |
+| 9 | as the budget allows | 130,000 | never | 0: the best move | 95 %, 14 | 87 % |
+| 10 | as the budget allows | 500,000 | never | 0: the best move | 100 %, the whole book | 82 % |
+
+The last column is the score in bot against bot games (160 to 400 a pair, so ±4 to 6 points),
+draws counting half. How big a step feels to a person is for play to judge.
 
 ### 8.9 Honest limits
 
@@ -445,13 +451,15 @@ exists, so E1 compiles everywhere and every use must be checked by hand):
   file, and its soundness check is part of the script (it records the score it kept each move
   at; `check.sh` doesn't run the deep search). Per level: the bot never plays a book move
   past its depth, and once out of the book it never returns (fixed seeds, all levels).
-- **Near-best picks:** at levels 5–9 the move played always scores within the margin of the
-  best by a full-window search of the same position; level 10 always plays its best move.
+- **Near-best picks:** at levels 5–8 the move played always scores within the margin of the
+  best by a full-window search of the same position; levels 9 and 10 always play their best move.
 - **Ladder** (`tool/`, not in `check.sh`): each level against the one below, 200 games with
-  colours alternating and fixed seeds. Aim: about 64–70 % for the higher level (roughly 100–150
-  rating points a step), never under 60 %. The same run counts every move where the bot's
-  just-moved piece is taken for nothing on the next move: it must be 0 at every level. Run when
-  the bot's numbers change. Self-play only tells the levels apart; how they feel is judged by
+  colours alternating and fixed seeds. Aim: even steps, 75–88 % for the higher level. (Ten
+  steps of 64–70 %, the first aim, can't reach from a beginner to the strongest level.) The
+  same run counts every move where the bot's just-moved piece is taken for nothing on the next
+  move. That can't be 0, because a losing side gives pieces up whatever it plays. Measured: 0.7
+  to 2.4 in 100 moves at every level, 10 included, always more for the loser; a level well
+  above that needs a look. Run when the bot's numbers change. Self-play only tells the levels apart; how they feel is judged by
   the product owner's play.
 - Everything in `check.sh` stays within about a minute.
 
@@ -489,4 +497,4 @@ scan for it. A move generator is a few hundred lines, and perft (§13) proves it
 | C14 | The bot's pace | **Decided (PO, 2026-12-11):** at least about 0.5–1.5 s per move (§8.7) |
 | C15 | Move preview | **Decided (PO, 2026-12-11):** dots on the squares a selected piece may move to, a ring on captures |
 | C16 | Rules code | **Decided (PO, 2026-12-11):** our own move generator, proved by perft; no package (§14) |
-| C17 | Level numbers (look-ahead, blind spots, margin, book chance and depth) | Proposed: the start values of §8.8, tuned by the ladder and by play; changing them never breaks a save |
+| C17 | Level numbers (look-ahead, blind spots, margin, book chance and depth) | Proposed: the values of §8.8, tuned by the ladder (steps of 77–87 %) and next by play; level 9 always plays its best move, on a smaller budget than level 10; changing them never breaks a save |

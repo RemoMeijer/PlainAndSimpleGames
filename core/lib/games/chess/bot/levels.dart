@@ -29,10 +29,10 @@ final class BotLevel {
   final int depth;
 
   /// The most positions it may visit for one move (sheet §8.4): a count, never a clock, so a
-  /// move is the same on every device. Sized for a mid-range phone, taken as visiting some
-  /// 250,000 a second: about 2 s for level 10 and 1 s at most for the others. Levels 1–8
-  /// finish their depth well within it in any ordinary position; level 9 finishes its sixth
-  /// ply in the simpler ones and falls back to its fifth in the rest.
+  /// move is the same on every device. This is what sets the levels apart: a whole ply more is
+  /// a big step in strength, while a budget that finishes the last ply only in the simpler
+  /// positions gives the steps between. Level 10's is sized for a mid-range phone, taken as
+  /// visiting some 250,000 a second: about 2 s. The others need about half a second at most.
   final int budget;
 
   /// How easily it overlooks a move (sheet §8.2), as the log-odds in sixteenths that it
@@ -74,9 +74,9 @@ final class BotLevel {
   final int checkBonus;
 
   /// Whether the search reduces late quiet moves (late move reductions), takes deeper table
-  /// entries and counts repetitions inside its own lines. Only for level 10: all three make a
-  /// score depend on the search window or the way it came to a position, so with them the
-  /// scores of near-best picks would no longer be exact (sheet §8.3).
+  /// entries and counts repetitions inside its own lines. Only for levels 9 and 10: all three
+  /// make a score depend on the search window or the way it came to a position, so with them
+  /// the scores of near-best picks would no longer be exact (sheet §8.3).
   final bool prune;
 }
 
@@ -88,9 +88,9 @@ const wholeBook = 1 << 20;
 const botLevels = [
   BotLevel(
     level: 1,
-    depth: 1,
-    budget: 20000,
-    overlook: 0,
+    depth: 2,
+    budget: 100,
+    overlook: 4,
     seesMateInOne: false,
     margin: 0,
     bookChance: 25,
@@ -105,8 +105,8 @@ const botLevels = [
   BotLevel(
     level: 2,
     depth: 2,
-    budget: 40000,
-    overlook: -8,
+    budget: 300,
+    overlook: -4,
     seesMateInOne: true,
     margin: 0,
     bookChance: 30,
@@ -120,9 +120,9 @@ const botLevels = [
   ),
   BotLevel(
     level: 3,
-    depth: 2,
-    budget: 40000,
-    overlook: -14,
+    depth: 3,
+    budget: 700,
+    overlook: -10,
     seesMateInOne: true,
     margin: 0,
     bookChance: 40,
@@ -136,9 +136,9 @@ const botLevels = [
   ),
   BotLevel(
     level: 4,
-    depth: 3,
-    budget: 80000,
-    overlook: -22,
+    depth: 4,
+    budget: 2200,
+    overlook: -18,
     seesMateInOne: true,
     margin: 0,
     bookChance: 50,
@@ -152,11 +152,11 @@ const botLevels = [
   ),
   BotLevel(
     level: 5,
-    depth: 3,
-    budget: 100000,
+    depth: 4,
+    budget: 11000,
     overlook: -28,
     seesMateInOne: true,
-    margin: 80,
+    margin: 70,
     bookChance: 60,
     bookDepth: 6,
     placement: 100,
@@ -168,9 +168,9 @@ const botLevels = [
   ),
   BotLevel(
     level: 6,
-    depth: 4,
-    budget: 200000,
-    overlook: -38,
+    depth: 5,
+    budget: 20000,
+    overlook: -37,
     seesMateInOne: true,
     margin: 60,
     bookChance: 70,
@@ -184,9 +184,9 @@ const botLevels = [
   ),
   BotLevel(
     level: 7,
-    depth: 4,
-    budget: 200000,
-    overlook: -50,
+    depth: 5,
+    budget: 50000,
+    overlook: -48,
     seesMateInOne: true,
     margin: 45,
     bookChance: 80,
@@ -200,8 +200,8 @@ const botLevels = [
   ),
   BotLevel(
     level: 8,
-    depth: 5,
-    budget: 220000,
+    depth: 6,
+    budget: 90000,
     overlook: null,
     seesMateInOne: true,
     margin: 30,
@@ -216,11 +216,11 @@ const botLevels = [
   ),
   BotLevel(
     level: 9,
-    depth: 6,
-    budget: 200000,
+    depth: 64,
+    budget: 130000,
     overlook: null,
     seesMateInOne: true,
-    margin: 15,
+    margin: 0,
     bookChance: 95,
     bookDepth: 14,
     placement: 100,
@@ -228,7 +228,7 @@ const botLevels = [
     noise: 0,
     fullQuiescence: true,
     checkBonus: 0,
-    prune: false,
+    prune: true,
   ),
   BotLevel(
     level: 10,

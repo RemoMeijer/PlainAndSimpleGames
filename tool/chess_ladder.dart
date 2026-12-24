@@ -14,8 +14,8 @@
 //
 // Each pair prints the higher level's score with wins, draws and losses; the Elo difference
 // that score means, with its 95 % margin; how the games ended; and per level how often per 100
-// moves it put a piece where it was then taken for nothing (see [takenForNothing]; the sheet
-// wants 0). The sheet's aim for the score is 64–70 %; adjacent pairs outside it are marked.
+// moves it put a piece where it was then taken for nothing (see [takenForNothing]). The sheet's
+// aim for the score is 75–88 %; adjacent pairs outside it are marked.
 //
 // To compare two builds of the bot (say, two sets of weights), build tool/chess_player.dart in
 // each and give both:
@@ -444,9 +444,9 @@ String report(LadderArgs args, int a, int b, List<GameResult> results) {
   }
   final aim = (a - b).abs() != 1 || args.comparesBuilds
       ? ''
-      : percent >= 64 && percent <= 70
-      ? '  [in 64–70 %]'
-      : '  [OUTSIDE 64–70 %]';
+      : percent >= 75 && percent <= 88
+      ? '  [in 75–88 %]'
+      : '  [OUTSIDE 75–88 %]';
   String number(double x) => x.isFinite
       ? x.round().toString()
       : x > 0

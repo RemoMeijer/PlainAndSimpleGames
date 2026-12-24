@@ -35,7 +35,7 @@ typedef RootScore = ({int move, int score, bool exact});
 /// sides' moves.
 ///
 /// Pure and deterministic: the same state, level and seed visit the same nodes in the same
-/// order. Below level 10 every score is a function of the position, the last move's square
+/// order. Up to level 8 every score is a function of the position, the last move's square
 /// and the depth alone, so a score inside the search window is exact whatever the window was
 /// (the transposition table takes an entry only at its own depth, and nothing is pruned by
 /// the window): the near-best picks (§8.3) rely on it. The one gap, left for speed: after the
@@ -277,9 +277,9 @@ final class Search {
   /// Whether the position at [ply] repeats an earlier one: a draw (once is enough inside a
   /// search).
   ///
-  /// Only level 10 also counts a repeat of a position earlier in the line being searched:
+  /// Only levels 9 and 10 also count a repeat of a position earlier in the line being searched:
   /// that makes a score depend on the way the search came to a position, and the near-best
-  /// picks of levels 5–9 need scores that depend on the position alone (see [Search]). The
+  /// picks of levels 5–8 need scores that depend on the position alone (see [Search]). The
   /// root and the game's positions are the same for every line, so they count everywhere.
   bool _repeats(int ply) {
     final quiet = board.quiet;
