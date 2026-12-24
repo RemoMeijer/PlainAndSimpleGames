@@ -263,8 +263,8 @@ Each move gets a chance of being overlooked from what makes a move easy or hard 
 - **The book:** the named lines of the known openings as a tree of moves, each move with a
   weight, up to the end of each named line (mostly 2–12 plies, a few longer). Stored as one
   string in `core/lib/games/chess/book.dart`, written by a script in `tool/` between marker
-  lines, as Sudoku's bank. Size: about 10–20 KB for the whole list, about 5 KB if only the
-  main lines are kept; #154 measures it and the product owner picks.
+  lines, as Sudoku's bank. Size: 14 KB for the whole list (4,962 positions); cut off after 12
+  plies it would be 10 KB, after 8 plies 6 KB.
 - **Where it comes from:** the lichess opening-names list (github.com/lichess-org/chess-openings,
   about 3,500 named lines with their moves), public domain (CC0), so free to ship under our
   licence. Opening theory is known data; no game database is needed. The generated file's
@@ -276,16 +276,18 @@ Each move gets a chance of being overlooked from what makes a move easy or hard 
   players play them, so the script caps any single move's share and the product owner may tone
   down a few by name.
 - **Every book move is sound:** named lines include traps and blunders (Fool's Mate has a name
-  too), and joke openings ("The Potato"). The script checks each book move with our own bot at
-  full strength and drops it, with the line behind it, when it scores more than about 1.5 pawns
-  below the best move there. Real gambits (a pawn for play) stay; giveaways go. Joke openings
-  are dropped by name.
+  too), and joke openings ("The Potato"). The script looks each book move up in the lichess
+  evaluation database (Stockfish's scores, CC0; it has all but two of the list's positions) and
+  drops it, with the line behind it, when it scores more than 0.8 pawns below the best move
+  there. Real gambits (King's, Evans, Budapest) stay; giveaways (Latvian, Englund, Grob) go.
+  Our own bot is no judge of this: it finds some main lines a pawn worse than they are. Joke
+  openings are dropped by name.
 - **It answers the player:** the book is looked up by the position on the board, so a book move
   is always a known answer to what the player just played. A player who plays something the
   book doesn't know takes the bot out of the book, and from there it thinks for itself.
 - The tree is turned into a table by position key the first time it is used, so a book position
   reached in another move order is still found. For the whole list that takes some 50 ms on a
-  phone (an estimate from 9 ms on a PC), once per run of the app.
+  phone (an estimate from 10 ms on a PC), once per run of the app.
 - **Per level** (PO, 2026-12-11), two numbers: the **chance** that the bot plays from the book
   on a move where it can, and the **depth** (in plies of the game) it may follow it. The higher
   the level, the more often and the deeper; level 10 always, as far as the book goes (§8.8).
@@ -503,7 +505,7 @@ scan for it. A move generator is a few hundred lines, and perft (§13) proves it
 | C10 | Statistics | **Decided (PO, 2026-12-11):** per bot level: played, won, drawn, no best time shown; two-player games count nothing |
 | C11 | How the bot is weaker | **Decided (PO, 2026-12-11):** from overlooking moves at low levels (never a bad move on purpose) gradually to near-best picks with a small capped margin at high levels; level 10 its best move (§8.1) |
 | C12 | Pieces | **Decided (PO, 2026-12-11):** drawn in code in the app's style; the product owner picks from drawn options |
-| C13 | Openings | **Decided (PO, 2026-12-11):** a small book; the higher the level, the more often and the deeper the bot follows it (§8.6). Proposed: the CC0 lichess opening-names list, weights = named lines through a move, every move checked sound by our bot; no game database |
+| C13 | Openings | **Decided (PO, 2026-12-11):** a small book; the higher the level, the more often and the deeper the bot follows it (§8.6). Proposed: the CC0 lichess opening-names list, weights = named lines through a move, every move checked against Stockfish's published scores; no game database |
 | C14 | The bot's pace | **Decided (PO, 2026-12-11):** at least about 0.5–1.5 s per move (§8.7) |
 | C15 | Move preview | **Decided (PO, 2026-12-11):** dots on the squares a selected piece may move to, a ring on captures |
 | C16 | Rules code | **Decided (PO, 2026-12-11):** our own move generator, proved by perft; no package (§14) |

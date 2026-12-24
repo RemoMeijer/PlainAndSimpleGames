@@ -1,31 +1,31 @@
 // Makes the chess bot's opening book from the opening names list and writes it into
 // core/lib/games/chess/book.dart (docs/games/chess.md §8.6):
 //
-//   dart run tool/chess_book.dart DIR [--plies=N] [--budget=NODES]     (from the repo root)
+//   dart run tool/chess_book.dart DIR EVALS.tsv [--plies=N]            (from the repo root)
+//   dart run tool/chess_book.dart DIR --fens=OUT.txt
 //
 // DIR holds a.tsv … e.tsv of github.com/lichess-org/chess-openings (CC0), each with the header
-// line `eco<TAB>name<TAB>pgn`. --plies keeps only the first N plies of every line; without it
-// lines are whole. The same input and options give byte-identical files: nothing depends on
-// the clock, on chance or on the number of cores.
+// line `eco<TAB>name<TAB>pgn`. EVALS.tsv holds Stockfish's scores of the positions the lines
+// pass through, from the lichess evaluation database (CC0). To make it, list the positions
+// with --fens, then cut them out of the database:
+//
+//   python3 tool/chess_train/extract_evals.py lichess_db_eval.jsonl.zst EVALS.tsv --fens OUT.txt
+//
+// --plies keeps only the first N plies of every line; without it lines are whole. The same
+// input and options give byte-identical files.
 //
 // Besides the book it writes core/test/games/chess/bot/book_scores.tsv: for every position of
-// the book, the score of its best move and of each book move, as the soundness check saw them,
-// so that the tests can hold the book to them without searching again.
+// the book, the score of its best move and of each book move, so that the tests can hold the
+// book to them.
 import 'dart:io';
-import 'dart:isolate';
 import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:plainsimplegames_core/games/chess/board.dart';
 import 'package:plainsimplegames_core/games/chess/book.dart';
-import 'package:plainsimplegames_core/games/chess/bot/levels.dart';
-import 'package:plainsimplegames_core/games/chess/bot/search.dart';
-import 'package:plainsimplegames_core/games/chess/bot/seed.dart';
 import 'package:plainsimplegames_core/games/chess/fen.dart';
 import 'package:plainsimplegames_core/games/chess/move.dart';
-import 'package:plainsimplegames_core/games/chess/options.dart';
 import 'package:plainsimplegames_core/games/chess/pieces.dart';
-import 'package:plainsimplegames_core/games/chess/state.dart';
 
 const _bookFile = 'core/lib/games/chess/book.dart';
 const _scoresFile = 'core/test/games/chess/bot/book_scores.tsv';
@@ -48,14 +48,10 @@ const jokeNames = [
 /// sidelines still come up; a lower cap would turn a two-move position into a near coin toss.
 const maxShare = 0.75;
 
-/// How many centipawns below the best move of its position a book move may score (§8.6).
-const maxLoss = 150;
-
-/// Nodes the soundness search may visit per position: four times level 10's budget.
-const defaultBudget = 2000000;
-
-/// The most searches at once.
-const _maxThreads = 4;
+/// How many centipawns below the best move of its position a book move may score (§8.6). It
+/// keeps the real gambits (the King's Gambit costs 56) and drops the giveaways (the Latvian
+/// costs 121).
+const maxLoss = 80;
 
 /// The plies counts whose sizes are reported.
 const _sizePlies = [8, 12, null];
@@ -66,7 +62,7 @@ typedef Line = ({String name, List<int> moves});
 /// The position keys and book moves: for each key, each move's number of lines.
 typedef Counts = Map<int, Map<int, int>>;
 
-/// The scores the soundness search gave a position: its best, and the moves it kept.
+/// The scores of a position, for the side to move: its best, and the moves that are sound.
 typedef Judged = ({int best, Map<int, int> kept});
 
 /// The legal move of [board] written [san], with its flags. Check, mate and annotation marks
@@ -177,93 +173,68 @@ Counts countLines(
   return counts;
 }
 
-/// The level 10 search of a single position, with a margin of [maxLoss], so that every move
-/// within it gets a score of its own, not just a bound. Level 10 prunes, which makes those
-/// scores a little less than exact but the search deeper, and depth is what finds a trap.
-Judged judge(String fen, List<int> codes, int budget) {
-  final full = botLevel(10);
-  final level = BotLevel(
-    level: full.level,
-    depth: full.depth,
-    budget: budget,
-    overlook: full.overlook,
-    seesMateInOne: full.seesMateInOne,
-    margin: maxLoss,
-    bookChance: full.bookChance,
-    bookDepth: full.bookDepth,
-    placement: full.placement,
-    judgement: full.judgement,
-    noise: full.noise,
-    fullQuiescence: full.fullQuiescence,
-    checkBonus: full.checkBonus,
-    prune: full.prune,
-  );
-  final state = ChessState.of(boardFromFen(fen), human: ChessSide.white);
-  final search = Search(state, level, BotSeed(0))..run();
-  if (search.depth == 0) {
-    throw StateError('A budget of $budget is too small for $fen');
+/// A position as the evaluation database writes it: a FEN without its move counters.
+String evalKey(Board board) => fenOf(board).split(' ').take(4).join(' ');
+
+/// Every position [lines] pass through, in the order they come up.
+Set<String> positionsOf(List<Line> lines) {
+  final keys = <String>{};
+  for (final line in lines) {
+    final board = boardFromFen(startFen);
+    keys.add(evalKey(board));
+    for (final code in line.moves) {
+      board.make(board.withFlags(code));
+      keys.add(evalKey(board));
+    }
   }
-  return (
-    best: search.bestScore,
-    kept: {
-      for (final s in search.scores)
-        if (s.exact &&
-            s.score >= search.bestScore - maxLoss &&
-            codes.contains(s.move & moveCodeMask))
-          s.move & moveCodeMask: s.score,
-    },
-  );
+  return keys;
 }
 
-/// Judges every position of [counts] that sound moves lead to, ply by ply from the start.
-Future<Map<int, Judged>> judgeAll(
-  Counts counts,
-  int budget, {
-  void Function(String)? log,
-}) async {
-  final threads = min(_maxThreads, Platform.numberOfProcessors);
+/// The scores in [file], `position<TAB>centipawns<TAB>depth` per line, from White's side.
+Map<String, int> readEvals(File file) => {
+  for (final line in file.readAsLinesSync())
+    if (line.split('\t') case [final key, final score, ...])
+      key: int.parse(score),
+};
+
+/// Judges every position of [lines] by [evals]: a move is sound when the position after it
+/// scores at most [maxLoss] below the best. One without a score isn't in the book.
+Map<int, Judged> judgeAll(List<Line> lines, Map<String, int> evals) {
   final judged = <int, Judged>{};
-  final start = boardFromFen(startFen);
-  var frontier = {if (counts.containsKey(start.key)) start.key: fenOf(start)};
-  while (frontier.isNotEmpty) {
-    final positions = [
-      for (final MapEntry(:key, value: fen) in frontier.entries)
-        (key: key, fen: fen, codes: counts[key]!.keys.toList()..sort()),
-    ];
-    final chunks = await Future.wait([
-      for (var t = 0; t < threads; t++)
-        _judgeChunk([
-          for (var i = t; i < positions.length; i += threads)
-            (fen: positions[i].fen, codes: positions[i].codes),
-        ], budget),
-    ]);
-    final next = <int, String>{};
-    for (var i = 0; i < positions.length; i++) {
-      final (:key, :fen, codes: _) = positions[i];
-      final result = chunks[i % threads][i ~/ threads];
-      judged[key] = result;
-      final board = boardFromFen(fen);
-      for (final code in result.kept.keys.toList()..sort()) {
-        board.make(board.withFlags(code));
-        if (counts.containsKey(board.key) && !judged.containsKey(board.key)) {
-          next[board.key] = fenOf(board);
+  int? scoreOf(Board board) {
+    final score = evals[evalKey(board)];
+    return score == null || board.whiteToMove ? score : -score;
+  }
+
+  final counts = countLines(lines);
+  for (final line in lines) {
+    final board = boardFromFen(startFen);
+    for (final code in line.moves) {
+      if (!judged.containsKey(board.key)) {
+        final scores = <int, int>{};
+        for (final move in counts[board.key]!.keys) {
+          board.make(board.withFlags(move));
+          if (scoreOf(board) case final score?) scores[move] = -score;
+          board.unmake();
         }
-        board.unmake();
+        // A move searched deeper than its position can score above that position's best.
+        final best = [?scoreOf(board), ...scores.values].fold(-_mate, max);
+        judged[board.key] = (
+          best: best,
+          kept: {
+            for (final MapEntry(:key, :value) in scores.entries)
+              if (value >= best - maxLoss) key: value,
+          },
+        );
       }
+      board.make(board.withFlags(code));
     }
-    next.removeWhere((key, _) => judged.containsKey(key));
-    frontier = next;
-    log?.call('judged ${judged.length} positions');
   }
   return judged;
 }
 
-Future<List<Judged>> _judgeChunk(
-  List<({String fen, List<int> codes})> positions,
-  int budget,
-) => Isolate.run(
-  () => [for (final p in positions) judge(p.fen, p.codes, budget)],
-);
+/// Below every score: extract_evals.py writes a forced mate as 3000.
+const _mate = 1 << 20;
 
 /// The weights of a position's moves as indexes into [bookWeights], from their numbers of
 /// lines, with no move above [maxShare].
@@ -361,19 +332,22 @@ String scoresText(Counts counts, Map<int, Judged> judged) {
   return '$out';
 }
 
-/// Makes the book from the five files in [input] and writes it into [book] (between its
-/// markers) and [scores]; [log] gets the report.
-Future<void> makeBook({
+/// The named lines of the five files in [input].
+List<Line> linesIn(Directory input) => readLines([
+  for (final letter in 'abcde'.split('')) File('${input.path}/$letter.tsv'),
+]);
+
+/// Makes the book from the five files in [input], judged by the scores in [evals], and writes
+/// it into [book] (between its markers) and [scores]; [log] gets the report.
+void makeBook({
   required Directory input,
+  required File evals,
   required File book,
   required File scores,
   required void Function(String) log,
   int? plies,
-  int budget = defaultBudget,
-}) async {
-  final all = readLines([
-    for (final letter in 'abcde'.split('')) File('${input.path}/$letter.tsv'),
-  ]);
+}) {
+  final all = linesIn(input);
   log('lines read: ${all.length}');
 
   final used = <String>{};
@@ -393,7 +367,7 @@ Future<void> makeBook({
   }
 
   // Everything is judged once; shorter books only use a part of it.
-  final judged = await judgeAll(countLines(lines), budget, log: log);
+  final judged = judgeAll(lines, readEvals(evals));
   bool sound(int key, int move) => judged[key]?.kept.containsKey(move) ?? false;
   for (final line in lines) {
     final board = boardFromFen(startFen);
@@ -436,34 +410,41 @@ Future<void> makeBook({
   log('wrote ${book.path} and ${scores.path}');
 }
 
-Future<void> main(List<String> args) async {
-  String? dir;
+void main(List<String> args) {
   int? plies;
-  var budget = defaultBudget;
+  String? fens;
+  final paths = <String>[];
   for (final arg in args) {
     if (arg.startsWith('--plies=')) {
       plies = int.parse(arg.substring(8));
-    } else if (arg.startsWith('--budget=')) {
-      budget = int.parse(arg.substring(9));
+    } else if (arg.startsWith('--fens=')) {
+      fens = arg.substring(7);
     } else {
-      dir = arg;
+      paths.add(arg);
     }
   }
-  if (dir == null) {
-    stderr.writeln(
-      'usage: dart run tool/chess_book.dart DIR [--plies=N] [--budget=NODES]',
-    );
-    exit(64);
-  }
   try {
-    await makeBook(
-      input: Directory(dir),
-      book: File(_bookFile),
-      scores: File(_scoresFile),
-      plies: plies,
-      budget: budget,
-      log: stdout.writeln,
-    );
+    switch ((paths, fens)) {
+      case ([final dir], final out?):
+        final positions = positionsOf(linesIn(Directory(dir)));
+        File(out).writeAsStringSync('${positions.join('\n')}\n');
+        stdout.writeln('wrote ${positions.length} positions to $out');
+      case ([final dir, final evals], null):
+        makeBook(
+          input: Directory(dir),
+          evals: File(evals),
+          book: File(_bookFile),
+          scores: File(_scoresFile),
+          plies: plies,
+          log: stdout.writeln,
+        );
+      default:
+        stderr.writeln(
+          'usage: dart run tool/chess_book.dart DIR EVALS.tsv [--plies=N]\n'
+          '       dart run tool/chess_book.dart DIR --fens=OUT.txt',
+        );
+        exit(64);
+    }
   } on FormatException catch (e) {
     stderr.writeln(e.message);
     exit(1);

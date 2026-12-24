@@ -79,7 +79,7 @@ void main() {
       };
       expect(scores.keys.toSet(), {for (final m in moves) m.move.code});
       for (final score in scores.values) {
-        expect(int.parse(best) - score, lessThanOrEqualTo(150));
+        expect(int.parse(best) - score, lessThanOrEqualTo(80));
       }
     }
   });

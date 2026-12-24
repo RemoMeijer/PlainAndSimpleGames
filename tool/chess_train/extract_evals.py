@@ -13,7 +13,8 @@ the input (size, sha256), the filters and the count, so the same sample can be m
 
 Sampling is by a hash of the FEN, not by position in the file: a position is kept when
 CRC-32(fen) mod 1000 is below `--per-mille`. The same input and arguments always give the same
-sample, and a larger sample contains the smaller one. The FEN is cut from the line before any
+sample, and a larger sample contains the smaller one. With `--fens FILE` it keeps exactly the
+positions listed there instead (the opening book's, see tool/chess_book.dart). The FEN is cut from the line before any
 JSON is parsed, so the 95 % that are skipped cost almost nothing (the file has ~419M lines).
 
     python3 tool/chess_train/extract_evals.py IN.jsonl.zst OUT.tsv --per-mille 50 --min-depth 20
@@ -67,11 +68,16 @@ def main():
     ap.add_argument('source')
     ap.add_argument('out')
     ap.add_argument('--per-mille', type=int, default=50, help='keep about this many of every 1000')
+    ap.add_argument('--fens', help='keep the positions listed in this file, not a sample')
     ap.add_argument('--min-depth', type=int, default=20)
     ap.add_argument('--limit', type=int, default=0, help='stop after this many kept (0 = all)')
     ap.add_argument('--no-checksum', action='store_true', help='skip hashing the input (tests)')
     args = ap.parse_args()
 
+    wanted = None
+    if args.fens:
+        with open(args.fens, encoding='utf-8') as f:
+            wanted = {line.strip() for line in f}
     kept = seen = shallow = 0
     with open(args.source, 'rb') as raw, open(args.out, 'w', encoding='utf-8') as out:
         reader = io.TextIOWrapper(
@@ -80,7 +86,10 @@ def main():
             for line in reader:
                 seen += 1
                 fen = fen_of(line)
-                if zlib.crc32(fen.encode()) % 1000 >= args.per_mille:
+                if wanted is not None:
+                    if fen not in wanted:
+                        continue
+                elif zlib.crc32(fen.encode()) % 1000 >= args.per_mille:
                     continue
                 obj = json.loads(line)
                 cp, depth = best_score(obj['evals'], args.min_depth)
@@ -101,7 +110,8 @@ def main():
         'source_bytes': os.path.getsize(args.source),
         'source_sha256': None if args.no_checksum else sha256_of(args.source),
         'licence': 'CC0 (database.lichess.org)',
-        'per_mille': args.per_mille,
+        'per_mille': None if wanted else args.per_mille,
+        'fens': len(wanted) if wanted else None,
         'min_depth': args.min_depth,
         'limit': args.limit,
         'lines_read': seen,

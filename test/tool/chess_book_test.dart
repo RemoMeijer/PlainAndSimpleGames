@@ -27,8 +27,15 @@ const _a = [
   'A02\tBarnes Opening: Fool\'s Mate\t1. f3 e5 2. g4 Qh4#',
 ];
 
-/// Enough for the few positions of [_a], and quick.
-const _budget = 20000;
+/// Scores in centipawns from White's side, after the moves on the left; every other position of
+/// [_a] scores 0.
+const _scores = {
+  // Mate next move.
+  'f2f3 e7e5 g2g4': -3000,
+  // As far below Black's best as a book move may be, and one further.
+  'e2e4 e7e5 g1f3 g8f6': maxLoss,
+  'e2e4 c7c6': maxLoss + 1,
+};
 
 int _sq(String name) => squareNamed(name);
 
@@ -141,17 +148,18 @@ void main() {
     late Directory dir;
     late File book;
     late File scores;
+    late File evals;
     final log = <String>[];
 
-    Future<void> make() => makeBook(
+    void make() => makeBook(
       input: dir,
+      evals: evals,
       book: book,
       scores: scores,
-      budget: _budget,
       log: log.add,
     );
 
-    setUpAll(() async {
+    setUpAll(() {
       dir = Directory.systemTemp.createTempSync('chess_book');
       for (final letter in 'abcde'.split('')) {
         File('${dir.path}/$letter.tsv').writeAsStringSync(
@@ -167,12 +175,25 @@ void main() {
           'after\n',
         );
       scores = File('${dir.path}/scores.tsv');
-      await make();
+      final special = {
+        for (final MapEntry(key: moves, value: score) in _scores.entries)
+          evalKey(_after(moves)): score,
+      };
+      final unknown = evalKey(_after('e2e4 e7e6'));
+      evals = File('${dir.path}/evals.tsv')
+        ..writeAsStringSync(
+          [
+            for (final key in positionsOf(linesIn(dir)))
+              if (key != unknown) '$key\t${special[key] ?? 0}\t30',
+          ].join('\n'),
+        );
+      make();
     });
 
     tearDownAll(() => dir.deleteSync(recursive: true));
 
-    test('drops jokes by name and unsound moves with what follows', () {
+    test('drops jokes by name, and moves that lose too much or have no score, '
+        'with what follows', () {
       expect(log, contains('lines read: ${_a.length}'));
       expect(
         log,
@@ -185,21 +206,26 @@ void main() {
           '(g2g4)',
         ),
       );
-      expect(log.where((l) => l.startsWith('dropped')), hasLength(2));
+      expect(
+        log,
+        contains('dropped as unsound: Caro-Kann Defense, from ply 2 (c7c6)'),
+      );
+      expect(
+        log,
+        contains('dropped as unsound: French Defense, from ply 2 (e7e6)'),
+      );
+      expect(log.where((l) => l.startsWith('dropped')), hasLength(4));
       expect(log.where((l) => l.startsWith('up to 8 plies:')), hasLength(1));
     });
 
-    test(
-      'writes between the markers, the same bytes on a second run',
-      () async {
-        final first = (book.readAsStringSync(), scores.readAsStringSync());
-        expect(first.$1, startsWith('before\n'));
-        expect(first.$1, endsWith('// The book ends here.\nafter\n'));
-        expect(first.$1, contains('// 13 named lines: '));
-        await make();
-        expect((book.readAsStringSync(), scores.readAsStringSync()), first);
-      },
-    );
+    test('writes between the markers, the same bytes on a second run', () {
+      final first = (book.readAsStringSync(), scores.readAsStringSync());
+      expect(first.$1, startsWith('before\n'));
+      expect(first.$1, endsWith('// The book ends here.\nafter\n'));
+      expect(first.$1, contains('// 13 named lines: '));
+      make();
+      expect((book.readAsStringSync(), scores.readAsStringSync()), first);
+    });
 
     test('names file and line of a move it cannot read', () {
       final broken = File('${dir.path}/broken.tsv')
@@ -216,6 +242,15 @@ void main() {
       );
     });
   });
+}
+
+/// The board after [moves] from the start position.
+Board _after(String moves) {
+  final board = boardFromFen(startFen);
+  for (final code in _codes(moves)) {
+    board.make(board.withFlags(code));
+  }
+  return board;
 }
 
 List<int> _codes(String moves) => [
