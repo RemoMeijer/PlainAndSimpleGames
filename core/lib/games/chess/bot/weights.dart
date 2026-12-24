@@ -1,9 +1,10 @@
 /// The weights of the bot's evaluation (docs/games/chess.md §8.5): one number per feature of
 /// `eval.dart` and game phase, in centipawns. Material is not here: it is fixed (sheet §8.5).
 ///
-/// The list between the markers is meant to be rewritten whole by a script (the tuner of #155
-/// fits it to game results with `trace` in `eval.dart`); the values now are hand-set start
-/// values from simple rules (central squares, development, castled king, advanced pawns).
+/// The list between the markers is written whole by `tool/chess_train/tune.py`, never by hand:
+/// it fits the weights to positions of the lichess evaluation database (CC0) and Stockfish's
+/// scores of them, starting from hand-set values (`tool/chess_train/start_weights.json`).
+/// `tool/chess_train/weights.manifest.json` names the data and the arguments.
 ///
 /// Layout: the middlegame weight of every feature in feature order, then the endgame weight of
 /// every feature in the same order ([evalFeatureCount] each, see `eval.dart` for the order).
