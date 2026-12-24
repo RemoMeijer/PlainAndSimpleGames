@@ -56,17 +56,31 @@ List<SettingsRow<Object?>> _speedRow(
   ),
 ];
 
+/// A row of three choices, like chess's Your side.
+final _sideRow = SettingsRow<int>(
+  label: 'Your side',
+  value: 0,
+  choices: const [
+    (value: 0, label: 'White', semanticLabel: 'Play White'),
+    (value: 1, label: 'Black', semanticLabel: 'Play Black'),
+    (value: 2, label: 'Random', semanticLabel: 'Play either side'),
+  ],
+  onChanged: (_) {},
+);
+
 /// The storage folder of the test's settings, deleted after it.
 late AppStorage _storage;
 
-/// Shows a screen of [view] size with the settings chip 14 pt in at its top right (or left), over
-/// a table that counts the taps that reach it in [tableTaps], and returns the settings it
+/// Shows a screen of [view] size with the settings chip [inset] in at its top right (or left),
+/// over a table that counts the taps that reach it in [tableTaps], and returns the settings it
 /// changes. Pressing a chip counts in [presses]. With [overHome] the screen is pushed over a
 /// stand-in home screen that shows "home".
 Future<SettingsController> _pump(
   WidgetTester tester, {
   bool gameRows = true,
   String quick = 'Quick',
+  bool sideRow = false,
+  double inset = 14,
   bool alignRight = true,
   double textScale = 1,
   bool reduceMotion = false,
@@ -98,11 +112,14 @@ Future<SettingsController> _pump(
         ),
         Positioned(
           top: 20,
-          left: alignRight ? null : 14,
-          right: alignRight ? 14 : null,
+          left: alignRight ? null : inset,
+          right: alignRight ? inset : null,
           child: SettingsButton(
             settings: settings,
-            gameRows: (_) => gameRows ? _speedRow(settings, quick) : const [],
+            gameRows: (_) => [
+              if (gameRows) ..._speedRow(settings, quick),
+              if (sideRow) _sideRow,
+            ],
             alignRight: alignRight,
           ),
         ),
@@ -324,6 +341,42 @@ void main() {
       expect(_tileWidth(tester, t), wide, reason: t);
     }
   });
+
+  for (final width in [360.0, 411.0]) {
+    for (final alignRight in [true, false]) {
+      testWidgets(
+        'three choices beside a wide label, the chip 44 pt in for the gesture '
+        'zones: on the screen, readable, one left edge '
+        '(${width.toInt()} pt, right: $alignRight)',
+        (tester) async {
+          await _pump(
+            tester,
+            quick: '2 players',
+            sideRow: true,
+            inset: 44,
+            alignRight: alignRight,
+            view: Size(width, 780),
+          );
+          await _open(tester);
+          final card = tester.getRect(_menu);
+          expect(card.left, greaterThanOrEqualTo(14));
+          expect(card.right, lessThanOrEqualTo(width - 14));
+          // At full size where the labels fit; on the narrowest phones a little smaller.
+          final scale =
+              tester.getRect(find.text('RANDOM')).height /
+              tester.getRect(find.text('SLOW')).height;
+          expect(scale, width < 400 ? greaterThan(.85) : moreOrLessEquals(1));
+          for (final t in ['SPEED', 'YOUR SIDE', 'SOUND', 'LOOK']) {
+            expect(
+              tester.getRect(find.text(t)).left,
+              card.left + 16,
+              reason: t,
+            );
+          }
+        },
+      );
+    }
+  }
 
   testWidgets(
     'at 2× text the rows stack, stay aligned and fit inside the card',
