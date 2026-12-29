@@ -9,6 +9,11 @@ const _format = 1;
 /// The number of keys in a save: one with any other key, or one missing, is refused.
 const _keyCount = 10;
 
+/// The longest play time a save may hold: a hundred years. No one plays that long, so more
+/// means a damaged or edited file, and a value near the end of the int range would turn the
+/// running clock negative.
+const maxElapsedMs = 100 * 365 * 24 * 60 * 60 * 1000;
+
 /// A [Session] as the small JSON value of docs/ARCHITECTURE.md §7, and back.
 ///
 /// A save holds the deal and every move group, not the board, so undo still works after a
@@ -68,7 +73,7 @@ final class SaveCodec<O, D, S, M> {
           'started': final bool started,
           'groups': final List<Object?> groups,
           'hash': final int hash,
-          'elapsedMs': final int elapsedMs && >= 0,
+          'elapsedMs': final int elapsedMs && >= 0 && <= maxElapsedMs,
         }
         when format == _format &&
             game == rules.id &&

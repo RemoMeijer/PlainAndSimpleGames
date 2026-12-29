@@ -175,6 +175,7 @@ void main() {
         ('seed', 0xFFFFFFFF),
         ('elapsedMs', 0),
         ('elapsedMs', 1 << 40),
+        ('elapsedMs', maxElapsedMs),
       ]) {
         final loaded = _codec.decode({...valid, key: value});
         expect(loaded, isNotNull, reason: '$key: $value');
@@ -250,6 +251,9 @@ void main() {
         ('seed', -1),
         ('seed', 1 << 32),
         ('elapsedMs', -1),
+        ('elapsedMs', maxElapsedMs + 1),
+        // The largest int: the clock would overflow on the first tick.
+        ('elapsedMs', 0x7FFFFFFFFFFFFFFF),
         ('hash', -1),
         ('hash', 1 << 32),
         ('format', 0),
