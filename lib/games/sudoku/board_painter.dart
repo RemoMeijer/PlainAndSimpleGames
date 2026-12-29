@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:flutter/foundation.dart';
 import 'package:flutter/animation.dart';
 import 'package:flutter/rendering.dart';
@@ -9,9 +7,12 @@ import 'package:plainsimplegames_core/games/sudoku/state.dart';
 import '../../l10n/app_localizations.dart';
 import '../../retro/colors.dart';
 import '../../retro/grain.dart';
+import '../../retro/shake.dart';
 import '../../retro/surface.dart';
 import '../../retro/type.dart';
 import 'layout.dart';
+
+export '../../retro/shake.dart';
 
 /// The screen-reader label of [state]'s cell [c] (docs/games/sudoku.md §10): "Row 3, column 5:
 /// 7, given", "Row 1, column 2: empty, notes 1, 4, 7", "…: 3, clashes".
@@ -52,18 +53,6 @@ const _liftEach = 420;
 
 /// The whole lift: the last box starts 8 × 70 ms in and takes 420 ms.
 const liftDuration = Duration(milliseconds: 8 * _liftStagger + _liftEach);
-
-/// The sideways offset of the small shake [t] of the way through (look.md §10.5): 0 → −3 → 3 →
-/// −1.5 → 0 pt.
-double shakeOffset(double t) {
-  const keys = [0.0, -3.0, 3.0, -1.5, 0.0];
-  final at = Curves.easeOut.transform(t.clamp(0.0, 1.0)) * (keys.length - 1);
-  final i = math.min(at.floor(), keys.length - 2);
-  return keys[i] + (keys[i + 1] - keys[i]) * (at - i);
-}
-
-/// The 160 ms shake of look.md §10.5 is 170 ms long.
-const shakeDuration = Duration(milliseconds: 170);
 
 /// The whole Sudoku board in one painter (docs/games/sudoku.md §10, look.md §13.3): the card
 /// with its edge strip and shadow, the selection's sky tints under the lines, cell and box

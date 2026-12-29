@@ -5,7 +5,7 @@ import 'package:material_ui/material_ui.dart';
 /// absolute in Flutter, so each `letterSpacing` is the font size times the sheet's em value.
 /// Labels are upper-cased by the widget, not here.
 abstract final class RetroType {
-  /// Falls back to the system font until the font file is bundled (look.md §5).
+  /// The one bundled font (look.md §5).
   static const fontFamily = 'Nunito';
 
   static const _tabular = [FontFeature.tabularFigures()];
@@ -28,14 +28,6 @@ abstract final class RetroType {
     fontWeight: FontWeight.w700,
     letterSpacing: 7,
   );
-
-  /// For long titles such as "Minesweeper".
-  static const coverTitleLong = TextStyle(
-    fontFamily: fontFamily,
-    fontSize: 23,
-    fontWeight: FontWeight.w700,
-    letterSpacing: 5,
-  );
   static const coverSubtitle = TextStyle(
     fontFamily: fontFamily,
     fontSize: 10,
@@ -53,12 +45,6 @@ abstract final class RetroType {
     fontSize: 15,
     fontWeight: FontWeight.w800,
     letterSpacing: 15 * 0.32,
-  );
-  static const playButtonDisabled = TextStyle(
-    fontFamily: fontFamily,
-    fontSize: 12,
-    fontWeight: FontWeight.w800,
-    letterSpacing: 12 * 0.32,
   );
   static const footer = TextStyle(
     fontFamily: fontFamily,

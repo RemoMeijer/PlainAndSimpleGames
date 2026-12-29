@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:flutter/animation.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
@@ -9,11 +7,14 @@ import 'package:plainsimplegames_core/games/chess/state.dart';
 
 import '../../l10n/app_localizations.dart';
 import '../../retro/grain.dart';
+import '../../retro/shake.dart';
 import '../../retro/surface.dart';
 import '../../retro/type.dart';
 import 'colors.dart';
 import 'layout.dart';
 import 'piece_painter.dart';
+
+export '../../retro/shake.dart';
 
 /// The ARB keyword of [piece] for `chessPiece`: `whitePawn` … `blackKing`, or `empty`.
 String pieceKeyword(int piece) {
@@ -42,18 +43,6 @@ String chessSquareLabel(
 
 /// The `chessFile` keywords, file 0 first.
 const _fileNames = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'];
-
-/// The sideways offset of the small shake [t] of the way through (look.md §10.5): 0 → −3 → 3 →
-/// −1.5 → 0 pt, at a 42 pt square.
-double shakeOffset(double t) {
-  const keys = [0.0, -3.0, 3.0, -1.5, 0.0];
-  final at = Curves.easeOut.transform(t.clamp(0.0, 1.0)) * (keys.length - 1);
-  final i = math.min(at.floor(), keys.length - 2);
-  return keys[i] + (keys[i + 1] - keys[i]) * (at - i);
-}
-
-/// The shake of look.md §10.5 is 170 ms long.
-const shakeDuration = Duration(milliseconds: 170);
 
 /// The board in one painter (docs/games/chess.md §11, look.md §13.4): the card with its edge
 /// strip and shadow, the wood squares, the last move's tint, the check mark, the dots and rings

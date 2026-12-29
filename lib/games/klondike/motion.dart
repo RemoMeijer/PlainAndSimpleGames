@@ -4,10 +4,11 @@ import 'package:flutter/animation.dart';
 import 'package:flutter/foundation.dart';
 import 'package:plainsimplegames_core/games/klondike/state.dart';
 
+import '../../retro/shake.dart' as retro;
+import '../../retro/shake.dart' show shakeDuration;
 import 'card_motion.dart';
 
-/// How long a card shakes after a tap that has no legal move (docs/look.md §10.5).
-const shakeDuration = Duration(milliseconds: 170);
+export '../../retro/shake.dart' show shakeDuration;
 
 /// How far apart the cards of the finish set off (§8.7).
 const finishGap = Duration(milliseconds: 60);
@@ -17,9 +18,6 @@ const finishGap = Duration(milliseconds: 60);
 const dealAfterSweep = Duration(milliseconds: 430);
 const dealLead = Duration(milliseconds: 80);
 const dealGap = Duration(milliseconds: 26);
-
-/// The shake's keys in sheet points, evenly spaced: x 0 → −3 → 3 → −1.5 → 0 (§10.5).
-const _shakeKeys = [0.0, -3.0, 3.0, -1.5, 0.0];
 
 /// What the board shows and how its cards get there (docs/ARCHITECTURE.md §8, "Animating a group").
 ///
@@ -185,10 +183,7 @@ final class BoardMotion extends ChangeNotifier {
   /// How far [card] is pushed sideways by a shake right now, in sheet points.
   double shakeOffset(int card) {
     if (!_shaking.contains(card)) return 0;
-    final t = Curves.easeOut.transform(_shake.value) * (_shakeKeys.length - 1);
-    final key = t.floor().clamp(0, _shakeKeys.length - 2);
-    final (a, b) = (_shakeKeys[key], _shakeKeys[key + 1]);
-    return a + (b - a) * (t - key);
+    return retro.shakeOffset(_shake.value);
   }
 
   void _advance() {

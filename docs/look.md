@@ -327,10 +327,10 @@ Positions at a 390 pt wide screen (scale them with the width; let them run off t
 |---|---|---|---|---|---|
 | Wordmark "Plain & Simple" | 12 | 700 | 0.34 em | `chrome` | caps |
 | Wordmark "Games" | 10 | 400 | 0.34 em | `chrome-soft` | caps |
-| Cover title ("Solitaire") | 25 (23 if long, e.g. "Minesweeper") | 700 | 7 pt (5 pt if long) | `<game>-title` | caps |
+| Cover title ("Solitaire") | 25, shrinks to fit if long | 700 | 7 pt | `<game>-title` | caps |
 | Cover subtitle ("Klondike · Draw one") | 10 | 600 | 3 pt | `<game>-title` at 70 % | caps |
 | Cover tags ("Nº 1", "1 player") | 10 | 700 | 2.5 pt | `<game>-title` at 75 % | caps |
-| Play button | 15 (12 when disabled) | 800 | 0.32 em | `on-accent` | caps |
+| Play button | 15 | 800 | 0.32 em | `on-accent` | caps |
 | Footer | 9.5 | 400 | 0.3 em | `chrome-soft` | caps |
 | Screen title ("Solitaire") | 12 | 750 | 0.34 em | `hud` | caps |
 | Move count ("12 moves") | 9.5 | 400 | 0.28 em, tabular | `hud-soft` | caps |
