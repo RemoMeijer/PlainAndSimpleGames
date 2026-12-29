@@ -4,8 +4,9 @@
 //
 // Only the wide (side-by-side) layout is copied, with three changes (PO 2026-12-09): the back bar
 // is one row (Flutter adds an empty second one), the app's name and "Powered by Flutter" stay put
-// above the package list instead of scrolling away (unless the window is too short for both), and the licence card starts at the top
-// instead of one bar lower in a sheet to drag up. Everything else looks as Flutter draws it.
+// above the package list instead of scrolling away (unless the window is too short for both), and
+// the licence card starts at the top instead of one bar lower in a sheet to drag up. Everything
+// else looks as Flutter draws it.
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';

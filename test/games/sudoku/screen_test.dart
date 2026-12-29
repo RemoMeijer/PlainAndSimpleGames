@@ -537,7 +537,7 @@ void main() {
         screen: const Size(800, 360),
         padding: const EdgeInsets.only(top: 24, bottom: 24),
       );
-      tester.takeException();
+      expect(tester.takeException(), isNull);
       await tapCell(tester, h.empty.first);
       await tapKey(tester, h.solution[h.empty.first]);
       final moves = h.game.groups.length;

@@ -100,15 +100,17 @@ tool/check.sh || die 'checks failed; nothing changed'
 # From here on files change: put them back if anything fails before the commit.
 folder=$releases/$version
 undo() {
+  local failed=0
   # A failed commit leaves the bump staged, and a checkout from the index would keep it: unstage
   # first. Each path on its own, so one git knows nothing of does not stop the other.
-  git reset -q -- pubspec.yaml "$changelogs"
-  git checkout -q HEAD -- pubspec.yaml
+  git reset -q -- pubspec.yaml "$changelogs" || failed=1
+  git checkout -q HEAD -- pubspec.yaml || failed=1
   git checkout -q HEAD -- "$changelogs" 2>/dev/null || true
-  git clean -fq -- "$changelogs"
+  git clean -fq -- "$changelogs" || failed=1
   rm -rf "$folder"
+  return $failed
 }
-trap 'undo; die "failed; changes undone"' ERR
+trap 'undo && die "failed; changes undone"; die "failed, and not everything was undone: see git status"' ERR
 sed -i "s/^version: .*/version: $version/" pubspec.yaml
 for code in $((n * 10)) $((n * 10 + 1)) $((n * 10 + 2)); do printf '%s\n' "$notes" >"$changelogs/$code.txt"; done
 tool/build_play.sh
