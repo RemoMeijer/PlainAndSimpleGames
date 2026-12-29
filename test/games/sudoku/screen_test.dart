@@ -387,6 +387,12 @@ void main() {
       (const Size(360, 640), const EdgeInsets.only(top: 24, bottom: 48)),
       (const Size(412, 915), const EdgeInsets.only(top: 24, bottom: 48)),
       (const Size(800, 360), EdgeInsets.zero),
+      (const Size(800, 360), const EdgeInsets.only(top: 24)),
+      (const Size(800, 360), const EdgeInsets.only(bottom: 16)),
+      (const Size(800, 360), const EdgeInsets.only(top: 24, bottom: 24)),
+      (const Size(780, 360), const EdgeInsets.fromLTRB(30, 24, 0, 16)),
+      (const Size(640, 360), const EdgeInsets.only(top: 24, right: 48)),
+      (const Size(568, 320), EdgeInsets.zero),
       (const Size(844, 390), const EdgeInsets.fromLTRB(47, 0, 47, 21)),
     ]) {
       for (final textScale in [1.0, 2.0]) {
@@ -434,13 +440,29 @@ void main() {
           for (final c in chips.skip(3)) {
             expect(c.overlaps(pad), isFalse, reason: '$c');
           }
+          final toggles = [
+            tester.getRect(find.byType(SudokuToggle<bool>)),
+            tester.getRect(find.byType(SudokuToggle<InputOrder>)),
+          ];
+          expect(toggles[0].overlaps(toggles[1]), isFalse);
+          for (final t in toggles) {
+            for (final c in chips.take(5)) {
+              expect(t.overlaps(c), isFalse, reason: '$t over $c');
+            }
+          }
           final title = tester.getRect(find.byType(GameTitle));
           expect(title.overlaps(pad), isFalse);
           if (textScale == 1) {
-            // Every key and toggle keeps its touch target.
+            // Every key and toggle keeps its touch target; under a title in a low right rail
+            // the pad shrinks a little.
+            final least = sideways && safe.height < 350 ? 36 : 44;
             for (var k = 0; k <= 9; k++) {
               final r = tester.getRect(key(k));
-              expect(r.width >= 44 && r.height >= 44, isTrue, reason: '$k: $r');
+              expect(
+                r.width >= least && r.height >= least,
+                isTrue,
+                reason: '$k: $r',
+              );
             }
             // The toggles' chips; Undo and New game carry labels and fit as Solitaire's do (the
             // test font is wider than Nunito, with which they keep 44 pt at 360 pt).
@@ -462,10 +484,6 @@ void main() {
             expect(pad.top, greaterThan(board.bottom));
             // The toggles in a row of their own under the pad, lined up with its edges; Undo and
             // New game under them on one line (PO 2026-12-09).
-            final toggles = [
-              tester.getRect(find.byType(SudokuToggle<bool>)),
-              tester.getRect(find.byType(SudokuToggle<InputOrder>)),
-            ];
             expect(toggles[0].top, greaterThan(pad.bottom));
             expect(toggles[1].top, closeTo(toggles[0].top, 1e-6));
             expect(toggles[0].left, closeTo(pad.left, 1e-6));
@@ -476,5 +494,61 @@ void main() {
         });
       }
     }
+
+    testWidgets('a low rail puts Home, Settings and Statistics in one row; a '
+        'high one stacks them with their labels', (tester) async {
+      await pumpSudoku(tester, screen: const Size(800, 360));
+      expect(find.text('HOME'), findsOneWidget);
+      expect(
+        tester.getRect(chip('Settings')).top,
+        greaterThan(tester.getRect(chip('Home')).bottom),
+      );
+      await pumpSudoku(tester, screen: const Size(568, 320));
+      expect(find.text('HOME'), findsNothing);
+      final row = [
+        for (final label in ['Home', 'Settings', 'Statistics'])
+          tester.getRect(chip(label)),
+      ];
+      for (final r in row) {
+        expect(r.top, row.first.top);
+        expect(r.width >= 44 && r.height >= 44, isTrue, reason: '$r');
+      }
+      await tester.tap(chip('Settings'));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      final level = tester.getRect(find.text('MEDIUM'));
+      expect((Offset.zero & const Size(568, 320)).contains(level.center), true);
+    });
+
+    testWidgets('a window too low even for that shrinks the toggles', (
+      tester,
+    ) async {
+      await pumpSudoku(tester, screen: const Size(500, 220));
+      expect(tester.takeException(), isNull);
+      expect(
+        tester.getRect(find.byType(SudokuToggle<InputOrder>)).bottom,
+        lessThan(tester.getRect(chip('Undo')).top),
+      );
+    });
+
+    testWidgets('a tap low on a toggle never lands on Undo', (tester) async {
+      final h = await pumpSudoku(
+        tester,
+        screen: const Size(800, 360),
+        padding: const EdgeInsets.only(top: 24, bottom: 24),
+      );
+      tester.takeException();
+      await tapCell(tester, h.empty.first);
+      await tapKey(tester, h.solution[h.empty.first]);
+      final moves = h.game.groups.length;
+      expect(moves, 1);
+      for (final label in [_pencil, _numberFirst]) {
+        final r = tester.getRect(chip(label));
+        await tester.tapAt(Offset(r.center.dx, r.bottom - 4));
+        await tester.pump();
+        expect(h.game.groups.length, moves);
+        expect(_chosen(tester, label), isTrue);
+      }
+    });
   });
 }

@@ -293,13 +293,23 @@ class _SudokuScreenState extends State<SudokuScreen>
     const gap = GameFrame.chipGap;
     // Sideways the toggles lie in the left rail; upright in a row of their own under the pad.
     final middle = f.sideways
-        ? Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              toggles[0],
-              const SizedBox(height: gap),
-              toggles[1],
-            ],
+        ? LayoutBuilder(
+            // A window lower than any phone still shrinks them rather than covering Undo.
+            builder: (context, box) => FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.bottomCenter,
+              child: SizedBox(
+                width: box.maxWidth,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    toggles[0],
+                    const SizedBox(height: gap),
+                    toggles[1],
+                  ],
+                ),
+              ),
+            ),
           )
         : null;
     // The pad and the toggles are the game's chips: they fade out with them (§9).
@@ -397,6 +407,7 @@ class _SudokuScreenState extends State<SudokuScreen>
         start: undo,
         end: newGame,
         middle: middle,
+        middleHeight: 2 * SudokuToggle.height + gap,
         railContent: f.sideways ? pad(upright: false) : null,
         // From the winning move on, so no menu or panel is open when the card rises.
         inert: won,

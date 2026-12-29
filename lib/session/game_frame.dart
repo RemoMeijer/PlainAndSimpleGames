@@ -21,7 +21,7 @@ typedef BoardRoom = ({Size area, double top, double bottom, double rail});
 
 /// A game's answer to [BoardRoom]: null keeps the board upright, under the top bar; rails
 /// make it lie sideways between them. The game picks whichever gives its board the bigger
-/// cells or cells (look.md §8.1), and sizes the board first: the rails take the width left.
+/// cards or cells (look.md §8.1), and sizes the board first: the rails take the width left.
 typedef PlaceBoard = FrameRails? Function(BoardRoom room);
 
 /// The blueprint of every game screen (docs/look.md §8.1): the insets kept free, the upright
@@ -33,8 +33,9 @@ typedef PlaceBoard = FrameRails? Function(BoardRoom room);
 /// each side. Upright: a top bar of 78 pt with the status bar in it, grown for a taller status
 /// bar or large text, Home at its left and Statistics and Settings at its right, the title
 /// between; the game's chips 30 pt up from the bottom. Sideways: no top bar; Home, Settings and
-/// Statistics at the top of the left rail; the game's last chip at the top of the right rail
-/// and the title under it; the game's first chip at the bottom of a rail, under a thumb.
+/// Statistics at the top of the left rail, in one row where it is too low for the game's own
+/// things; the game's last chip at the top of the right rail and the title under it; the
+/// game's first chip at the bottom of a rail, under a thumb.
 final class GameFrame {
   GameFrame._({
     required this.left,

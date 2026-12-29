@@ -515,7 +515,10 @@ are every game's; `lib/session/game_frame.dart` and `game_screen.dart` build the
   12 pt either side (larger text shrinks the chips, not the board). Home, Settings and
   Statistics at the top of the left rail; the game's bottom-right chip at the top of the
   right rail with the title 24 pt below its face; the game's bottom-left chip at the bottom of
-  a rail, under a thumb. All carry their labels, as wide as their rail allows.
+  a rail, under a thumb. All carry their labels, as wide as their rail allows. Where the left
+  rail is too low for the game's own chips under the three (Sudoku's toggles on a 360 pt tall
+  phone with a status bar), Home, Settings and Statistics lie in one row across it, as icons,
+  so every chip keeps its 44 pt.
 - **Cards over the table:** the win card at its place of §9; a waiting card centred like a
   confirmation (§8.8). While one is up Settings and Statistics take no taps, and once the game
   is won the game's chips fade out (§9).
@@ -971,7 +974,8 @@ board, with light ink (the PO rejected a light board on the dark table).
 - **Screen:** the shared game frame (§8.1). Upright: the board in the box, the pad in two rows
   under it, the two toggles in one row under the pad with the same edges, Undo and New game
   (labelled) in the bottom corners. Sideways: the board between the rails, the pad in the right
-  rail under the title, the toggles in the left rail above Undo (PO, 2026-12-09).
+  rail under the title, the toggles in the left rail above Undo (PO, 2026-12-09), with Home,
+  Settings and Statistics in one row where that rail is low (§8.1).
 - **Toggles** (Pen | Pencil, Cell first | Number first): two chips in a hollow, as the settings
   menu's switches; the chosen one raised in paper, the other flat, so the table keeps one loud
   element. Labels WRITE | NOTE (PO 2026-12-09: PEN | PENCIL read alike) and CELL | NUMBER. In Number first the picked key is the accent
