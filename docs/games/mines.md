@@ -51,8 +51,8 @@ depends on is.
   "Skip check" (§4.4) starts *this* game with `noGuess: false`; the default in settings
   stays as it is.
 - The 25 % cap is final (PO, 2026-12-09): at the cap, a 40 × 40 board with 400 mines, a
-  no-guess board takes a median of 210 ms and at most 540 ms on a desktop (the `TIMING=1` budget
-  test). It may never go up or down once Minesweeper is released (old saves must keep decoding).
+  no-guess board takes a median of about 200 ms on a desktop (the `TIMING=1` budget test), and
+  the slowest can take a second or more. It may never go up or down once Minesweeper is released (old saves must keep decoding).
 
 ## 3. State layout (`core`)
 

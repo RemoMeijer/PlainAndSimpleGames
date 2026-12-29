@@ -39,7 +39,7 @@ final class MinesSolver {
 
   /// The cells that are certainly safe and certainly mines on [board] (§3 bytes), each list in
   /// increasing order. Reads only the open bit and the numbers of open cells; never mines or
-  /// flags.
+  /// flags. Only the tests call it; the generator uses [clearFrom].
   ({List<int> safe, List<int> mines}) deduce(Uint8List board) {
     final state = Uint8List(_cells);
     for (var i = 0; i < _cells; i++) {
@@ -157,11 +157,6 @@ final class MinesSolver {
     return missing;
   }
 
-  bool _isNeighbour(int a, int b) {
-    final dx = a % width - b % width, dy = a ~/ width - b ~/ width;
-    return a != b && dx.abs() <= 1 && dy.abs() <= 1;
-  }
-
   /// Marks every cell of [cells] as [to]; true when [cells] is not empty.
   bool _mark(Uint8List state, Iterable<int> cells, int to) {
     var any = false;
@@ -188,7 +183,11 @@ final class MinesSolver {
           changed |= _mark(state, a, missA == 0 ? _safe : _mine);
           continue;
         }
-        // Rule 2: every number sharing a cell with this one lies within two steps.
+        // Rule 2: every number sharing a cell with this one lies within two steps. [a] and its
+        // count go stale only when a cell is marked, so they are reloaded only then: this is
+        // most of the time a board takes to make.
+        var missA2 = missA;
+        var stale = false;
         for (var dy = -2; dy <= 2; dy++) {
           final y = i ~/ width + dy;
           if (y < 0 || y >= height) continue;
@@ -197,14 +196,29 @@ final class MinesSolver {
             if (x < 0 || x >= width || (dx == 0 && dy == 0)) continue;
             final j = y * width + x;
             if (state[j] != _open) continue;
-            final missA2 = _load(board, state, i, a);
-            if (a.isEmpty || !a.every((c) => _isNeighbour(c, j))) continue;
+            if (stale) {
+              missA2 = _load(board, state, i, a);
+              stale = false;
+            }
+            if (a.isEmpty) continue;
+            // All of [a] must touch j; none of it is j, which is open.
+            var inside = true;
+            for (final c in a) {
+              final ex = c % width - x, ey = c ~/ width - y;
+              if (ex > 1 || ex < -1 || ey > 1 || ey < -1) {
+                inside = false;
+                break;
+              }
+            }
+            if (!inside) continue;
             final missB = _load(board, state, j, b);
             final rest = b.where((c) => !a.contains(c)).toList();
             final restMines = missB - missA2;
             if (rest.isEmpty) continue;
-            if (restMines == 0) changed |= _mark(state, rest, _safe);
-            if (restMines == rest.length) changed |= _mark(state, rest, _mine);
+            if (restMines == 0 || restMines == rest.length) {
+              _mark(state, rest, restMines == 0 ? _safe : _mine);
+              changed = stale = true;
+            }
           }
         }
       }
