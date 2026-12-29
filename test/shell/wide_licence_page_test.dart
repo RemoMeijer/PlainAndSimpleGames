@@ -56,6 +56,38 @@ void main() {
     },
   );
 
+  for (final scale in [1.0, 1.5, 2.0]) {
+    testWidgets('a sideways phone at ${scale}x text: a later package can be '
+        'reached and opened', (tester) async {
+      tester.view.padding = const FakeViewPadding(top: 24, bottom: 24);
+      tester.platformDispatcher.textScaleFactorTestValue = scale;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await pump(tester, const Size(844, 390));
+      expect(tester.takeException(), isNull);
+      expect(
+        tester.getSize(find.byType(ListView)).height,
+        greaterThan(200),
+        reason: 'the list has room to be used',
+      );
+
+      await tester.scrollUntilVisible(
+        find.text('package5'),
+        150,
+        scrollable: find
+            .descendant(
+              of: find.byType(ListView),
+              matching: find.byType(Scrollable),
+            )
+            .first,
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('package5'));
+      await tester.pumpAndSettle();
+      expect(find.text('Text of package 5'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
   testWidgets('narrow: Flutter\'s own licence page', (tester) async {
     await pump(tester, const Size(800, 600));
     expect(find.byType(LicensePage), findsOneWidget);

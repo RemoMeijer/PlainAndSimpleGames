@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
@@ -310,6 +311,55 @@ void main() {
     await _openWithPlay(tester, 'One');
     expect(sound.played, [SoundEffect.press, SoundEffect.press]);
     semantics.dispose();
+  });
+
+  testWidgets('a tap too quick for the pager to report as down still shows '
+      'the press (look.md §10.6)', (tester) async {
+    await _pump(tester, games: _two);
+    double press() =>
+        tester.widget<RetroCover>(find.byType(RetroCover)).press.value;
+
+    final finger = await tester.startGesture(
+      tester.getCenter(find.byType(RetroCover)),
+    );
+    await tester.pump(const Duration(milliseconds: 60));
+    await finger.up();
+    var deepest = 0.0;
+    var last = 0.0;
+    for (var ms = 0; ms < 100; ms += 10) {
+      await tester.pump(const Duration(milliseconds: 10));
+      last = press();
+      deepest = math.max(deepest, last);
+    }
+    expect(deepest, greaterThan(0.9));
+    await tester.pumpAndSettle();
+    await pumpUntil(
+      tester,
+      () => find.text('One screen').evaluate().isNotEmpty,
+    );
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(press(), 0, reason: 'it came back up');
+  });
+
+  testWidgets('a swipe that began as a press releases the cover and opens '
+      'nothing', (tester) async {
+    await _pump(tester, games: _two);
+    final cover = find.byType(RetroCover).first;
+    final press = tester.widget<RetroCover>(cover).press;
+    final finger = await tester.startGesture(tester.getCenter(cover));
+    await tester.pump(const Duration(milliseconds: 130));
+    await tester.pump(const Duration(milliseconds: 60));
+    expect(press.value, greaterThan(0));
+    for (var i = 0; i < 3; i++) {
+      await finger.moveBy(const Offset(-20, 0));
+    }
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(press.value, 0);
+    await finger.up();
+    await tester.pumpAndSettle();
+    expect(find.text('One screen'), findsNothing);
   });
 
   testWidgets('the page dots are taps of at least 44 pt in height', (

@@ -70,6 +70,21 @@ class _PressableState extends State<Pressable>
     }
   }
 
+  /// A finger lifted: the press goes all the way down before it comes back. In the pager a tap
+  /// under 100 ms reports down and up together, and turning back at once would show nothing.
+  void _release() {
+    if (_reducedMotion) {
+      _press.value = 0;
+      return;
+    }
+    // A new press or dispose cancels the forward run, and this never fires.
+    unawaited(
+      _press.forward().then((_) {
+        if (mounted) unawaited(_press.reverse());
+      }),
+    );
+  }
+
   void _tap() {
     RetroPressSound.play(context);
     if (_reducedMotion) {
@@ -91,7 +106,7 @@ class _PressableState extends State<Pressable>
     excludeSemantics: true,
     child: GestureDetector(
       onTapDown: (_) => _setPressed(true),
-      onTapUp: (_) => _setPressed(false),
+      onTapUp: (_) => _release(),
       onTapCancel: () => _setPressed(false),
       onTap: _tap,
       child: widget.builder(_curve),

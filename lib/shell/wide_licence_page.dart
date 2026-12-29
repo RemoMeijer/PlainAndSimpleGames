@@ -4,7 +4,7 @@
 //
 // Only the wide (side-by-side) layout is copied, with three changes (PO 2026-12-09): the back bar
 // is one row (Flutter adds an empty second one), the app's name and "Powered by Flutter" stay put
-// above the package list instead of scrolling away, and the licence card starts at the top
+// above the package list instead of scrolling away (unless the window is too short for both), and the licence card starts at the top
 // instead of one bar lower in a sheet to drag up. Everything else looks as Flutter draws it.
 import 'dart:async';
 
@@ -34,6 +34,11 @@ const double _cardElevation = 4;
 const double _masterViewWidth = 320;
 const double _gutter = 24; // Flutter's gutter from 720 dp on
 const double _textVerticalSeparation = 18;
+
+/// Under a body this tall, a name block that stays put leaves the package list too little room
+/// (a sideways phone, at large text none at all), so it scrolls with the list. Tablets are
+/// taller.
+const double _nameScrollsBelow = 480;
 
 class _WideLicencePage extends StatefulWidget {
   const _WideLicencePage({required this.applicationName});
@@ -77,19 +82,35 @@ class _WideLicencePageState extends State<_WideLicencePage> {
                   child: Material(
                     color: theme.cardColor,
                     elevation: _cardElevation,
-                    child: Column(
-                      children: [
-                        _AboutProgram(name: widget.applicationName),
-                        Expanded(
-                          child: ready
-                              ? _packagesList(context, data)
-                              : snapshot.connectionState == ConnectionState.done
-                              ? const SizedBox.shrink()
-                              : const Center(
-                                  child: CircularProgressIndicator(),
-                                ),
-                        ),
-                      ],
+                    child: LayoutBuilder(
+                      builder: (context, constraints) {
+                        final short = constraints.maxHeight < _nameScrollsBelow;
+                        final about = _AboutProgram(
+                          name: widget.applicationName,
+                        );
+                        final list = ready
+                            ? _packagesList(
+                                context,
+                                data,
+                                header: short ? about : null,
+                              )
+                            : snapshot.connectionState == ConnectionState.done
+                            ? const SizedBox.shrink()
+                            : const Center(child: CircularProgressIndicator());
+                        if (!short) {
+                          return Column(
+                            children: [
+                              about,
+                              Expanded(child: list),
+                            ],
+                          );
+                        }
+                        return ready
+                            ? list
+                            : SingleChildScrollView(
+                                child: Column(children: [about, list]),
+                              );
+                      },
                     ),
                   ),
                 ),
@@ -144,7 +165,12 @@ class _WideLicencePageState extends State<_WideLicencePage> {
     );
   }
 
-  Widget _packagesList(BuildContext context, _LicenseData data) {
+  /// [header], if any, scrolls above the first package.
+  Widget _packagesList(
+    BuildContext context,
+    _LicenseData data, {
+    Widget? header,
+  }) {
     final safeArea = MediaQuery.paddingOf(context);
     return ListView.builder(
       padding: EdgeInsets.only(
@@ -152,8 +178,10 @@ class _WideLicencePageState extends State<_WideLicencePage> {
         right: safeArea.right,
         bottom: safeArea.bottom,
       ),
-      itemCount: data.packages.length,
-      itemBuilder: (context, index) {
+      itemCount: data.packages.length + (header == null ? 0 : 1),
+      itemBuilder: (context, item) {
+        if (header != null && item == 0) return header;
+        final index = header == null ? item : item - 1;
         final theme = Theme.of(context);
         final selected = index == _selected;
         return Ink(
