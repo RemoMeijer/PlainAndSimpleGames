@@ -55,7 +55,9 @@ else
 fi
 
 echo "3. No networking code (R3; on iOS this is the only guarantee)"
-dart_net='dart:html|package:http/|package:web_socket|\bHttpClient\b|\bHttpServer\b|\bWebSocket\b|\b(Raw|Secure)?(Server)?Socket\b|\bInternetAddress\b|\bNetworkInterface\b|\bRawDatagramSocket\b'
+dart_net='dart:html|package:http/|package:web_socket|\bHttpClient\b|\bHttpServer\b|\bWebSocket\b|\b(Raw)?(Secure)?(Server)?Socket\b|\bInternetAddress\b|\bNetworkInterface\b|\bRawDatagramSocket\b'
+# Flutter's own ways to fetch over the network, which need none of the names above.
+dart_net+='|\bImage\.network\b|\bNetworkImage\b|\bNetworkAssetBundle\b|\bFadeInImage\.[a-zA-Z]*[Nn]etwork'
 native_net='URLSession|NSURLConnection|HttpURLConnection|java\.net\.|okhttp|Network\.framework|NWConnection'
 if grep -rnE "$dart_net" lib core/lib --include='*.dart' 2>/dev/null ||
    grep -rnE "$native_net" android/app/src ios/Runner; then
@@ -102,7 +104,11 @@ if [ "${1:-}" = "--apk" ]; then
     name=$(basename "$apk")
     if [ -z "$aapt2" ]; then
       fail "aapt2 not found under $sdk/build-tools"
-    elif "$aapt2" dump permissions "$apk" 2>/dev/null | grep -q 'android.permission.INTERNET'; then
+    # A dump that failed or names no package has no permissions to find either: not a pass.
+    elif ! dump=$("$aapt2" dump permissions "$apk" 2>&1) ||
+         ! grep -qF 'package: org.plainsimplegames.collection' <<<"$dump"; then
+      fail "$name: aapt2 could not read its permissions: $dump"
+    elif grep -q 'android.permission.INTERNET' <<<"$dump"; then
       fail "$name requests INTERNET (see build/app/outputs/logs/manifest-merger-release-report.txt)"
     else
       pass "$name: no INTERNET permission"

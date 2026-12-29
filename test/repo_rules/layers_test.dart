@@ -90,8 +90,16 @@ void main() {
       (p) => p.startsWith('lib/') && !p.startsWith('lib/platform/'),
     );
     final osAccess = RegExp(
-      r'''import\s+['"]dart:io['"]|\b(MethodChannel|EventChannel|BasicMessageChannel)\b''',
+      r'''(import|export)\s+['"]dart:io['"]|\b(MethodChannel|OptionalMethodChannel|EventChannel|BasicMessageChannel)\b''',
     );
+    for (final line in [
+      "import 'dart:io';",
+      "export 'dart:io' show File;",
+      "const MethodChannel('x')",
+      "const OptionalMethodChannel('x')",
+    ]) {
+      expect(osAccess.hasMatch(line), isTrue, reason: line);
+    }
     expect(findLines(outsidePlatform, osAccess), isEmpty);
   });
 
@@ -166,6 +174,16 @@ void main() {
       'assets/fonts/Nunito-Latin.ttf',
       'assets/fonts/OFL.txt',
     }, reason: 'the font ships with its licence, and nothing else');
+  });
+
+  test('the images in assets/images/ total at most 300 KB (R5)', () {
+    final folder = Directory('assets/images');
+    // Not there until the first image is approved.
+    final files = folder.existsSync()
+        ? folder.listSync(recursive: true).whereType<File>()
+        : const <File>[];
+    final bytes = files.fold(0, (sum, file) => sum + file.lengthSync());
+    expect(bytes, lessThanOrEqualTo(300 * 1024));
   });
 
   test('only the documented Markdown files exist', () {

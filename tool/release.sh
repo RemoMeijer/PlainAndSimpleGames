@@ -100,7 +100,11 @@ tool/check.sh || die 'checks failed; nothing changed'
 # From here on files change: put them back if anything fails before the commit.
 folder=$releases/$version
 undo() {
-  git checkout -q -- pubspec.yaml "$changelogs" 2>/dev/null
+  # A failed commit leaves the bump staged, and a checkout from the index would keep it: unstage
+  # first. Each path on its own, so one git knows nothing of does not stop the other.
+  git reset -q -- pubspec.yaml "$changelogs"
+  git checkout -q HEAD -- pubspec.yaml
+  git checkout -q HEAD -- "$changelogs" 2>/dev/null || true
   git clean -fq -- "$changelogs"
   rm -rf "$folder"
 }
