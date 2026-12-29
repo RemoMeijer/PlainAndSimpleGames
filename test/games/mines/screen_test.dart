@@ -9,6 +9,9 @@ import 'package:plainsimplegames/l10n/app_localizations.dart';
 import 'package:plainsimplegames/platform/storage.dart';
 import 'package:plainsimplegames/retro/chip_button.dart';
 import 'package:plainsimplegames/session/session_controller.dart';
+import 'package:plainsimplegames/session/stats_panel.dart';
+import 'package:plainsimplegames/session/settings_menu.dart';
+import 'package:plainsimplegames/session/confirm_card.dart';
 import 'package:plainsimplegames/session/settings.dart';
 import 'package:plainsimplegames/platform/sound.dart';
 import 'package:plainsimplegames/session/sound_effects.dart';
@@ -570,27 +573,19 @@ void main() {
     expect(SchedulerBinding.instance.hasScheduledFrame, isFalse);
   });
 
-  testWidgets('a zoom survives a win and a new game', (tester) async {
-    final (game, _) = await _pump(
-      tester,
-      options: const MinesOptions(
-        width: 30,
-        height: 16,
-        mines: 99,
-        noGuess: false,
-      ),
-    );
-    double scale() => tester
-        .widget<Transform>(
-          find
-              .descendant(
-                of: find.byType(InteractiveViewer),
-                matching: find.byType(Transform),
-              )
-              .first,
-        )
-        .transform
-        .getMaxScaleOnAxis();
+  double zoom(WidgetTester tester) => tester
+      .widget<Transform>(
+        find
+            .descendant(
+              of: find.byType(InteractiveViewer),
+              matching: find.byType(Transform),
+            )
+            .first,
+      )
+      .transform
+      .getMaxScaleOnAxis();
+
+  Future<void> pinchOpen(WidgetTester tester) async {
     final centre = tester.getCenter(find.byType(MinesBoard));
     final a = await tester.startGesture(centre - const Offset(20, 0));
     final b = await tester.startGesture(
@@ -605,17 +600,126 @@ void main() {
     await a.up();
     await b.up();
     await tester.pumpAndSettle();
-    final zoomed = scale();
+  }
+
+  const big = MinesOptions(width: 30, height: 16, mines: 99, noGuess: false);
+
+  testWidgets('a new board size starts unzoomed, inside its viewport', (
+    tester,
+  ) async {
+    final (game, settings) = await _pump(tester, options: big);
+    await pinchOpen(tester);
+    expect(zoom(tester), greaterThan(1));
+    settings.setOptions(
+      game.rules,
+      const MinesOptions(width: 9, height: 9, mines: 10, noGuess: false),
+    );
+    game.newGame();
+    await tester.pumpAndSettle();
+    expect(zoom(tester), 1);
+  });
+
+  testWidgets('turning a zoomed, panned board shows it whole again', (
+    tester,
+  ) async {
+    await _pump(tester, options: big);
+    await pinchOpen(tester);
+    await tester.drag(find.byType(MinesBoard), const Offset(-300, -600));
+    await tester.pumpAndSettle();
+    tester.view.physicalSize = const Size(844, 390);
+    await tester.pumpAndSettle();
+    expect(zoom(tester), 1);
+    final viewport = tester.getRect(find.byType(InteractiveViewer));
+    final board = tester.getRect(
+      find.descendant(
+        of: find.byType(MinesBoard),
+        matching: find.byType(CustomPaint),
+      ),
+    );
+    expect(viewport.expandToInclude(board), viewport);
+  });
+
+  testWidgets('a zoom survives a move, the clock and the waiting card', (
+    tester,
+  ) async {
+    final (game, _) = await _pump(tester, options: big, rules: _mines);
+    await pinchOpen(tester);
+    final zoomed = zoom(tester);
+    // The real deal stays in its isolate, so the card comes up.
+    game.play([const MinesMove.reveal(40)]);
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.byType(ConfirmCard), findsOneWidget);
+    expect(zoom(tester), zoomed);
+    await tester.runAsync(() async {
+      while (game.generating.value) {
+        await Future<void>.delayed(const Duration(milliseconds: 5));
+      }
+    });
+    await tester.pump(const Duration(seconds: 2));
+    expect(game.started, isTrue);
+    expect(zoom(tester), zoomed);
+  });
+
+  testWidgets('the clock does not tick while the app is hidden', (
+    tester,
+  ) async {
+    final (game, _) = await _pump(tester);
+    _flag(game, [0]);
+    await tester.pumpAndSettle();
+    final screen = tester.element(find.byType(MinesScreen)) as StatefulElement;
+    void to(List<AppLifecycleState> states) =>
+        states.forEach(tester.binding.handleAppLifecycleStateChanged);
+    to([AppLifecycleState.inactive, AppLifecycleState.hidden]);
+    // Hidden, no frame is drawn: a tick would leave the screen waiting to be rebuilt.
+    await tester.binding.delayed(const Duration(seconds: 3));
+    expect(screen.dirty, isFalse);
+    to([AppLifecycleState.inactive, AppLifecycleState.resumed]);
+    expect(screen.dirty, isTrue, reason: 'the time shows at once');
+    await tester.pump();
+    await tester.binding.delayed(const Duration(seconds: 1));
+    expect(screen.dirty, isTrue, reason: 'and ticks again');
+    await tester.pump();
+  });
+
+  testWidgets('no panel opens over a deal, even before its card shows', (
+    tester,
+  ) async {
+    final (game, _) = await _pump(tester, rules: _mines);
+    game.play([const MinesMove.reveal(40)]);
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.byType(ConfirmCard), findsNothing);
+    for (final chip in ['Statistics', 'Settings']) {
+      await tester.tap(_chip(chip), warnIfMissed: false);
+      await tester.pump(const Duration(milliseconds: 100));
+      // Checked per tap: a second one would close the first's panel again.
+      expect(find.byType(StatsPanel), findsNothing);
+      expect(find.byType(SettingsMenu), findsNothing);
+    }
+    await tester.runAsync(() async {
+      while (game.generating.value) {
+        await Future<void>.delayed(const Duration(milliseconds: 5));
+      }
+    });
+    await tester.pumpAndSettle();
+    await tester.tap(_chip('Settings'));
+    await tester.pumpAndSettle();
+    expect(find.byType(SettingsMenu), findsOneWidget);
+  });
+
+  testWidgets('a zoom survives a win and a new game', (tester) async {
+    final (game, _) = await _pump(tester, options: big);
+    await pinchOpen(tester);
+    final zoomed = zoom(tester);
     expect(zoomed, greaterThan(1));
 
     // The mines lie on the last cells: the first reveal opens every other one.
     game.play([const MinesMove.reveal(0)]);
     await tester.pumpAndSettle();
     expect(game.outcome, Outcome.won);
-    expect(scale(), zoomed);
+    expect(zoom(tester), zoomed);
     game.newGame();
     await tester.pumpAndSettle();
     expect(find.byType(WinCard), findsNothing);
-    expect(scale(), zoomed);
+    expect(zoom(tester), zoomed);
   });
 }

@@ -63,6 +63,17 @@ class _MinesScreenState extends State<MinesScreen> {
   /// Ticks the clock on screen once a second while the game is being played.
   Timer? _clock;
 
+  late final AppLifecycleListener _lifecycle;
+
+  /// False while the app is hidden: nothing is seen, so nothing ticks (ARCHITECTURE §9). The
+  /// listener only reports changes, so it starts from what the binding already knows.
+  bool _onScreen = switch (WidgetsBinding.instance.lifecycleState) {
+    null || AppLifecycleState.resumed || AppLifecycleState.inactive => true,
+    AppLifecycleState.hidden ||
+    AppLifecycleState.paused ||
+    AppLifecycleState.detached => false,
+  };
+
   bool get _playing => _game.started && _game.outcome == Outcome.playing;
 
   /// The waiting card is up (sheet §4.4), and, later, with its hint that fewer mines are faster.
@@ -82,6 +93,18 @@ class _MinesScreenState extends State<MinesScreen> {
     _heardSeed = _game.seed;
     _game.addListener(_onGameChanged);
     _game.generating.addListener(_onGenerating);
+    _lifecycle = AppLifecycleListener(
+      onHide: () {
+        _onScreen = false;
+        _runClock();
+      },
+      onShow: () {
+        _onScreen = true;
+        _runClock();
+        // At once, not on the first tick.
+        setState(() {});
+      },
+    );
     _runClock();
     _onGenerating();
   }
@@ -90,6 +113,7 @@ class _MinesScreenState extends State<MinesScreen> {
   void dispose() {
     _game.removeListener(_onGameChanged);
     _game.generating.removeListener(_onGenerating);
+    _lifecycle.dispose();
     _clock?.cancel();
     _waitTimer?.cancel();
     _slowTimer?.cancel();
@@ -125,13 +149,15 @@ class _MinesScreenState extends State<MinesScreen> {
         const Duration(seconds: 15),
         () => setState(() => _slow = true),
       );
-    } else if (_waiting || _slow) {
-      setState(() => _waiting = _slow = false);
+    } else {
+      _waiting = _slow = false;
     }
+    // The chips are inert from the first moment of a deal, before any card shows.
+    setState(() {});
   }
 
   void _runClock() {
-    if (!_playing) {
+    if (!_playing || !_onScreen) {
       _clock?.cancel();
       _clock = null;
     } else {
@@ -286,9 +312,10 @@ class _MinesScreenState extends State<MinesScreen> {
       onPress: _pressSound,
       start: flag,
       end: newGame,
-      // Only one card over the table (look.md §8.8): no menu or panel opens over the waiting
-      // card or the win card.
-      inert: won || _waiting,
+      // Only one card over the table (look.md §8.8): no menu or panel opens over the win card,
+      // or while a deal is made, as its waiting card may come up over them. Inert chips look
+      // the same, so a quick deal shows nothing.
+      inert: won || _game.generating.value,
       ended: won,
       win: won
           ? WinCard(

@@ -159,6 +159,43 @@ void main() {
     }
   });
 
+  testWidgets('a finger held across a resize still counts', (tester) async {
+    tester.view
+      ..physicalSize = const Size(390, 700)
+      ..devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final played = <MinesMove>[];
+    await tester.pumpWidget(_host(_mid(), onMove: played.addAll));
+    final first = await tester.startGesture(const Offset(2, 2));
+    tester.view.physicalSize = const Size(700, 390);
+    await tester.pump();
+    final state = _mid();
+    final closed = List.generate(
+      81,
+      (i) => i,
+    ).firstWhere((i) => _closed(state, i));
+    final layout = MinesLayout.fit(
+      9,
+      9,
+      const Size(700 - 2 * MinesBoard.margin, 390 - 2 * MinesBoard.margin),
+    );
+    final at =
+        tester.getTopLeft(
+          find
+              .descendant(
+                of: find.byType(MinesBoard),
+                matching: find.byType(CustomPaint),
+              )
+              .last,
+        ) +
+        layout.cellRect(closed).center;
+    await tester.longPressAt(at);
+    expect(played, isEmpty, reason: 'a second finger: no flag');
+    await first.up();
+    await tester.longPressAt(at);
+    expect(played, hasLength(1));
+  });
+
   group('semantics', () {
     testWidgets('one node per cell with its state', (tester) async {
       final handle = tester.ensureSemantics();

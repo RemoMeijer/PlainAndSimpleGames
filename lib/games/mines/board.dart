@@ -62,6 +62,10 @@ class MinesBoard extends StatelessWidget {
       );
       return _CountFingers(
         builder: (fingers) => InteractiveViewer(
+          // A zoom and pan belong to one board size in one viewport: kept across another, they
+          // show a small board huge or leave it outside. Moves and new games of the same size
+          // keep them.
+          key: ValueKey((state.width, state.height, constraints.biggest)),
           maxScale: layout.maxScale,
           child: Center(
             child: RawGestureDetector(
