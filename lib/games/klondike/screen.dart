@@ -265,7 +265,9 @@ class _KlondikeScreenState extends State<KlondikeScreen>
   }
 
   Future<void> _newGame({bool asked = false}) async {
-    if (_motion.isDealing) return;
+    // The chips wait for a deal; a changed option ([asked]) can't, or the table would keep
+    // the deal made with the old one.
+    if (_motion.isDealing && !asked) return;
     final before = _settle();
     // Leaving a started game that isn't over abandons it (docs/ARCHITECTURE.md §6): ask first.
     if (!asked && _game.started && _game.outcome == Outcome.playing) {

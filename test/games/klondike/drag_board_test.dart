@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:plainsimplegames/games/klondike/board.dart';
+import 'package:plainsimplegames/games/klondike/card_motion.dart';
 import 'package:plainsimplegames/games/klondike/drag.dart';
 import 'package:plainsimplegames/games/klondike/layout.dart';
 import 'package:plainsimplegames/games/klondike/motion.dart';
@@ -93,6 +94,54 @@ void main() {
       expect([for (final d in drops) d.pile], [6, 7, 8, 9, 10, 11, 12]);
     },
   );
+
+  for (final screen in const [Size(400, 800), Size(800, 1280)]) {
+    testWidgets('a held card stays under the finger on $screen', (
+      tester,
+    ) async {
+      final shown = dealt(6);
+      final motion = BoardMotion(vsync: tester, shown: shown);
+      addTearDown(motion.dispose);
+      await _pumpBoard(tester, motion, screen: screen);
+      final held = shown.piles[6].last;
+      final rest = shownRect(tester, held);
+      // A held card is raised this much above where the finger carries it (look.md §10).
+      final raised = Offset(0, -LegStyle.drop.lift * rest.width / 48);
+      final gesture = await tester.startGesture(rest.center);
+      // The first move passes the touch slop, the second follows the pickup.
+      var finger = Offset.zero;
+      for (final step in const [Offset(0, 40), Offset(100, 200)]) {
+        finger += step;
+        await gesture.moveBy(step);
+        await tester.pump();
+        expect(
+          shownRect(tester, held).center - rest.center,
+          offsetMoreOrLessEquals(finger + raised, epsilon: 1e-6),
+        );
+      }
+      await gesture.up();
+      await tester.pump();
+    });
+  }
+
+  testWidgets('on a tablet a drop lands on the pile under the finger', (
+    tester,
+  ) async {
+    final motion = BoardMotion(vsync: tester, shown: dealt(6));
+    addTearDown(motion.dispose);
+    final drops = <CardDrop>[];
+    await _pumpBoard(
+      tester,
+      motion,
+      onCardDrop: drops.add,
+      screen: const Size(800, 1280),
+    );
+    final from = shownRect(tester, card('3d')).center;
+    final to = shownRect(tester, card('4s')).center;
+    await tester.dragFrom(from, to - from);
+    await tester.pump();
+    expect(drops.single.to, 6);
+  });
 
   group('during a group, the board where it ends decides', () {
     // The first step uncovers K♦ but leaves it face down; it turns up only in the second.

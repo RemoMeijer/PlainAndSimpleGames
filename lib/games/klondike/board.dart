@@ -153,9 +153,22 @@ class _KlondikeBoardState extends State<KlondikeBoard> {
     motion.show(state);
     final from = locate(state, card);
     if (from == null || !isDraggable(state, from.pile, from.index)) return null;
-    final drag = CardDrag(state, from.pile, from.index, _moved, _drop);
+    final drag = CardDrag(
+      state,
+      from.pile,
+      from.index,
+      _toBoard,
+      _moved,
+      _drop,
+    );
     setState(() => _drag = drag);
     return drag;
+  }
+
+  /// A movement in global points as one in the board's: the difference of two positions.
+  Offset _toBoard(Offset movement) {
+    final box = context.findRenderObject()! as RenderBox;
+    return box.globalToLocal(movement) - box.globalToLocal(Offset.zero);
   }
 
   void _moved() {

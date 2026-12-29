@@ -170,6 +170,50 @@ void main() {
     },
   );
 
+  testWidgets('Draw changed again while its deal plays is dealt too', (
+    tester,
+  ) async {
+    final settings = await loadSettings(tester, tempStorage());
+    final c = await pumpScreen(tester, settings: settings, seeds: [6, 7, 8]);
+    await _openMenu(tester);
+    await tester.tap(chip('Draw 3 cards'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 700));
+    expect(tester.hasRunningAnimations, isTrue, reason: 'still dealing');
+    await _tapChoice(tester, 'Draw 1 card');
+
+    expect(settings.optionsFor(rules).draw, DrawCount.one);
+    expect((c.state.draw, c.seed), (DrawCount.one, 8));
+    expectAllInPlace(tester, c.state);
+  });
+
+  testWidgets('Draw changed during the opening deal is dealt at once', (
+    tester,
+  ) async {
+    final settings = await loadSettings(tester, tempStorage());
+    final sound = FakeSound();
+    final c = await pumpScreen(
+      tester,
+      settings: settings,
+      sound: sound,
+      settle: false,
+    );
+    await tester.pump();
+    await tester.tap(chip('Settings'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(tester.hasRunningAnimations, isTrue, reason: 'still dealing');
+    sound.played.clear();
+    await tester.tap(chip('Draw 3 cards'));
+    await tester.pump();
+    // The new sweep riffles; the deal it cut short is heard no more.
+    expect(sound.played, [SoundEffect.press, SoundEffect.deal]);
+    await tester.pumpAndSettle();
+
+    expect((c.state.draw, c.seed), (DrawCount.three, 7));
+    expectAllInPlace(tester, c.state);
+  });
+
   testWidgets(
     'mid-game, Draw asks first: Cancel keeps the game, the game\'s own Draw '
     'back asks nothing, Deal again deals with it',

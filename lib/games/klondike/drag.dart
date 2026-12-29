@@ -32,8 +32,14 @@ int? dropTarget(KlondikeLayout layout, KlondikeState state, Rect grabbed) {
 /// Cards a finger holds up (sheet §7): card [index] of [pile] in [state] and every card on top
 /// of it, moved [offset] so far. A [Drag] the card's gesture recognizer moves.
 final class CardDrag implements Drag {
-  CardDrag(this.state, this.pile, this.index, this._onMove, this._onEnd)
-    : cards = state.piles[pile].sublist(index);
+  CardDrag(
+    this.state,
+    this.pile,
+    this.index,
+    this._toBoard,
+    this._onMove,
+    this._onEnd,
+  ) : cards = state.piles[pile].sublist(index);
 
   /// The board the cards were picked up from.
   final KlondikeState state;
@@ -42,9 +48,14 @@ final class CardDrag implements Drag {
   /// The held cards, the picked-up one first.
   final List<int> cards;
 
+  /// Brings a finger's movement from global points into the board's: the two differ where
+  /// the app is drawn bigger than it lays out, on a tablet.
+  final Offset Function(Offset) _toBoard;
+
   final VoidCallback _onMove;
   final ValueChanged<CardDrag> _onEnd;
 
+  /// In the board's coordinates.
   Offset get offset => _offset;
   Offset _offset = Offset.zero;
 
@@ -54,7 +65,7 @@ final class CardDrag implements Drag {
 
   @override
   void update(DragUpdateDetails details) {
-    _offset += details.delta;
+    _offset += _toBoard(details.delta);
     _onMove();
   }
 
